@@ -161,7 +161,7 @@ export default function Tim() {
                   opacity: pressed ? 0.8 : 1,
                 })}
               >
-                <T color="#3B2FC9" style={{ fontWeight: '700', fontSize: 14 }}>
+                <T color="#101614" style={{ fontWeight: '700', fontSize: 14 }}>
                   Simpan nama tim
                 </T>
               </Pressable>
@@ -289,7 +289,7 @@ export default function Tim() {
 
       {/* Undang anggota */}
       {isOwner && (
-        <FormSection icon="person-add-outline" title="Undang anggota" hint="Orangnya harus sudah daftar di Jobsly">
+        <FormSection icon="person-add-outline" title="Undang anggota" hint="Orangnya harus sudah daftar di STUDIO 8">
           <Field
             label="Email"
             autoCapitalize="none"

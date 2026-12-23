@@ -1,4 +1,4 @@
-// Notifikasi push Jobsly. Dijalankan setiap pagi oleh Cron di Supabase.
+// Notifikasi push STUDIO 8. Dijalankan setiap pagi oleh Cron di Supabase.
 // Secrets yang dibutuhkan: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET.
 // SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY sudah otomatis tersedia di Edge Functions.
 import { createClient } from 'npm:@supabase/supabase-js@2';

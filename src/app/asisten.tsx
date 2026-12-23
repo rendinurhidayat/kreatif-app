@@ -208,7 +208,7 @@ export default function Asisten() {
       <SafeTop />
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* Header Subpage Jobsly */}
+      {/* Header Subpage STUDIO 8 */}
       <Row
         style={{
           paddingHorizontal: space.lg,
@@ -357,7 +357,7 @@ export default function Asisten() {
                     <Ionicons name="sparkles" size={11} color={c.indigo} />
                   </View>
                   <T variant="small" style={{ fontWeight: '600' }}>
-                    Asisten Jobsly
+                    Asisten STUDIO 8
                   </T>
                 </Row>
               )}

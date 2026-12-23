@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, RefreshControl, Text, View } from 'react-native';
@@ -42,6 +43,7 @@ export default function Invoices() {
         onPress: async () => {
           try {
             await markPaid(inv);
+            refreshLater();
             success();
             load();
           } catch (e) {
@@ -61,6 +63,7 @@ export default function Invoices() {
         style: 'destructive',
         onPress: async () => {
           setItems(items.filter((x) => x.id !== inv.id));
+          refreshLater();
           await supabase.from('invoices').delete().eq('id', inv.id);
         },
       },
@@ -77,8 +80,9 @@ export default function Invoices() {
     .filter((i) => i.status === 'lunas' && i.issue_date.startsWith(now.slice(0, 7)))
     .reduce((s, i) => s + totals(i).total, 0);
 
-  const [tab, setTab] = useState<'aktif' | 'lunas'>('aktif');
-  const shown = tab === 'aktif' ? unpaid : paidItems;
+  const [tab, setTab] = useState<'aktif' | 'dp' | 'telat' | 'lunas'>('aktif');
+  const partial = unpaid.filter(i => i.paid_amount > 0 && totals(i).due > 0);
+  const shown = tab === 'dp' ? partial : tab === 'telat' ? late : tab === 'aktif' ? unpaid : paidItems;
 
   return (
     <Page title="Invoice" subtitle={formatLongDate()} scroll={false}>
@@ -111,8 +115,10 @@ export default function Invoices() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'aktif', label: `Belum lunas · ${unpaid.length}` },
-            { value: 'lunas', label: `Lunas · ${paidItems.length}` },
+            { value: 'aktif', label: 'Aktif' },
+            { value: 'dp', label: 'DP' },
+            { value: 'telat', label: 'Telat' },
+            { value: 'lunas', label: 'Lunas' },
           ]}
         />
 
@@ -121,7 +127,7 @@ export default function Invoices() {
         {shown.length === 0 ? (
           <Empty
             icon={tab === 'aktif' ? 'checkmark-circle-outline' : 'document-text-outline'}
-            text={tab === 'aktif' ? 'Semua invoice sudah lunas.' : 'Belum ada invoice yang lunas.'}
+            text={tab === 'dp' ? 'Tidak ada pembayaran sebagian.' : tab === 'telat' ? 'Tidak ada tagihan terlambat.' : tab === 'aktif' ? 'Semua invoice sudah lunas.' : 'Belum ada invoice yang lunas.'}
           />
         ) : (
           <View style={{ gap: space.sm }}>
@@ -159,6 +165,13 @@ export default function Invoices() {
                       onPress={() => router.push({ pathname: '/invoice/form', params: { id: item.id } })}
                     />
                   </SwipeRow>
+                  {!isPaid && <View style={{ paddingHorizontal: 12, gap: 6, paddingBottom: 10 }}>
+                    <T variant="small">DP {rupiah(item.paid_amount)} dari {rupiah(total)} · Sisa {rupiah(due)}</T>
+                    <View style={{ height: 5, backgroundColor: c.border, borderRadius: 4 }}>
+                      <View style={{ height: 5, backgroundColor: c.income, borderRadius: 4,
+                        width: `${total ? Math.min(100, 100 * item.paid_amount / total) : 0}%` }} />
+                    </View>
+                  </View>}
                 </FadeIn>
               );
             })}

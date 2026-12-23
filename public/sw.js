@@ -1,4 +1,4 @@
-// Service worker Jobsly: menampilkan notifikasi push dan membuka halaman terkait saat diketuk.
+// Service worker STUDIO 8: menampilkan notifikasi push dan membuka halaman terkait saat diketuk.
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Jobsly', {
+    self.registration.showNotification(data.title || 'STUDIO 8', {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { Button, ErrorText, Field, Form, T } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -8,7 +9,8 @@ import { supabase } from '../lib/supabase';
 
 // Dibuka dari link "lupa password" di email
 export default function PasswordBaru() {
-  const { session } = useAuth();
+  const handledCode = useRef<string | null>(null);
+  const { session, loading } = useAuth();
   const { code } = useLocalSearchParams<{ code?: string }>();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,10 +18,11 @@ export default function PasswordBaru() {
 
   // Di HP kode dari link ditukar dulu jadi sesi login (di web sudah otomatis)
   useEffect(() => {
-    if (code && !session) {
+    if (Platform.OS !== 'web' && !loading && code && !session && handledCode.current !== code) {
+      handledCode.current = code;
       supabase.auth.exchangeCodeForSession(code).then(({ error }) => error && setError(error.message));
     }
-  }, [code, session]);
+  }, [code, loading, session]);
 
   async function save() {
     setBusy(true);

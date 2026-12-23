@@ -55,7 +55,8 @@ export async function loadDashboard() {
   if (rest > 0) expenses.push({ label: 'Lainnya', value: rest });
 
   const invoices = (inv.data ?? []) as Invoice[];
-  const projects = (proj.data ?? []) as Project[];
+  const allProjects = (proj.data ?? []) as Project[];
+  const projects = allProjects.filter(p => p.status !== 'selesai');
   const now = today();
   const weekEnd = addDays(now, 7);
   // Shooting beberapa hari tetap tampil selama masih berlangsung
@@ -84,7 +85,7 @@ export async function loadDashboard() {
         key: `i-${i.id}`,
         project: null,
         invoice: i,
-        phone: projects.find((p) => p.id === i.project_id)?.client_phone ?? null,
+        phone: allProjects.find((p) => p.id === i.project_id)?.client_phone ?? null,
       })),
   ];
 
@@ -103,6 +104,7 @@ export async function loadDashboard() {
     unpaid: invoices.reduce((s, i) => s + totals(i).due, 0),
     unpaidCount: invoices.length,
     activeProjects: projects.length,
+    overdue: projects.filter(p => p.deadline && p.deadline < now).length,
     recent: (recent.data ?? []) as Transaction[],
     agenda,
     followUps,

@@ -42,7 +42,7 @@ export function HeroCard({
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
       <LinearGradient
-        colors={['#3B2FC9', '#5B3FE6', '#8B5CF6']}
+        colors={['#101614', '#26332D', '#943714']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: radius.lg + 6, overflow: 'hidden' }}

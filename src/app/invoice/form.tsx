@@ -1,3 +1,5 @@
+import { refreshLater } from '../../lib/pengingat';
+import { Pesan } from '../../components/pesan';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -80,7 +82,7 @@ export default function InvoiceForm() {
               .select('id, title, client, client_phone, job_type')
               .eq('team_id', team.id)
               .order('created_at', { ascending: false })
-              .limit(30)
+
           : null,
       )
       .then((res) => {
@@ -147,7 +149,7 @@ export default function InvoiceForm() {
     transaction_id: transactionId,
   };
   const { subtotal, total, due } = totals(current);
-  const valid = current.client !== '' && current.number !== '' && cleanItems.length > 0;
+  const valid = paidAmount <= total && current.client !== '' && current.number !== '' && cleanItems.length > 0;
   const locked = status === 'lunas';
 
   const jobType = projects.find((p) => p.value === projectId)?.jobType ?? null;
@@ -189,6 +191,7 @@ export default function InvoiceForm() {
     }
     setId(res.data.id);
     setStatus(nextStatus);
+    refreshLater();
     return res.data.id;
   }
 
@@ -209,6 +212,7 @@ export default function InvoiceForm() {
       if (await persist()) {
         success();
         router.back();
+        refreshLater();
       }
     });
 
@@ -227,6 +231,7 @@ export default function InvoiceForm() {
       if (locked) {
         await unmarkPaid(current);
         setStatus('terkirim');
+        refreshLater();
         setTransactionId(null);
         return;
       }
@@ -235,6 +240,7 @@ export default function InvoiceForm() {
       await markPaid({ ...current, id: savedId });
       success();
       router.back();
+      refreshLater();
     });
 
   function confirmPaid() {
@@ -260,6 +266,7 @@ export default function InvoiceForm() {
         onPress: async () => {
           await supabase.from('invoices').delete().eq('id', id!);
           router.back();
+          refreshLater();
         },
       },
     ]);
@@ -382,7 +389,7 @@ export default function InvoiceForm() {
               <MoneyField label="Diskon" value={discount} onChange={setDiscount} />
             </View>
             <View style={{ flex: 1 }}>
-              <MoneyField label="Sudah dibayar (DP)" value={paidAmount} onChange={setPaidAmount} />
+              <MoneyField label="Total DP / cicilan" value={paidAmount} onChange={setPaidAmount} />
             </View>
           </Row>
 
@@ -426,6 +433,13 @@ export default function InvoiceForm() {
           <T variant="small">Teks bawaan bisa diubah di Akun, Profil dan Usaha.</T>
         </FormSection>
 
+        {paidAmount > total && <T color={c.expense}>DP melebihi total setelah diskon.</T>}
+        {!locked && <T variant="small">Catat DP di Keuangan saat diterima. Saat lunas, hanya sisa tagihan yang masuk otomatis.</T>}
+        {valid && <Pesan key={[projectId, projects.length, client, number, status, due, dueDate].join('|')}
+          phone={projects.find(p => p.value === projectId)?.phone ?? ''}
+          templates={[locked || !due
+            ? { label: 'Konfirmasi pelunasan', text: 'Halo ' + client + ', terima kasih atas pelunasan invoice ' + number + '. Salam, STUDIO 8.' }
+            : { label: 'Tinjau pengingat tagihan', text: invoiceReminderText(current, due, senderName, paymentInfo) }]} />}
         <ErrorText>{error}</ErrorText>
 
         {/* Tombol Aksi */}

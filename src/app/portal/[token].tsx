@@ -122,9 +122,9 @@ export default function Portal() {
 
         {/* Progres: kartu ungu, hijau kalau sudah selesai */}
         <Animated.View entering={FadeInDown.delay(70).duration(400)}>
-          <Hero colors={done ? ['#047857', '#059669', '#10B981'] : undefined}>
+          <Hero colors={done ? ['#143528', '#20563F', '#286547'] : undefined}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>Progres job</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>STUDIO 8  /  Progres</Text>
               <View
                 style={{
                   backgroundColor: 'rgba(255,255,255,0.18)',
@@ -278,7 +278,7 @@ export default function Portal() {
           <T variant="small">Halaman ini selalu menampilkan progres terbaru</T>
         </Row>
         <T variant="small" style={{ textAlign: 'center' }}>
-          Dibuat dengan Jobsly
+          STUDIO 8  /  Portal klien
         </T>
       </ScrollView>
     </View>

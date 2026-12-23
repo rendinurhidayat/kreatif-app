@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useEffect } from 'react';
@@ -20,8 +21,14 @@ export default function TabsLayout() {
 
   // Pengingat dijadwalkan ulang setiap app dibuka
   useEffect(() => {
-    if (userId) syncReminders(userId).catch(() => {});
-  }, [userId]);
+    if (loading) return;
+    const refresh = () => { syncReminders(userId).catch(() => {}); };
+    refresh();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => sub.remove();
+  }, [userId, loading]);
 
   if (loading) return <BrandSplash />;
   if (!session) return <Redirect href="/login" />;
@@ -30,15 +37,15 @@ export default function TabsLayout() {
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Tabs screenListeners={tabListeners} screenOptions={tabOptions}>
-        <Tabs.Screen name="index" options={{ title: 'Beranda', tabBarIcon: icon('home-outline') }} />
-        <Tabs.Screen name="proyek" options={{ title: 'Job', tabBarIcon: icon('briefcase-outline') }} />
+        <Tabs.Screen name="index" options={{ title: 'Studio', tabBarIcon: icon('home-outline') }} />
+        <Tabs.Screen name="proyek" options={{ title: 'Produksi', tabBarIcon: icon('briefcase-outline') }} />
         <Tabs.Screen
           name="keuangan"
           options={{ title: 'Keuangan', tabBarIcon: icon('wallet-outline'), href: isPkl ? null : undefined }}
         />
         <Tabs.Screen
           name="invoice"
-          options={{ title: 'Invoice', tabBarIcon: icon('document-text-outline'), href: isPkl ? null : undefined }}
+          options={{ title: 'Tagihan', tabBarIcon: icon('document-text-outline'), href: isPkl ? null : undefined }}
         />
         <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarIcon: icon('settings-outline') }} />
       </Tabs>

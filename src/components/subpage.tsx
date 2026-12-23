@@ -12,7 +12,7 @@ import { Row, SafeTop, T, useScrolled, type IconName } from './ui';
 // Kerangka semua sub-menu Akun: tombol kembali bulat, judul besar, isi bisa digulir.
 // Tampilannya sama dengan Beranda dan Akun supaya pindah halaman terasa satu app.
 
-export const brandGradient = ['#3B2FC9', '#5B3FE6', '#8B5CF6'] as const;
+export const brandGradient = ['#101614', '#26332D', '#943714'] as const;
 
 const back = (fallback: string) => {
   tap();

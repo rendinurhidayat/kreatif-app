@@ -22,7 +22,8 @@ export async function loadRole(uid: string): Promise<RoleState> {
       .eq('user_id', uid)
       .maybeSingle();
     // Di tabel team_members isinya 'pkl' atau 'member'. Selain 'pkl' dianggap anggota biasa.
-    role = !error && data?.role === 'pkl' ? 'pkl' : 'anggota';
+    if (error) throw error;
+    role = data?.role === 'pkl' ? 'pkl' : 'anggota';
   }
   cache = { uid, team, role };
   listeners.forEach((f) => f());
@@ -33,13 +34,14 @@ export async function loadRole(uid: string): Promise<RoleState> {
 export function useRole() {
   const uid = useAuth().session?.user.id;
   const pick = () => (cache && cache.uid === uid ? cache : null);
+  const [failure, setFailure] = useState(false);
   const [state, setState] = useState<RoleState | null>(pick);
 
   useEffect(() => {
     const update = () => setState(pick());
     listeners.add(update);
     update();
-    if (uid && !pick()) loadRole(uid).catch(() => {});
+    if (uid && !pick()) loadRole(uid).catch(() => setFailure(true));
     return () => {
       listeners.delete(update);
     };
@@ -47,7 +49,9 @@ export function useRole() {
   }, [uid]);
 
   return {
-    ready: state !== null,
+    failure,
+    retry: () => { setFailure(false); if (uid) loadRole(uid).catch(() => setFailure(true)); },
+    ready: !!state && state.uid === uid,
     role: state?.role ?? null,
     team: state?.team ?? null,
     isPkl: state?.role === 'pkl',

@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
@@ -65,6 +66,7 @@ export default function HutangForm() {
     else {
       success();
       router.back();
+      refreshLater();
     }
   }
 
@@ -88,6 +90,7 @@ export default function HutangForm() {
         onPress: async () => {
           await supabase.from('debts').delete().eq('id', id!);
           router.back();
+          refreshLater();
         },
       },
     ]);

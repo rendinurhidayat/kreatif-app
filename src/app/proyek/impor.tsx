@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -53,6 +54,7 @@ export default function ImporProyek() {
     if (error) return setError(error.message);
     success();
     router.back();
+    refreshLater();
   }
 
   return (

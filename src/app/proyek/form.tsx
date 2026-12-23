@@ -1,3 +1,5 @@
+import { refreshLater } from '../../lib/pengingat';
+import { nearbyDates, overlaps, describeShoot } from '../../lib/jadwal';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -49,7 +51,7 @@ const lengths: { value: Length; label: string }[] = [
 ];
 
 export default function ProyekForm() {
-  const params = useLocalSearchParams<{ id?: string; team?: string }>();
+  const params = useLocalSearchParams<{ id?: string; team?: string; source?: string }>();
   const editing = !!params.id;
   const [teamId, setTeamId] = useState(params.team ?? '');
   const [title, setTitle] = useState('');
@@ -78,6 +80,22 @@ export default function ProyekForm() {
   const [createdBy, setCreatedBy] = useState<string | null>(null);
   const me = useAuth().session?.user.id;
   const c = useColors();
+
+  const [warning, setWarning] = useState<{ schedule: string; matches: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (params.id || !params.source || !teamId) return;
+    let live = true;
+    supabase.from('projects').select('client, client_phone')
+      .eq('team_id', teamId).eq('id', params.source).single()
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) return setError('Kontak tidak tersedia. Isi secara manual.');
+        setClient(value => value || data.client || '');
+        setClientPhone(value => value || data.client_phone || '');
+      });
+    return () => { live = false; };
+  }, [params.id, params.source, teamId]);
 
   useEffect(() => {
     if (!params.id) return;
@@ -152,10 +170,15 @@ export default function ProyekForm() {
   // Kru diatur oleh pemilik tim atau pembuat job
   const canManage = !editing || (!!me && (me === ownerId || me === createdBy));
 
+  const schedule = JSON.stringify([params.id, teamId, shootDate, until, shootTime, shootEnd, crew]);
+  const pending = warning?.schedule === schedule ? warning : null;
+
   async function save() {
     if (shootDate && until && until < shootDate) {
       return setError('Tanggal selesai shooting tidak boleh sebelum tanggal mulai.');
     }
+    if (busy) return;
+    setError(null);
     setBusy(true);
     const row = {
       team_id: teamId,
@@ -176,18 +199,41 @@ export default function ProyekForm() {
       shoot_end: shootEnd || null,
     };
     try {
+      if (shootDate) {
+        const low = nearbyDates(shootDate)[0];
+        const high = nearbyDates(row.shoot_until || shootDate)[2];
+        const { data, error, count } = await supabase.from('projects')
+          .select('id,title,shoot_date,shoot_until,shoot_time,shoot_end', { count: 'exact' })
+          .eq('team_id', teamId).lte('shoot_date', high)
+          .or('shoot_date.gte.' + low + ',shoot_until.gte.' + low).order('id');
+        if (error) throw error;
+        if (count !== null && count > data.length) throw new Error('Jadwal belum termuat lengkap.');
+        const conflicts = data.filter(p => p.id !== params.id && overlaps(row, p));
+        const matches = JSON.stringify(conflicts);
+        if (conflicts.length && pending?.matches !== matches) {
+          const names = conflicts.slice(0, 4).map(describeShoot);
+          setWarning({ schedule, matches, message: [
+            conflicts.length + ' job tim bertumpuk dengan jadwal ini.', ...names,
+            'Cek ketersediaan kru sebelum memilih Tetap simpan.',
+          ].join('\n') });
+          return;
+        }
+      }
+      setWarning(null);
       if (editing) {
         const { error } = await supabase.from('projects').update(row).eq('id', params.id!);
         if (error) throw error;
         if (canManage) await saveCrew(params.id!, crew);
         success();
         router.back();
+        refreshLater();
       } else {
         const { data, error } = await supabase.from('projects').insert(row).select('id').single();
         if (error) throw error;
         await saveCrew(data.id, crew);
         success();
         router.replace(`/proyek/${data.id}`);
+        refreshLater();
       }
     } catch (e) {
       setError((e as Error).message);
@@ -205,6 +251,7 @@ export default function ProyekForm() {
         onPress: async () => {
           await supabase.from('projects').delete().eq('id', params.id!);
           router.dismissAll();
+          refreshLater();
         },
       },
     ]);
@@ -420,14 +467,15 @@ export default function ProyekForm() {
         />
       </FormSection>
 
+      {pending && <ErrorText>{pending.message}</ErrorText>}
       <ErrorText>{error}</ErrorText>
       <Button
-        title={editing ? 'Simpan perubahan' : 'Buat job'}
+        title={pending ? 'Tetap simpan' : editing ? 'Simpan perubahan' : 'Buat job'}
         icon="checkmark"
         variant="accent"
         onPress={save}
         loading={busy}
-        disabled={title.trim() === ''}
+        disabled={!teamId || busy || title.trim() === ''}
       />
       {editing && <Button title="Hapus job" icon="trash-outline" variant="danger" onPress={remove} />}
     </FormPage>

@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 
-// Notifikasi push untuk versi web (termasuk iPhone yang memasang Jobsly di layar utama).
+// Notifikasi push untuk versi web (termasuk iPhone yang memasang STUDIO 8 di layar utama).
 const VAPID = process.env.EXPO_PUBLIC_VAPID_KEY ?? '';
 
 export type PushState = 'aktif' | 'mati' | 'ditolak' | 'pasang-dulu' | 'tidak-didukung' | 'belum-diatur';
@@ -67,8 +67,8 @@ export async function disablePush() {
 export const pushHint: Record<PushState, string> = {
   aktif: 'Pengingat jam 09.00: shooting dan deadline besok, tugas, invoice, dan hutang yang jatuh tempo.',
   mati: 'Nyalakan untuk menerima pengingat jam 09.00 di HP ini.',
-  ditolak: 'Izin notifikasi ditolak. Buka pengaturan browser atau HP untuk mengizinkan Jobsly.',
-  'pasang-dulu': 'Di iPhone, pasang Jobsly dulu: Safari > Bagikan > Add to Home Screen, lalu buka dari layar utama.',
+  ditolak: 'Izin notifikasi ditolak. Buka pengaturan browser atau HP untuk mengizinkan STUDIO 8.',
+  'pasang-dulu': 'Di iPhone, pasang STUDIO 8 dulu: Safari > Bagikan > Add to Home Screen, lalu buka dari layar utama.',
   'tidak-didukung': 'Browser ini belum mendukung notifikasi push.',
   'belum-diatur': 'Notifikasi belum diatur. Isi EXPO_PUBLIC_VAPID_KEY (lihat README).',
 };

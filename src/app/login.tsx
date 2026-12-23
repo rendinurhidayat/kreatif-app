@@ -151,7 +151,7 @@ export default function Login() {
             </View>
 
             <View style={{ alignItems: 'center', marginTop: 28, marginBottom: 10 }}>
-              <Wordmark size={40} />
+              <Wordmark size={34} />
             </View>
           </LinearGradient>
 

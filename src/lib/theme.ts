@@ -1,56 +1,56 @@
 import { useMemo } from 'react';
-import { Platform, StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 const light = {
-  bg: '#FFFFFF',
-  surface: '#F3F5F9',
-  text: '#0F1222',
-  muted: '#7A8094',
-  border: '#E8EBF2',
-  primary: '#0F1222',
-  onPrimary: '#FFFFFF',
-  accent: '#1E9BE9',
-  indigo: '#2E2BB8',
-  teal: '#1FB5C9',
-  plum: '#8C2F7A',
-  pastelBlue: '#DDEFFC',
-  pastelIndigo: '#E4E4FB',
-  pastelTeal: '#DCF4F6',
-  pastelPlum: '#F5E4F0',
-  income: '#15A05A',
+  bg: '#FAF9F5',
+  surface: '#F0EFE9',
+  text: '#121915',
+  muted: '#606961',
+  border: '#DDDED5',
+  primary: '#121915',
+  onPrimary: '#FAF9F5',
+  accent: '#B63908',
+  indigo: '#245847',
+  teal: '#106C73',
+  plum: '#824322',
+  pastelBlue: '#FFE3D3',
+  pastelIndigo: '#DBEBDE',
+  pastelTeal: '#D7EAE9',
+  pastelPlum: '#F3E6CE',
+  income: '#14734A',
   incomeSoft: '#DDF5E8',
-  expense: '#E5484D',
+  expense: '#B82528',
   expenseSoft: '#FDE4E4',
   warning: '#C27803',
-  tabBar: '#FFFFFF',
-  tabInactive: '#9AA0AE',
+  tabBar: '#101614',
+  tabInactive: '#B3BDB6',
 };
 
 export type Colors = typeof light;
 
 const dark: Colors = {
-  bg: '#0B0C10',
-  surface: '#16181F',
-  text: '#F2F3F7',
-  muted: '#8A90A2',
-  border: '#252833',
-  primary: '#F2F3F7',
-  onPrimary: '#0B0C10',
-  accent: '#38B0F5',
-  indigo: '#7C79F0',
+  bg: '#0A0E0E',
+  surface: '#171D1B',
+  text: '#FAF8F2',
+  muted: '#A7B1AA',
+  border: '#303A35',
+  primary: '#FAF8F2',
+  onPrimary: '#0A0E0E',
+  accent: '#FF7849',
+  indigo: '#94D6AD',
   teal: '#3CCFE0',
-  plum: '#D46BBE',
-  pastelBlue: '#0F2C44',
-  pastelIndigo: '#1F1F48',
+  plum: '#FFC28D',
+  pastelBlue: '#3F2016',
+  pastelIndigo: '#193627',
   pastelTeal: '#0E363B',
-  pastelPlum: '#36182F',
+  pastelPlum: '#38291F',
   income: '#3DD68C',
   incomeSoft: '#0F2E20',
   expense: '#FF6369',
   expenseSoft: '#3A1517',
   warning: '#F5B544',
-  tabBar: '#000000',
-  tabInactive: '#6B6F7A',
+  tabBar: '#101614',
+  tabInactive: '#B3BDB6',
 };
 
 export function useColors(): Colors {
@@ -71,9 +71,9 @@ export function makeStyles<const T extends Named<T>>(fn: (c: Colors) => T) {
   };
 }
 
-// Helvetica Neue untuk teks (bawaan iPhone), Plus Jakarta Sans untuk angka
+// Plus Jakarta Sans untuk teks dan angka
 export const fonts = {
-  text: Platform.select({ ios: 'Helvetica Neue', web: '"Helvetica Neue", Helvetica, Arial, sans-serif', default: undefined }),
+  text: 'PlusJakartaSans_600SemiBold',
   num: 'PlusJakartaSans_600SemiBold',
   numBold: 'PlusJakartaSans_700Bold',
   numHeavy: 'PlusJakartaSans_800ExtraBold',

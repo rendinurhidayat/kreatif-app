@@ -431,7 +431,7 @@ export default function AbsensiPklScreen() {
     ? ['#B45309', '#D97706', '#F59E0B']
     : !checkedIn && (slot.state === 'tutup' || (!checkingGps && !locationValid))
       ? ['#B91C1C', '#DC2626', '#F43F5E']
-      : ['#3B2FC9', '#5B3FE6', '#8B5CF6'];
+      : ['#101614', '#26332D', '#943714'];
 
   const statusTone = (status: string) =>
     status === 'terlambat'
@@ -586,7 +586,7 @@ export default function AbsensiPklScreen() {
             <View style={{ padding: space.lg + 2, gap: 8 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>
-                  Kehadiran hari ini
+                  STUDIO 8  /  Kehadiran hari ini
                 </Text>
                 <Pressable
                   onPress={() => {

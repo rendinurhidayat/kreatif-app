@@ -32,7 +32,7 @@ function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; c
   return (
     <Animated.View style={{ width: 58, height: 32, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
-        style={[{ position: 'absolute', width: 58, height: 32, borderRadius: 16, backgroundColor: c.pastelBlue }, pill]}
+        style={[{ position: 'absolute', width: 58, height: 32, borderRadius: 16, backgroundColor: '#482618' }, pill]}
       />
       <Animated.View style={iconStyle}>
         <Ionicons
@@ -56,7 +56,7 @@ export function useTabBarOptions() {
   const c = useColors();
   return {
     headerShown: false,
-    tabBarActiveTintColor: c.accent,
+    tabBarActiveTintColor: '#FF8955',
     tabBarInactiveTintColor: c.tabInactive,
     tabBarStyle: {
       backgroundColor: c.tabBar,

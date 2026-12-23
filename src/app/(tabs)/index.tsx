@@ -1,3 +1,4 @@
+import { Logo } from '../../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useEffect } from 'react';
@@ -28,7 +29,7 @@ import { totals } from '../../lib/invoice';
 import { formatTime, invoiceReminderText, openWhatsAppTo, shootReminderText } from '../../lib/kontak';
 import { durationLabel, shootDays } from '../../lib/proyek';
 import { radius, space, useColors } from '../../lib/theme';
-import { supabase } from '../../lib/supabase';
+import { useRole } from '../../lib/peran';
 
 export default function Beranda() {
   const c = useColors();
@@ -36,35 +37,14 @@ export default function Beranda() {
   const { session } = useAuth();
   const name = displayName(session?.user);
 
-  const [checkingRole, setCheckingRole] = useState(true);
+  const { ready, isPkl, failure, retry } = useRole();
   const [data, setData] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Pengecekan otomatis role user saat membuka beranda
   useEffect(() => {
-    async function checkUserRole() {
-      if (!session?.user) {
-        setCheckingRole(false);
-        return;
-      }
-
-      const { data: memberData } = await supabase
-        .from('team_members')
-        .select('role')
-        .eq('user_id', session.user.id)
-        .single();
-
-      if (memberData?.role === 'pkl') {
-        router.replace('/absensi-pkl');
-        return;
-      }
-
-      setCheckingRole(false);
-    }
-
-    checkUserRole();
-  }, [session]);
+    if (ready && isPkl) router.replace('/absensi-pkl');
+  }, [ready, isPkl]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,11 +60,14 @@ export default function Beranda() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
-    }, [load]),
+      if (ready && !isPkl) load();
+    }, [load, ready, isPkl]),
   );
 
-  if (checkingRole) {
+  if (failure && !ready) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+    <Pressable onPress={retry}><T>Peran belum dimuat. Ketuk untuk mencoba lagi.</T></Pressable>
+  </View>;
+  if (!ready || isPkl) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center', alignItems: 'center' }}>
         <ActivityIndicator size="large" color={c.accent} />
@@ -106,8 +89,10 @@ export default function Beranda() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
       >
         <Row style={{ justifyContent: 'space-between', marginBottom: space.xs }}>
+          <View style={{ borderRadius: 12, backgroundColor: '#101614', padding: 4 }}><Logo size={38} /></View>
           <View style={{ flex: 1 }}>
-            <T variant="muted">{formatLongDate()}</T>
+            <T variant="label" color={c.accent}>STUDIO 8</T>
+            <T variant="small">{formatLongDate()}</T>
             <T variant="title" numberOfLines={1}>
               Halo, {name.split(' ')[0]}
             </T>
@@ -130,6 +115,23 @@ export default function Beranda() {
           />
         </Animated.View>
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/klien')}
+          style={{ backgroundColor: c.surface, borderRadius: radius.md, padding: 14, gap: 10 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="heading">Direktori klien</T>
+            <Ionicons name="arrow-forward" size={20} color={c.accent} />
+          </Row>
+          <T variant="small">Kontak, riwayat, dan pemesanan ulang</T>
+        </Pressable>
+        {data && <Row style={{ justifyContent: 'space-between', paddingHorizontal: 6 }}>
+          {[
+            ['Margin bulan ini', data.income ? Math.round(100 * data.profit / data.income) + '%' : '—'],
+            ['Job aktif', data.activeProjects],
+            ['Lewat tenggat', data.overdue],
+          ].map(([label, value]) => <View key={label} style={{ flex: 1 }}>
+            <T variant="small">{label}</T><T variant="heading">{value}</T>
+          </View>)}
+        </Row>}
         <Animated.View entering={block(1)}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Quick

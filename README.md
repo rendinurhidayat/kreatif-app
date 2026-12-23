@@ -1,4 +1,22 @@
-# Jobsly
+# STUDIO 8
+
+Basis aplikasi ini adalah salinan kerja Jobsly Fix, termasuk portal klien, absensi PKL, paket harga dan pengaturan kru. Nama publik berubah, sedangkan slug Expo, ID paket dan scheme autentikasi tetap.
+
+## Penggunaan
+
+- Buka direktori klien dari Studio. Kontak berasal dari job yang dapat dilihat pengguna dan dikelompokkan menurut nomor, atau nama jika nomor kosong.
+- Jadwal multi-hari diperiksa sebagai satu rentang. Durasi tanpa jam selesai adalah dua jam mulai pada jam yang sama di tanggal akhir. Peringatan dapat dikonfirmasi setelah cek kru.
+- Masukkan total DP dan cicilan di invoice. Catat penerimaan DP secara manual di buku Bisnis. Pelunasan otomatis hanya mencatat sisanya.
+- PDF dan Excel mengikuti buku dan periode pilihan. CSV mencakup kedua buku.
+- Pengingat lokal mengikuti zona waktu perangkat dan disinkronkan saat aplikasi aktif. Push web tetap menggunakan konfigurasi Jobsly Fix.
+
+## Verifikasi
+
+Jalankan `node --experimental-strip-types --test tests/studio8.test.mjs` dengan Node 22.19+. Setelah memasang dependensi, jalankan `npm run typecheck` dan `npx expo lint`. Uji dengan akun terpisah untuk pemilik, kru dan PKL. Periksa portal klien dengan tautan uji.
+
+Periksa migrasi Supabase 001–008, 010 dan 011 pada lingkungan uji. Nomor 009 tidak ada di arsip sumber. Jangan menjalankan ulang migrasi pada produksi tanpa memeriksa skema yang sudah diterapkan. Konfigurasi lokal dan kredensial tidak disertakan.
+
+## Catatan awal Jobsly Fix
 
 App iPhone (dan nanti Android) untuk mengelola proyek kreatif bersama tim dan keuangan pribadi/bisnis.
 Dibuat dengan Expo (React Native) dan Supabase.

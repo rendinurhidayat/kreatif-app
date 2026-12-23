@@ -1,3 +1,5 @@
+import { refreshLater } from '../../lib/pengingat';
+import { Pesan } from '../../components/pesan';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -81,12 +83,14 @@ export default function ProyekDetail() {
   async function setStatus(value: Status) {
     setProject({ ...project!, status: value });
     await supabase.from('projects').update({ status: value }).eq('id', id);
+    refreshLater();
   }
 
   async function toggle(t: Task) {
     tap();
     setTasks(tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)));
     await supabase.from('tasks').update({ done: !t.done }).eq('id', t.id);
+    refreshLater();
   }
 
   function removeTask(t: Task) {
@@ -99,6 +103,7 @@ export default function ProyekDetail() {
         onPress: async () => {
           setTasks(tasks.filter((x) => x.id !== t.id));
           await supabase.from('tasks').delete().eq('id', t.id);
+          refreshLater();
         },
       },
     ]);
@@ -203,6 +208,10 @@ export default function ProyekDetail() {
       </View>
 
       {/* Klien dan lokasi */}
+      <Pesan key={project.id} phone={project.client_phone ?? ''} templates={[
+        { label: 'Konfirmasi jadwal', text: shootReminderText(project, 'STUDIO 8') },
+        { label: 'Kabar progres', text: 'Halo ' + (project.client || 'Kak') + ', job ' + project.title + ' saat ini berada di tahap ' + statusLabel(project.status) + '. Salam, STUDIO 8.' },
+      ]} />
       {(project.client || project.client_phone || maps) && (
         <View style={{ gap: space.sm }}>
           <GroupLabel text="Klien dan lokasi" />

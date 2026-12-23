@@ -1,3 +1,4 @@
+import { interval } from './jadwal';
 import { Linking } from 'react-native';
 
 import { formatDate, formatRange, rupiah } from './keuangan';
@@ -34,15 +35,9 @@ export function calendarLink(p: Project, kind: 'shooting' | 'deadline') {
   const ymd = (iso: string) => iso.replace(/-/g, '');
   let dates: string;
   if (kind === 'shooting' && p.shoot_time) {
-    const start = hhmm(p.shoot_time);
-    const [h, m] = start.split(':').map(Number);
-    let end = p.shoot_end
-      ? hhmm(p.shoot_end)
-      : `${String(Math.min(h + 2, 23)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    // Satu hari dan jam selesai lebih awal dari jam mulai: anggap 2 jam
-    if (last === date && end <= start)
-      end = `${String(Math.min(h + 2, 23)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    dates = `${ymd(date)}T${start.replace(':', '')}00/${ymd(last)}T${end.replace(':', '')}00`;
+    const [start, end] = interval(p)!;
+    const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '');
+    dates = stamp(start) + '/' + stamp(end);
   } else {
     // Acara seharian: tanggal akhir di Google Calendar adalah hari setelahnya
     dates = `${ymd(date)}/${ymd(addDays(last, 1))}`;

@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -42,6 +43,7 @@ export default function TugasForm() {
     else {
       success();
       router.back();
+      refreshLater();
     }
   }
 
@@ -53,7 +55,9 @@ export default function TugasForm() {
         style: 'destructive',
         onPress: async () => {
           await supabase.from('tasks').delete().eq('id', id!);
+          refreshLater();
           router.back();
+          refreshLater();
         },
       },
     ]);

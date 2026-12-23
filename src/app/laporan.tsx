@@ -1,5 +1,6 @@
+import { exportReport } from '../lib/ekspor';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -55,22 +56,38 @@ export default function LaporanDashboard() {
   const months = Array.from({ length: Number(range) }, (_, i) => shiftMonth(thisMonth, i - Number(range) + 1));
   const from = `${months[0]}-01`;
 
+  const seq = useRef(0);
+  const [ready, setReady] = useState('');
   const load = useCallback(async () => {
+    const token = ++seq.current;
+    setError(null);
+    setReady('');
+    setRows([]);
+    setJobs([]);
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from('transactions')
-      .select('type, amount, category, date, projects(title)')
+      .select('type, amount, category, date, projects(title)', { count: 'exact' })
       .eq('book', book)
       .gte('date', from)
+      .lte('date', lastDay(thisMonth))
+      .order('date')
       .neq('category', TRANSFER);
     
-    if (error) setError(error.message);
-    else setRows((data as unknown as TxRow[]) ?? []);
+    if (token !== seq.current) return;
+    if (error || !data || (count !== null && data.length < count)) {
+      setLoading(false);
+      return setError(error?.message ?? 'Pilih periode lebih pendek agar transaksi termuat lengkap.');
+    }
+    setRows(data as unknown as TxRow[]);
+    setReady(book + from);
 
     const res = await supabase.from('projects').select('client, kind, job_type, status, shoot_date, deadline');
-    if (!res.error) setJobs((res.data as JobRow[]) ?? []);
+    if (token !== seq.current) return;
+    if (res.error) setError(res.error.message);
+    else setJobs((res.data as JobRow[]) ?? []);
     setLoading(false);
-  }, [book, from]);
+  }, [book, from, thisMonth]);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,10 +135,17 @@ export default function LaporanDashboard() {
   
   const label = range === '1' ? monthName(thisMonth) : `${monthName(months[0])} - ${monthName(thisMonth)}`;
 
-  async function exportFile() {
+  async function exportFile(format: 'pdf' | 'xlsx' | 'csv' = 'csv') {
     setExporting(true);
     try {
-      await exportCsv(from, lastDay(thisMonth));
+      if (format === 'csv') await exportCsv(from, end);
+      else await exportReport(format, 'studio8-' + book + '-' + from + '-' + end, [
+        ['Buku', book, from, end, 'IDR'],
+        ['Masuk', totalMasuk, 'Keluar', totalKeluar],
+        ['Selisih', net],
+        ['Tanggal', 'Jenis', 'Kategori', 'Proyek', 'Jumlah (Rp)'],
+        ...rows.map(r => [r.date, r.type, r.category, r.projects?.title ?? '', r.type === 'masuk' ? r.amount : -r.amount]),
+      ]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -135,7 +159,7 @@ export default function LaporanDashboard() {
       subtitle="Analisis keuangan dan performa job studio"
       onRefresh={load}
       refreshing={loading}
-      right={<RoundButton icon="download-outline" onPress={exportFile} label="CSV" />}
+      right={<RoundButton icon="download-outline" onPress={() => exportFile('csv')} label="CSV" />}
     >
         <View style={{ gap: space.sm }}>
           <Segmented value={book} onChange={setBook} options={books} />
@@ -269,11 +293,16 @@ export default function LaporanDashboard() {
         )}
 
         <View style={{ marginTop: space.sm }}>
+          <T variant="small">Buku {book} · {from} – {end} · tanpa pindah buku. Di web pilih Simpan sebagai PDF saat mencetak.</T>
+          {(['pdf', 'xlsx'] as const).map(fmt => <Button key={fmt}
+            title={fmt === 'pdf' ? 'Cetak / simpan PDF' : 'Unduh Excel (.xlsx)'}
+            disabled={loading || exporting || ready !== book + from}
+            onPress={() => exportFile(fmt)} />)}
           <Button
-            title="Ekspor Data ke CSV (Excel)"
+            title="Ekspor semua buku (CSV)"
             icon="download-outline"
             variant="secondary"
-            onPress={exportFile}
+            onPress={() => exportFile('csv')}
             loading={exporting}
           />
           <T variant="small" style={{ textAlign: 'center', marginTop: space.sm }}>

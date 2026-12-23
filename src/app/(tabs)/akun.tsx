@@ -50,7 +50,13 @@ export default function Akun() {
 
   async function toggle(on: boolean) {
     setReminders(on);
-    await setEnabled(on);
+    try {
+      await setEnabled(on);
+    } catch (error) {
+      setReminders(false);
+      await setEnabled(false);
+      showAlert('Pengingat belum aktif', (error as Error).message);
+    }
   }
 
   async function pickPhoto() {
@@ -99,7 +105,7 @@ export default function Akun() {
             style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
           >
             <LinearGradient
-              colors={['#3B2FC9', '#5B3FE6', '#8B5CF6']}
+              colors={['#101614', '#26332D', '#943714']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={{ borderRadius: radius.lg + 6, overflow: 'hidden' }}
@@ -134,9 +140,9 @@ export default function Akun() {
                     }}
                   >
                     {uploading ? (
-                      <ActivityIndicator size="small" color="#5B3FE6" />
+                      <ActivityIndicator size="small" color="#26332D" />
                     ) : (
-                      <Ionicons name="camera" size={13} color="#5B3FE6" />
+                      <Ionicons name="camera" size={13} color="#26332D" />
                     )}
                   </View>
                 </Pressable>
@@ -286,7 +292,7 @@ export default function Akun() {
                   c={c}
                   icon="alarm-outline"
                   title="Pengingat Otomatis"
-                  subtitle="Jam 09:00 sebelum shooting, deadline, hutang, dan invoice."
+                  subtitle="Shooting H-1 dan 1 jam sebelumnya. Deadline H-1 dan hari H. Hutang dan invoice saat jatuh tempo."
                   last={!reminders}
                 >
                   <Switch value={reminders} onValueChange={toggle} trackColor={{ true: c.accent }} />
@@ -294,7 +300,7 @@ export default function Akun() {
               )}
               {remindersSupported && reminders && (
                 <Pressable
-                  onPress={() => syncReminders(user?.id).then(() => showAlert('Pengingat diperbarui'))}
+                  onPress={() => syncReminders(user?.id).then(() => showAlert('Pengingat diperbarui')).catch(e => showAlert('Pengingat', e.message))}
                   style={({ pressed }) => ({
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -337,7 +343,7 @@ export default function Akun() {
         </Animated.View>
 
         <T variant="small" style={{ textAlign: 'center', marginTop: space.xs }}>
-          Jobsly 1.0 · Tampilan mengikuti mode terang/gelap
+          STUDIO 8 1.0 · Tampilan mengikuti mode terang/gelap
         </T>
       </ScrollView>
     </View>

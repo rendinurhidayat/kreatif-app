@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Jobsly",
+    "name": "STUDIO 8",
     "slug": "kreatif-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,9 +12,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0B0C10",
+        "backgroundColor": "#0A0E0E",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -26,8 +25,8 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "name": "Jobsly",
-      "shortName": "Jobsly",
+      "name": "STUDIO 8",
+      "shortName": "STUDIO 8",
       "lang": "id",
       "bundler": "metro"
     },
@@ -42,14 +41,14 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 140,
           "resizeMode": "contain",
-          "backgroundColor": "#0B0C10"
+          "backgroundColor": "#0A0E0E"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Jobsly memakai foto untuk gambar profil.",
-          "cameraPermission": "Jobsly memakai kamera untuk foto profil."
+          "photosPermission": "STUDIO 8 memakai foto untuk gambar profil.",
+          "cameraPermission": "STUDIO 8 memakai kamera untuk foto profil."
         }
       ],
       "expo-web-browser"
