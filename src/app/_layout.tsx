@@ -58,16 +58,12 @@ export default function RootLayout() {
           ),
         }
       : {};
-  const modal = {
-    ...bar,
-    ...backButton('Tutup'),
-    presentation: 'modal' as const,
-    headerTitleStyle: { fontFamily: fonts.text, fontWeight: '600' as const },
-  };
+  // Form memakai header sendiri (tombol X + judul besar, lihat FormPage di components/subpage.tsx)
+  const modal = { headerShown: false, presentation: 'modal' as const };
   // Panel dari bawah untuk input cepat. Di web tampil sebagai halaman biasa dengan tombol tutup.
   const sheet =
     Platform.OS === 'web'
-      ? { ...bar, ...backButton('Tutup'), title: '' }
+      ? { headerShown: false }
       : {
           presentation: 'formSheet' as const,
           sheetAllowedDetents: [0.75, 1],
@@ -82,6 +78,9 @@ export default function RootLayout() {
     headerTitleStyle: { fontFamily: fonts.text, fontWeight: '600' as const },
   };
 
+  // Sub-menu Akun memakai header sendiri (tombol kembali bulat + judul besar, lihat components/subpage.tsx)
+  const sub = { headerShown: false, gestureEnabled: true };
+
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <AuthProvider>
@@ -89,16 +88,20 @@ export default function RootLayout() {
           <StatusBar style={dark ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false, headerShadowVisible: false, animation: 'default' }}>
             <Stack.Screen name="transaksi/form" options={sheet} />
-            <Stack.Screen name="hutang/index" options={{ ...push, title: 'Hutang dan piutang' }} />
+            <Stack.Screen name="hutang/index" options={sub} />
             <Stack.Screen name="hutang/form" options={sheet} />
-            <Stack.Screen name="laporan" options={{ ...push, title: 'Laporan' }} />
+            <Stack.Screen name="laporan" options={sub} />
             <Stack.Screen name="proyek/form" options={{ ...modal, title: 'Job' }} />
             <Stack.Screen name="proyek/impor" options={{ ...modal, title: 'Impor job' }} />
-            <Stack.Screen name="proyek/[id]" options={{ ...push, title: '' }} />
+            <Stack.Screen name="proyek/[id]" options={sub} />
             <Stack.Screen name="proyek/tugas" options={sheet} />
-            <Stack.Screen name="tim" options={{ ...push, title: 'Tim' }} />
+            <Stack.Screen name="tim" options={sub} />
             <Stack.Screen name="invoice/form" options={{ ...modal, title: 'Invoice' }} />
-            <Stack.Screen name="profil" options={{ ...push, title: 'Profil dan usaha' }} />
+            <Stack.Screen name="profil" options={sub} />
+            <Stack.Screen name="paket" options={sub} />
+            <Stack.Screen name="akun/absensi" options={sub} />
+            <Stack.Screen name="asisten" options={sub} />
+            <Stack.Screen name="portal/[token]" options={{ headerShown: false, title: 'Progres job' }} />
           </Stack>
           <DialogHost />
         </ThemeProvider>

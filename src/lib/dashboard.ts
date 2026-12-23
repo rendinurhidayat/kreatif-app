@@ -1,6 +1,6 @@
-import { totals, type Invoice } from './invoice';
+import { getBusiness, totals, type Invoice } from './invoice';
 import { lastDay, shiftMonth, today, TRANSFER, type Transaction } from './keuangan';
-import { getMyTeam, type Project } from './proyek';
+import { addDays, getMyTeam, shootDays, type Project } from './proyek';
 import { supabase } from './supabase';
 
 export type MonthSum = { month: string; masuk: number; keluar: number };
@@ -12,7 +12,7 @@ export async function loadDashboard() {
   const from = `${months[0]}-01`;
 
   const team = await getMyTeam().catch(() => null);
-  const [tx, recent, inv, proj] = await Promise.all([
+  const [tx, recent, inv, proj, biz] = await Promise.all([
     supabase
       .from('transactions')
       .select('type, amount, category, date')
@@ -30,6 +30,7 @@ export async function loadDashboard() {
     team
       ? supabase.from('projects').select('*').eq('team_id', team.id).neq('status', 'lunas')
       : Promise.resolve({ data: [] as Project[], error: null }),
+    getBusiness(),
   ]);
   for (const r of [tx, recent, inv, proj]) if (r.error) throw r.error;
 
@@ -56,28 +57,56 @@ export async function loadDashboard() {
   const invoices = (inv.data ?? []) as Invoice[];
   const projects = (proj.data ?? []) as Project[];
   const now = today();
-  const agenda = projects
+  const weekEnd = addDays(now, 7);
+  // Shooting beberapa hari tetap tampil selama masih berlangsung
+  const upcoming = projects
     .flatMap((p) => [
-      p.shoot_date ? { date: p.shoot_date, label: 'Shooting', project: p } : null,
-      p.deadline ? { date: p.deadline, label: 'Deadline', project: p } : null,
+      p.shoot_date
+        ? { date: p.shoot_date, until: addDays(p.shoot_date, shootDays(p) - 1), label: 'Shooting', project: p }
+        : null,
+      p.deadline ? { date: p.deadline, until: p.deadline, label: 'Deadline', project: p } : null,
     ])
-    .filter((a): a is { date: string; label: string; project: Project } => a !== null && a.date >= now)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 3);
+    .filter((a): a is { date: string; until: string; label: string; project: Project } => a !== null && a.until >= now)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const agenda = upcoming.slice(0, 3);
+  const thisWeek = upcoming.filter((a) => a.date <= weekEnd).length;
+
+  // Perlu diingatkan lewat WhatsApp: shooting hari ini/besok dan invoice yang jatuh tempo 3 hari lagi atau lewat
+  const tomorrow = addDays(now, 1);
+  const followUps = [
+    ...projects
+      .filter((p) => p.client_phone && p.shoot_date && p.shoot_date >= now && p.shoot_date <= tomorrow)
+      .map((p) => ({ kind: 'shooting' as const, key: `p-${p.id}`, project: p, invoice: null, phone: p.client_phone })),
+    ...invoices
+      .filter((i) => i.due_date && i.due_date <= addDays(now, 3) && totals(i).due > 0)
+      .map((i) => ({
+        kind: 'invoice' as const,
+        key: `i-${i.id}`,
+        project: null,
+        invoice: i,
+        phone: projects.find((p) => p.id === i.project_id)?.client_phone ?? null,
+      })),
+  ];
 
   const current = perMonth[perMonth.length - 1];
+  const previous = perMonth[perMonth.length - 2];
   return {
     team,
     perMonth,
     expenses,
     expenseTotal: sorted.reduce((s, [, v]) => s + v, 0),
     income: current.masuk,
+    expense: current.keluar,
     profit: current.masuk - current.keluar,
+    lastProfit: previous.masuk - previous.keluar,
+    thisWeek,
     unpaid: invoices.reduce((s, i) => s + totals(i).due, 0),
     unpaidCount: invoices.length,
     activeProjects: projects.length,
     recent: (recent.data ?? []) as Transaction[],
     agenda,
+    followUps,
+    paymentInfo: biz.payment_info,
   };
 }
 

@@ -1,14 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl, SectionList, View } from 'react-native';
+import { Pressable, RefreshControl, SectionList, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import {
-  Card,
   Empty,
   ErrorText,
   Fab,
   FadeIn,
-  IconButton,
   ListItem,
   Money,
   Page,
@@ -16,6 +16,7 @@ import {
   Segmented,
   SwipeRow,
   T,
+  IconButton,
 } from '../../components/ui';
 import { warn } from '../../lib/haptic';
 import {
@@ -31,7 +32,7 @@ import {
   type Transaction,
 } from '../../lib/keuangan';
 import { supabase } from '../../lib/supabase';
-import { space, useColors } from '../../lib/theme';
+import { radius, space, useColors } from '../../lib/theme';
 import { showAlert } from '../../lib/dialog';
 
 export default function Keuangan() {
@@ -82,34 +83,72 @@ export default function Keuangan() {
   const isThisMonth = month === today().slice(0, 7);
 
   const header = (
-    <View style={{ gap: space.md, paddingBottom: space.sm }}>
+    <View style={{ gap: space.md, marginBottom: space.md }}>
       <Segmented value={book} onChange={setBook} options={books} />
 
-      <Card tone={book === 'bisnis' ? c.pastelBlue : c.pastelIndigo} style={{ padding: 18 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="small" color={c.text} style={{ opacity: 0.7 }}>
-            Saldo {book}
+      {/* Kartu Utama Saldo dengan Gradasi Ungu ala Dashboard */}
+      <LinearGradient
+        colors={['#3B2FC9', '#5B3FE6', '#8B5CF6']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ borderRadius: radius.lg + 4, padding: space.lg, gap: 12, overflow: 'hidden' }}
+      >
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <T variant="small" color="rgba(255,255,255,0.75)">
+            Saldo {book === 'bisnis' ? 'Bisnis' : 'Pribadi'} · {monthName(month)}
           </T>
-          <Row style={{ gap: 4 }}>
-            <IconButton name="chevron-back" onPress={() => setMonth(shiftMonth(month, -1))} />
-            <IconButton name="chevron-forward" onPress={() => !isThisMonth && setMonth(shiftMonth(month, 1))} />
+          <Row style={{ gap: 2 }}>
+            <Pressable
+              onPress={() => setMonth(shiftMonth(month, -1))}
+              style={{ padding: 6, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 8 }}
+            >
+              <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              onPress={() => !isThisMonth && setMonth(shiftMonth(month, 1))}
+              style={[{ padding: 6, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 8 }, isThisMonth && { opacity: 0.4 }]}
+              disabled={isThisMonth}
+            >
+              <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+            </Pressable>
           </Row>
-        </Row>
-        <Money value={sum.saldo} size={32} color={sum.saldo < 0 ? c.expense : c.text} />
-        <T variant="small" color={c.text} style={{ opacity: 0.7, marginBottom: space.sm }}>
-          s.d. akhir {monthName(month)}
-        </T>
-        <Row style={{ gap: space.md }}>
-          <View style={{ flex: 1, backgroundColor: c.bg, borderRadius: 12, padding: 12 }}>
-            <T variant="small">Masuk</T>
-            <Money value={sum.masuk} size={16} color={c.income} />
+        </View>
+
+        <Money value={sum.saldo} size={32} color="#FFFFFF" />
+
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderRadius: radius.md,
+            paddingVertical: space.sm,
+            paddingHorizontal: space.md,
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Row style={{ gap: 4 }}>
+              <Ionicons name="arrow-down-outline" size={14} color="#3DD68C" />
+              <T variant="small" color="rgba(255,255,255,0.75)">Masuk</T>
+            </Row>
+            <T style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginTop: 2 }}>
+              {rupiah(sum.masuk)}
+            </T>
           </View>
-          <View style={{ flex: 1, backgroundColor: c.bg, borderRadius: 12, padding: 12 }}>
-            <T variant="small">Keluar</T>
-            <Money value={sum.keluar} size={16} color={c.expense} />
+          <View style={{ width: 1, height: '80%', backgroundColor: 'rgba(255,255,255,0.2)' }} />
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Row style={{ gap: 4 }}>
+              <Ionicons name="arrow-up-outline" size={14} color="#FF6369" />
+              <T variant="small" color="rgba(255,255,255,0.75)">Keluar</T>
+            </Row>
+            <T style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginTop: 2 }}>
+              {rupiah(sum.keluar)}
+            </T>
           </View>
-        </Row>
-      </Card>
+        </View>
+      </LinearGradient>
+
       <ErrorText>{error}</ErrorText>
     </View>
   );
@@ -134,7 +173,7 @@ export default function Keuangan() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
         ListEmptyComponent={loading ? undefined : <Empty icon="receipt-outline" text="Belum ada transaksi bulan ini." />}
         renderSectionHeader={({ section }) => (
-          <T variant="label" style={{ marginTop: space.lg }}>
+          <T variant="label" style={{ marginTop: space.md, marginBottom: space.xs }}>
             {formatDay(section.title)}
           </T>
         )}

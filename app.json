@@ -18,7 +18,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.ongstoree.kreatif"
+      "package": "com.ongstoree.kreatif",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -51,6 +54,16 @@
       ],
       "expo-web-browser"
     ],
-    "scheme": "jobsly"
+    "scheme": "jobsly",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "15069307-b3c0-4ea7-bd4d-51b2024bc1a9"
+      }
+    }
   }
 }

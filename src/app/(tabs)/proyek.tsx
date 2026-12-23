@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -11,10 +11,11 @@ import {
   ScrollView,
   TextInput,
   View,
-} from "react-native";
+} from 'react-native';
 
-import { MonthCalendar, type DayMark } from "../../components/calendar";
+import { MonthCalendar, type DayMark } from '../../components/calendar';
 import {
+  Avatar,
   Button,
   Card,
   Chips,
@@ -26,38 +27,42 @@ import {
   IconButton,
   Num,
   Page,
-  Pill,
   Row,
   Section,
   Segmented,
   T,
-} from "../../components/ui";
-import { success, tap } from "../../lib/haptic";
-import { formatDate, formatDay, monthName, today } from "../../lib/keuangan";
-import { formatTime } from "../../lib/kontak";
+} from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { success, tap } from '../../lib/haptic';
+import { formatDate, formatDay, monthName, monthShort, today } from '../../lib/keuangan';
+import { formatTime } from '../../lib/kontak';
 import {
+  addDays,
+  durationLabel,
   getMyTeam,
-  kindLabel,
-  kinds,
+  jobTypeOf,
+  loadMembers,
+  shootDays,
   statuses,
   statusLabel,
-  type Kind,
+  type Member,
   type Project,
   type Status,
   type Team,
-} from "../../lib/proyek";
-import { supabase } from "../../lib/supabase";
-import { fonts, radius, space, useColors, type Colors } from "../../lib/theme";
-import { showAlert } from "../../lib/dialog";
+} from '../../lib/proyek';
+import { supabase } from '../../lib/supabase';
+import { fonts, radius, space, useColors, type Colors } from '../../lib/theme';
+import { showAlert } from '../../lib/dialog';
 
 type Agenda = {
   key: string;
   date: string;
+  until: string; // hari terakhir (sama dengan date kalau sehari)
   label: string;
   time: string | null;
   project: Project;
 };
-type TimeFilter = "semua" | "minggu" | "bulan" | "telat";
+type TimeFilter = 'semua' | 'minggu' | 'bulan' | 'telat';
 
 function statusColor(c: Colors, s: Status) {
   const map: Record<Status, string> = {
@@ -72,22 +77,27 @@ function statusColor(c: Colors, s: Status) {
   return map[s];
 }
 
-const COLUMN = 288;
-
 export default function Proyek() {
   const c = useColors();
   const [team, setTeam] = useState<Team | null | undefined>(undefined);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [view, setView] = useState<"papan" | "kalender" | "jadwal">("papan");
-  const [query, setQuery] = useState("");
+  const [view, setView] = useState<'daftar' | 'kalender' | 'jadwal'>('daftar');
+  // Daftar job per tahapan. "aktif" = semua yang belum lunas.
+  const [stage, setStage] = useState<Status | 'aktif'>('aktif');
+  const [members, setMembers] = useState<Record<string, Member>>({});
+  const [query, setQuery] = useState('');
   const [showFilter, setShowFilter] = useState(false);
-  const [kindFilter, setKindFilter] = useState<Kind | "semua">("semua");
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>("semua");
+  const [kindFilter, setKindFilter] = useState<string>('semua');
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('semua');
   const [selected, setSelected] = useState(today());
   const [calMonth, setCalMonth] = useState(today().slice(0, 7));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [teamName, setTeamName] = useState("");
+  const [teamName, setTeamName] = useState('');
+  // Pemilik tim bisa memilih melihat semua job atau hanya job yang melibatkan dirinya
+  const [whose, setWhose] = useState<'semua' | 'saya'>('semua');
+  const [myTaskProjects, setMyTaskProjects] = useState<Set<string>>(new Set());
+  const me = useAuth().session?.user.id;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,13 +105,22 @@ export default function Proyek() {
       const t = await getMyTeam();
       setTeam(t);
       if (t) {
-        const { data, error } = await supabase
-          .from("projects")
-          .select("*")
-          .eq("team_id", t.id)
-          .order("deadline", { ascending: true, nullsFirst: false });
+        const [{ data, error }, mine] = await Promise.all([
+          supabase
+            .from('projects')
+            .select('*, project_crew(user_id)')
+            .eq('team_id', t.id)
+            .order('deadline', { ascending: true, nullsFirst: false }),
+          me ? supabase.from('tasks').select('project_id').eq('assignee', me) : Promise.resolve({ data: [] }),
+        ]);
         if (error) throw error;
         setProjects(data as Project[]);
+        setMyTaskProjects(new Set(((mine.data ?? []) as { project_id: string }[]).map((r) => r.project_id)));
+        // Foto kru di kartu job. Kalau gagal, kartu tetap tampil tanpa foto.
+        loadMembers(t.id).then(
+          (list) => setMembers(Object.fromEntries(list.map((m) => [m.user_id, m]))),
+          () => {},
+        );
       }
       setError(null);
     } catch (e) {
@@ -109,7 +128,7 @@ export default function Proyek() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [me]);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,9 +137,7 @@ export default function Proyek() {
   );
 
   async function createTeam() {
-    const { error } = await supabase
-      .from("teams")
-      .insert({ name: teamName.trim() });
+    const { error } = await supabase.from('teams').insert({ name: teamName.trim() });
     if (error) setError(error.message);
     else load();
   }
@@ -128,17 +145,17 @@ export default function Proyek() {
   async function move(p: Project, status: Status) {
     setProjects(projects.map((x) => (x.id === p.id ? { ...x, status } : x)));
     success();
-    await supabase.from("projects").update({ status }).eq("id", p.id);
+    await supabase.from('projects').update({ status }).eq('id', p.id);
   }
 
   // Tekan lama kartu untuk memindahkan tahapan
   function chooseStatus(p: Project) {
     const options = statuses.filter((s) => s.value !== p.status);
-    if (Platform.OS === "ios") {
+    if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
           title: `Pindahkan "${p.title}"`,
-          options: [...options.map((o) => o.label), "Batal"],
+          options: [...options.map((o) => o.label), 'Batal'],
           cancelButtonIndex: options.length,
         },
         (i) => i < options.length && move(p, options[i].value),
@@ -149,14 +166,14 @@ export default function Proyek() {
           text: o.label,
           onPress: () => move(p, o.value),
         })),
-        { text: "Batal", style: "cancel" as const },
+        { text: 'Batal', style: 'cancel' as const },
       ]);
     }
   }
 
   if (team === undefined) {
     return (
-      <Page title="Proyek">
+      <Page title="Job">
         {error ? (
           <>
             <ErrorText>{error}</ErrorText>
@@ -171,25 +188,13 @@ export default function Proyek() {
 
   if (team === null) {
     return (
-      <Page title="Proyek">
+      <Page title="Job">
         <Card style={{ gap: space.md }} tone={c.pastelBlue}>
           <T variant="heading">Buat tim dulu</T>
-          <T variant="muted">
-            Proyek disimpan di dalam tim. Anggota bisa diundang lewat email
-            kapan saja.
-          </T>
-          <Field
-            label="Nama tim"
-            placeholder="Misal: Ongstoree Studio"
-            value={teamName}
-            onChangeText={setTeamName}
-          />
+          <T variant="muted">Job disimpan di dalam tim. Anggota bisa diundang lewat email kapan saja.</T>
+          <Field label="Nama tim" placeholder="Misal: Ongstoree Studio" value={teamName} onChangeText={setTeamName} />
           <ErrorText>{error}</ErrorText>
-          <Button
-            title="Buat tim"
-            onPress={createTeam}
-            disabled={teamName.trim() === ""}
-          />
+          <Button title="Buat tim" onPress={createTeam} disabled={teamName.trim() === ''} />
         </Card>
       </Page>
     );
@@ -199,34 +204,28 @@ export default function Proyek() {
   const weekEnd = addDays(now, 7);
   const thisMonth = now.slice(0, 7);
   const q = query.trim().toLowerCase();
-  const late = (p: Project) =>
-    !!p.deadline &&
-    p.deadline < now &&
-    !["selesai", "lunas"].includes(p.status);
-  const dates = (p: Project) =>
-    [p.shoot_date, p.deadline].filter((d): d is string => !!d);
+  const late = (p: Project) => !!p.deadline && p.deadline < now && !['selesai', 'lunas'].includes(p.status);
+  // Semua tanggal penting job, termasuk setiap hari shooting yang lebih dari sehari
+  const dates = (p: Project) => {
+    const list = p.deadline ? [p.deadline] : [];
+    if (p.shoot_date) for (let i = 0; i < shootDays(p); i++) list.push(addDays(p.shoot_date, i));
+    return list;
+  };
+  const typeOptions = [...new Set(projects.map(jobTypeOf))].sort();
+  const isOwner = !!me && team.owner_id === me;
+  // Job saya: masuk kru job atau punya tugas di job itu
+  const isMine = (p: Project) => !!p.project_crew?.some((m) => m.user_id === me) || myTaskProjects.has(p.id);
   const shown = projects.filter((p) => {
-    if (
-      q &&
-      ![p.title, p.client, p.location].some((t) => t?.toLowerCase().includes(q))
-    )
-      return false;
-    if (kindFilter !== "semua" && p.kind !== kindFilter) return false;
-    if (
-      timeFilter === "minggu" &&
-      !dates(p).some((d) => d >= now && d <= weekEnd)
-    )
-      return false;
-    if (
-      timeFilter === "bulan" &&
-      !dates(p).some((d) => d.startsWith(thisMonth))
-    )
-      return false;
-    if (timeFilter === "telat" && !late(p)) return false;
+    if (q && ![p.title, p.client, p.location].some((t) => t?.toLowerCase().includes(q))) return false;
+    if (kindFilter !== 'semua' && jobTypeOf(p) !== kindFilter) return false;
+    if (whose === 'saya' && !isMine(p)) return false;
+    if (timeFilter === 'minggu' && !dates(p).some((d) => d >= now && d <= weekEnd)) return false;
+    if (timeFilter === 'bulan' && !dates(p).some((d) => d.startsWith(thisMonth))) return false;
+    if (timeFilter === 'telat' && !late(p)) return false;
     return true;
   });
   const activeFilters =
-    (kindFilter !== "semua" ? 1 : 0) + (timeFilter !== "semua" ? 1 : 0);
+    (kindFilter !== 'semua' ? 1 : 0) + (timeFilter !== 'semua' ? 1 : 0) + (whose !== 'semua' ? 1 : 0);
 
   const agendaOf = (list: Project[]): Agenda[] =>
     list
@@ -235,7 +234,8 @@ export default function Proyek() {
           ? {
               key: `${p.id}-s`,
               date: p.shoot_date,
-              label: "Shooting",
+              until: addDays(p.shoot_date, shootDays(p) - 1),
+              label: 'Shooting',
               time: p.shoot_time,
               project: p,
             }
@@ -244,176 +244,267 @@ export default function Proyek() {
           ? {
               key: `${p.id}-d`,
               date: p.deadline,
-              label: "Deadline",
+              until: p.deadline,
+              label: 'Deadline',
               time: null,
               project: p,
             }
           : null,
       ])
       .filter((a): a is Agenda => a !== null)
-      .sort(
-        (a, b) =>
-          a.date.localeCompare(b.date) ||
-          (a.time ?? "").localeCompare(b.time ?? ""),
-      );
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''));
 
   const allAgenda = agendaOf(shown);
-  const upcoming = allAgenda.filter(
-    (a) => a.date >= now && a.project.status !== "lunas",
-  );
+  const upcoming = allAgenda.filter((a) => a.until >= now && a.project.status !== 'lunas');
   const marks: Record<string, DayMark> = {};
   for (const a of allAgenda) {
-    const m = (marks[a.date] ??= {});
-    if (a.label === "Shooting") m.shoot = true;
-    else {
-      m.deadline = true;
-      if (late(a.project)) m.late = true;
+    if (a.label === 'Shooting') {
+      for (let d = a.date; d <= a.until; d = addDays(d, 1)) (marks[d] ??= {}).shoot = true;
+      continue;
     }
+    const m = (marks[a.date] ??= {});
+    m.deadline = true;
+    if (late(a.project)) m.late = true;
   }
-  const dayItems = allAgenda.filter((a) => a.date === selected);
-  const monthItems = allAgenda.filter((a) => a.date.startsWith(calMonth));
+  const dayItems = allAgenda.filter((a) => a.date <= selected && a.until >= selected);
+  const monthItems = allAgenda.filter((a) => a.date.slice(0, 7) <= calMonth && a.until.slice(0, 7) >= calMonth);
 
-  const refresh = (
-    <RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />
-  );
+  const refresh = <RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />;
 
-  const card = (item: Project, i: number) => (
-    <FadeIn key={item.id} index={i}>
-      <Card
-        style={{ backgroundColor: c.bg, borderWidth: 1, borderColor: c.border }}
-        onPress={() => router.push(`/proyek/${item.id}`)}
-        onLongPress={() => chooseStatus(item)}
+  // Tanggal yang paling relevan untuk kartu: shooting yang belum lewat, lalu deadline
+  const keyDate = (p: Project): { date: string; kind: 'shoot' | 'deadline' } | null => {
+    if (p.shoot_date && addDays(p.shoot_date, shootDays(p) - 1) >= now) return { date: p.shoot_date, kind: 'shoot' };
+    if (p.deadline && !['selesai', 'lunas'].includes(p.status)) return { date: p.deadline, kind: 'deadline' };
+    if (p.shoot_date) return { date: p.shoot_date, kind: 'shoot' };
+    if (p.deadline) return { date: p.deadline, kind: 'deadline' };
+    return null;
+  };
+  const stageCount = (s: Status | 'aktif') =>
+    shown.filter((p) => (s === 'aktif' ? p.status !== 'lunas' : p.status === s)).length;
+  const list = shown
+    .filter((p) => (stage === 'aktif' ? p.status !== 'lunas' : p.status === stage))
+    .sort((a, b) => {
+      // Yang terlambat paling atas, lalu urut tanggal terdekat, yang belum ada tanggal di bawah
+      if (late(a) !== late(b)) return late(a) ? -1 : 1;
+      const da = keyDate(a)?.date ?? '9999';
+      const db = keyDate(b)?.date ?? '9999';
+      return da.localeCompare(db);
+    });
+
+  const badge = (date: string | null, kind: 'shoot' | 'deadline', isLate: boolean) => {
+    const tone = isLate ? c.expense : kind === 'deadline' ? c.plum : c.accent;
+    const bg = isLate ? c.expenseSoft : kind === 'deadline' ? c.pastelPlum : c.pastelBlue;
+    return (
+      <View
+        style={{
+          width: 48,
+          alignSelf: 'flex-start',
+          alignItems: 'center',
+          paddingVertical: 7,
+          borderRadius: radius.md,
+          backgroundColor: date ? bg : c.surface,
+        }}
       >
-        <T variant="heading" numberOfLines={2} style={{ fontSize: 16 }}>
-          {item.title}
-        </T>
-        <T variant="small" numberOfLines={1}>
-          {[item.client, kindLabel(item.kind)].filter(Boolean).join(" · ")}
-        </T>
-        {item.location && (
-          <Row style={{ gap: 4 }}>
-            <Ionicons name="location-outline" size={13} color={c.muted} />
-            <T variant="small" numberOfLines={1} style={{ flex: 1 }}>
-              {item.location}
+        {date ? (
+          <>
+            <Num size={18} weight="bold" color={tone}>
+              {String(Number(date.slice(8)))}
+            </Num>
+            <T variant="small" style={{ fontSize: 11 }}>
+              {monthShort(date.slice(0, 7)).split(' ')[0]}
             </T>
-          </Row>
+          </>
+        ) : (
+          <Ionicons name="calendar-clear-outline" size={20} color={c.muted} style={{ paddingVertical: 8 }} />
         )}
-        {(item.shoot_date || item.deadline) && (
-          <Row style={{ marginTop: space.sm, flexWrap: "wrap", gap: 6 }}>
-            {item.shoot_date && (
-              <Pill
-                label={`Shoot ${formatDate(item.shoot_date)}${item.shoot_time ? ` ${formatTime(item.shoot_time)}` : ""}`}
-                tone="info"
-              />
-            )}
-            {item.deadline && (
-              <Pill
-                label={`DL ${formatDate(item.deadline)}`}
-                tone={late(item) ? "bad" : "neutral"}
-              />
-            )}
-          </Row>
-        )}
-      </Card>
-    </FadeIn>
-  );
+      </View>
+    );
+  };
 
-  const agendaCard = (item: Agenda, index: number, showDate: boolean) => (
-    <FadeIn key={item.key} index={index}>
-      <Card
-        onPress={() => router.push(`/proyek/${item.project.id}`)}
-        style={{ flexDirection: "row", gap: space.md }}
-      >
-        <View
-          style={{
-            width: 4,
-            borderRadius: 2,
-            backgroundColor:
-              item.label === "Deadline"
-                ? late(item.project)
-                  ? c.expense
-                  : c.plum
-                : c.accent,
-          }}
-        />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Row style={{ justifyContent: "space-between" }}>
-            <T variant="small">
+  const crew = (p: Project) => {
+    const ids = (p.project_crew ?? []).map((m) => m.user_id);
+    if (ids.length === 0) return null;
+    return (
+      <View style={{ flexDirection: 'row' }}>
+        {ids.slice(0, 3).map((id, i) => (
+          <View
+            key={id}
+            style={{ marginLeft: i === 0 ? 0 : -7, borderRadius: 12, borderWidth: 1.5, borderColor: c.bg }}
+          >
+            <Avatar name={members[id]?.full_name || '?'} uri={members[id]?.avatar_url} size={21} />
+          </View>
+        ))}
+        {ids.length > 3 && (
+          <T variant="small" style={{ marginLeft: 4, fontSize: 11 }}>
+            +{ids.length - 3}
+          </T>
+        )}
+      </View>
+    );
+  };
+
+  const jobCard = (p: Project, i: number) => {
+    const k = keyDate(p);
+    const isLate = late(p);
+    const color = statusColor(c, p.status);
+    const when =
+      k?.kind === 'shoot'
+        ? [
+            shootDays(p) > 1 ? durationLabel(shootDays(p)) : null,
+            p.shoot_time ? formatTime(p.shoot_time) : null,
+          ].filter(Boolean)
+        : [];
+    return (
+      <FadeIn key={p.id} index={i}>
+        <Pressable
+          onPress={() => router.push(`/proyek/${p.id}`)}
+          onLongPress={() => chooseStatus(p)}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            gap: space.md,
+            padding: 12,
+            borderRadius: radius.lg,
+            backgroundColor: c.bg,
+            borderWidth: 1,
+            borderColor: c.border,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          {badge(k?.date ?? null, k?.kind ?? 'shoot', isLate)}
+          <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+            <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
+              <T numberOfLines={1} style={{ flex: 1, fontWeight: '600', fontSize: 16 }}>
+                {p.title}
+              </T>
+              <Row style={{ gap: 5, marginTop: 3 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: isLate ? c.expense : color }} />
+                <T variant="small" style={{ fontSize: 12 }} color={isLate ? c.expense : c.muted}>
+                  {isLate ? 'Telat' : statusLabel(p.status)}
+                </T>
+              </Row>
+            </Row>
+            <T variant="small" numberOfLines={1}>
+              {[jobTypeOf(p), p.client].filter(Boolean).join(' · ')}
+            </T>
+            <Row style={{ gap: space.sm, marginTop: 2 }}>
+              <Row style={{ flex: 1, gap: 10, minWidth: 0 }}>
+                {k?.kind === 'shoot' && when.length > 0 && (
+                  <Row style={{ gap: 3 }}>
+                    <Ionicons name="time-outline" size={13} color={c.muted} />
+                    <T variant="small" style={{ fontSize: 12 }}>
+                      {when.join(' · ')}
+                    </T>
+                  </Row>
+                )}
+                {k?.kind === 'shoot' && p.deadline && (
+                  <Row style={{ gap: 3 }}>
+                    <Ionicons name="flag-outline" size={13} color={isLate ? c.expense : c.muted} />
+                    <T variant="small" style={{ fontSize: 12 }} color={isLate ? c.expense : undefined}>
+                      {formatDate(p.deadline).replace(/ \d{4}$/, '')}
+                    </T>
+                  </Row>
+                )}
+                {k?.kind === 'deadline' && (
+                  <Row style={{ gap: 3 }}>
+                    <Ionicons name="flag-outline" size={13} color={isLate ? c.expense : c.plum} />
+                    <T variant="small" style={{ fontSize: 12 }} color={isLate ? c.expense : c.plum}>
+                      Deadline
+                    </T>
+                  </Row>
+                )}
+                {p.location && (
+                  <Row style={{ gap: 3, flex: 1, minWidth: 0 }}>
+                    <Ionicons name="location-outline" size={13} color={c.muted} />
+                    <T variant="small" numberOfLines={1} style={{ flex: 1, fontSize: 12 }}>
+                      {p.location}
+                    </T>
+                  </Row>
+                )}
+              </Row>
+              {crew(p)}
+            </Row>
+          </View>
+        </Pressable>
+      </FadeIn>
+    );
+  };
+
+  const agendaCard = (item: Agenda, index: number) => {
+    const isDeadline = item.label === 'Deadline';
+    return (
+      <FadeIn key={item.key} index={index}>
+        <Pressable
+          onPress={() => router.push(`/proyek/${item.project.id}`)}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.md,
+            padding: 12,
+            borderRadius: radius.lg,
+            backgroundColor: c.bg,
+            borderWidth: 1,
+            borderColor: c.border,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          {badge(item.date, isDeadline ? 'deadline' : 'shoot', isDeadline && late(item.project))}
+          <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+            <T numberOfLines={1} style={{ fontWeight: '600', fontSize: 16 }}>
+              {item.project.title}
+            </T>
+            <T variant="small" numberOfLines={1}>
               {[
-                showDate ? formatDay(item.date) : null,
+                item.label,
+                item.until !== item.date ? durationLabel(shootDays(item.project)) : null,
                 item.time ? `${formatTime(item.time)} WIB` : null,
+                item.project.location,
               ]
                 .filter(Boolean)
-                .join(" · ") ||
-                (item.label === "Deadline" ? "Seharian" : "Jam belum diisi")}
+                .join(' · ')}
             </T>
-            <Pill
-              label={item.label}
-              tone={item.label === "Deadline" ? "bad" : "info"}
-            />
-          </Row>
-          <T variant="heading" numberOfLines={1} style={{ fontSize: 16 }}>
-            {item.project.title}
-          </T>
-          <T variant="small" numberOfLines={1}>
-            {[
-              item.project.client,
-              item.project.location,
-              statusLabel(item.project.status),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </T>
-        </View>
-      </Card>
-    </FadeIn>
-  );
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={c.muted} />
+        </Pressable>
+      </FadeIn>
+    );
+  };
+
+  const stageTabs: { value: Status | 'aktif'; label: string }[] = [{ value: 'aktif', label: 'Aktif' }, ...statuses];
 
   return (
     <Page
-      title={team.name}
-      subtitle="Job"
+      title="Job"
+      subtitle={team.name}
       scroll={false}
       action={
-        <Row>
+        <Row style={{ gap: 4 }}>
           <IconButton
             name="cloud-upload-outline"
-            outline
             onPress={() =>
               router.push({
-                pathname: "/proyek/impor",
+                pathname: '/proyek/impor',
                 params: { team: team.id },
               })
             }
           />
-          <IconButton
-            name="people-outline"
-            outline
-            onPress={() => router.push("/tim")}
-          />
+          <IconButton name="people-outline" onPress={() => router.push('/tim')} />
         </Row>
       }
     >
-      <View
-        style={{
-          paddingHorizontal: space.lg,
-          gap: space.sm,
-          paddingBottom: space.md,
-        }}
-      >
+      <View style={{ paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.sm }}>
         <Row>
           <View
             style={{
               flex: 1,
-              flexDirection: "row",
-              alignItems: "center",
+              flexDirection: 'row',
+              alignItems: 'center',
               gap: space.sm,
               backgroundColor: c.surface,
-              borderRadius: radius.md,
+              borderRadius: radius.pill,
               paddingHorizontal: 14,
             }}
           >
-            <Ionicons name="search" size={18} color={c.muted} />
+            <Ionicons name="search" size={17} color={c.muted} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -421,14 +512,15 @@ export default function Proyek() {
               placeholderTextColor={c.muted}
               style={{
                 flex: 1,
-                paddingVertical: 11,
+                minWidth: 0,
+                paddingVertical: 10,
                 fontFamily: fonts.text,
                 fontSize: 16,
                 color: c.text,
               }}
             />
-            {query !== "" && (
-              <Pressable onPress={() => setQuery("")} hitSlop={10}>
+            {query !== '' && (
+              <Pressable onPress={() => setQuery('')} hitSlop={10}>
                 <Ionicons name="close-circle" size={18} color={c.muted} />
               </Pressable>
             )}
@@ -439,35 +531,30 @@ export default function Proyek() {
               setShowFilter(!showFilter);
             }}
             style={{
-              width: 46,
-              height: 46,
-              borderRadius: radius.md,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor:
-                showFilter || activeFilters ? c.primary : c.surface,
+              width: 42,
+              height: 42,
+              borderRadius: 21,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: showFilter || activeFilters ? c.primary : c.surface,
             }}
           >
-            <Ionicons
-              name="options-outline"
-              size={20}
-              color={showFilter || activeFilters ? c.onPrimary : c.text}
-            />
+            <Ionicons name="options-outline" size={19} color={showFilter || activeFilters ? c.onPrimary : c.text} />
             {activeFilters > 0 && (
               <View
                 style={{
-                  position: "absolute",
-                  top: 6,
-                  right: 6,
-                  width: 16,
-                  height: 16,
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  width: 15,
+                  height: 15,
                   borderRadius: 8,
                   backgroundColor: c.accent,
-                  alignItems: "center",
-                  justifyContent: "center",
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                <Num size={10} color="#FFFFFF">
+                <Num size={9} color="#FFFFFF">
                   {activeFilters}
                 </Num>
               </View>
@@ -476,19 +563,30 @@ export default function Proyek() {
         </Row>
         {showFilter && (
           <View style={{ gap: space.sm }}>
+            {isOwner && (
+              <Chips
+                scroll
+                options={[
+                  { value: 'semua', label: 'Semua job tim' },
+                  { value: 'saya', label: 'Job saya' },
+                ]}
+                value={whose}
+                onChange={setWhose}
+              />
+            )}
             <Chips
               scroll
-              options={[{ value: "semua", label: "Semua jenis" }, ...kinds]}
+              options={[{ value: 'semua', label: 'Semua jenis' }, ...typeOptions.map((t) => ({ value: t, label: t }))]}
               value={kindFilter}
               onChange={setKindFilter}
             />
             <Chips
               scroll
               options={[
-                { value: "semua", label: "Semua waktu" },
-                { value: "minggu", label: "7 hari ke depan" },
-                { value: "bulan", label: "Bulan ini" },
-                { value: "telat", label: "Terlambat" },
+                { value: 'semua', label: 'Semua waktu' },
+                { value: 'minggu', label: '7 hari ke depan' },
+                { value: 'bulan', label: 'Bulan ini' },
+                { value: 'telat', label: 'Terlambat' },
               ]}
               value={timeFilter}
               onChange={setTimeFilter}
@@ -499,88 +597,96 @@ export default function Proyek() {
           value={view}
           onChange={setView}
           options={[
-            { value: "papan", label: "Papan" },
-            { value: "kalender", label: "Kalender" },
-            { value: "jadwal", label: "Jadwal" },
+            { value: 'daftar', label: 'Daftar' },
+            { value: 'kalender', label: 'Kalender' },
+            { value: 'jadwal', label: 'Jadwal' },
           ]}
         />
         <ErrorText>{error}</ErrorText>
-        {(q || activeFilters > 0) && (
-          <T variant="small">
-            {shown.length} dari {projects.length} job
-          </T>
-        )}
       </View>
 
-      {view === "papan" ? (
-        projects.length === 0 && !loading ? (
-          <Empty
-            icon="folder-open-outline"
-            text="Belum ada job. Tekan + untuk membuat, atau ikon awan untuk impor dari CSV."
-          />
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={COLUMN + space.md}
-            decelerationRate="fast"
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              paddingHorizontal: space.lg,
-              gap: space.md,
-              paddingBottom: space.md,
-            }}
-          >
-            {statuses.map((s) => {
-              const list = shown.filter((p) => p.status === s.value);
-              return (
-                <View key={s.value} style={{ width: COLUMN, flex: 1 }}>
-                  <Row style={{ marginBottom: space.sm, gap: 8 }}>
-                    <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: statusColor(c, s.value),
-                      }}
-                    />
-                    <T variant="heading" style={{ fontSize: 15 }}>
-                      {statusLabel(s.value)}
-                    </T>
-                    <Num size={13} color={c.muted}>
-                      {list.length}
-                    </Num>
-                  </Row>
-                  <ScrollView
+      {view === 'daftar' ? (
+        <>
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: space.lg, gap: 6, paddingBottom: space.sm }}
+            >
+              {stageTabs.map((s) => {
+                const active = stage === s.value;
+                const n = stageCount(s.value);
+                // Tahap yang kosong disembunyikan supaya baris tetap ringkas
+                if (n === 0 && !active && s.value !== 'aktif') return null;
+                return (
+                  <Pressable
+                    key={s.value}
+                    onPress={() => {
+                      tap();
+                      setStage(s.value);
+                    }}
                     style={{
-                      flex: 1,
-                      backgroundColor: c.surface,
-                      borderRadius: 18,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      paddingHorizontal: 12,
+                      paddingVertical: 7,
+                      borderRadius: radius.pill,
+                      backgroundColor: active ? c.primary : 'transparent',
+                      borderWidth: 1,
+                      borderColor: active ? c.primary : c.border,
                     }}
-                    contentContainerStyle={{
-                      padding: 8,
-                      gap: 8,
-                      paddingBottom: 96,
-                    }}
-                    refreshControl={refresh}
-                    showsVerticalScrollIndicator={false}
                   >
-                    {list.map(card)}
-                    {list.length === 0 && (
-                      <T
-                        variant="small"
-                        style={{ textAlign: "center", paddingVertical: 32 }}
-                      >
-                        Kosong
-                      </T>
+                    {s.value !== 'aktif' && (
+                      <View
+                        style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: statusColor(c, s.value) }}
+                      />
                     )}
-                  </ScrollView>
-                </View>
-              );
-            })}
-          </ScrollView>
-        )
-      ) : view === "kalender" ? (
+                    <T variant="small" color={active ? c.onPrimary : c.text} style={{ fontWeight: '600' }}>
+                      {s.label}
+                    </T>
+                    <Num size={12} color={active ? c.onPrimary : c.muted}>
+                      {n}
+                    </Num>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+          <FlatList
+            data={list}
+            keyExtractor={(p) => p.id}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: 4, paddingBottom: 120, gap: space.sm }}
+            refreshControl={refresh}
+            ListEmptyComponent={
+              loading ? undefined : projects.length === 0 ? (
+                <Empty
+                  icon="folder-open-outline"
+                  text="Belum ada job. Tekan + untuk membuat, atau ikon awan untuk impor dari CSV."
+                />
+              ) : (
+                <Empty
+                  icon="checkmark-done-outline"
+                  text={
+                    q || activeFilters > 0
+                      ? 'Tidak ada job yang cocok dengan pencarian atau filter.'
+                      : 'Tidak ada job di tahap ini.'
+                  }
+                />
+              )
+            }
+            ListFooterComponent={
+              list.length > 0 ? (
+                <T variant="small" style={{ textAlign: 'center', marginTop: space.md, fontSize: 12 }}>
+                  Tekan lama kartu untuk pindah tahap
+                </T>
+              ) : undefined
+            }
+            renderItem={({ item, index }) => jobCard(item, index)}
+          />
+        </>
+      ) : view === 'kalender' ? (
         <ScrollView
           refreshControl={refresh}
           contentContainerStyle={{
@@ -600,12 +706,12 @@ export default function Proyek() {
           {dayItems.length === 0 ? (
             <T variant="muted">Tidak ada jadwal di tanggal ini.</T>
           ) : (
-            dayItems.map((a, i) => agendaCard(a, i, false))
+            dayItems.map((a, i) => agendaCard(a, i))
           )}
           {monthItems.length > 0 && (
             <>
               <Section title={`Semua jadwal ${monthName(calMonth)}`} />
-              {monthItems.map((a, i) => agendaCard(a, i, true))}
+              {monthItems.map((a, i) => agendaCard(a, i))}
             </>
           )}
         </ScrollView>
@@ -619,28 +725,11 @@ export default function Proyek() {
             gap: space.sm,
           }}
           refreshControl={refresh}
-          ListEmptyComponent={
-            loading ? undefined : (
-              <Empty
-                icon="calendar-outline"
-                text="Tidak ada jadwal ke depan."
-              />
-            )
-          }
-          renderItem={({ item, index }) => agendaCard(item, index, true)}
+          ListEmptyComponent={loading ? undefined : <Empty icon="calendar-outline" text="Tidak ada jadwal ke depan." />}
+          renderItem={({ item, index }) => agendaCard(item, index)}
         />
       )}
-      <Fab
-        onPress={() =>
-          router.push({ pathname: "/proyek/form", params: { team: team.id } })
-        }
-      />
+      <Fab onPress={() => router.push({ pathname: '/proyek/form', params: { team: team.id } })} />
     </Page>
   );
-}
-
-function addDays(iso: string, n: number) {
-  const [y, m, d] = iso.split("-").map(Number);
-  const t = new Date(y, m - 1, d + n);
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }

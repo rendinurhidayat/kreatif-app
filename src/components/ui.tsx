@@ -413,7 +413,7 @@ export function Avatar({
       .map((w) => w[0]?.toUpperCase())
       .join('') || '?';
   return (
-    <Pressable onPress={onPress}>
+    <Pressable onPress={onPress} disabled={!onPress}>
       <View
         style={{
           width: size,
@@ -553,7 +553,10 @@ export function DateField({
     <View style={{ gap: space.xs }}>
       <T variant="label">{label}</T>
       <Row>
-        <Pressable onPress={press} style={[s.input, { flex: 1 }, open && { borderColor: c.accent }]}>
+        <Pressable
+          onPress={press}
+          style={[s.input, { flex: 1, minWidth: 0, overflow: 'hidden' }, open && { borderColor: c.accent }]}
+        >
           <Row>
             <Ionicons name="calendar-outline" size={18} color={value ? c.accent : c.muted} />
             <T color={value ? c.text : c.muted}>{value ? formatDate(value) : 'Pilih tanggal'}</T>
@@ -564,7 +567,7 @@ export function DateField({
               type: 'date',
               value,
               onChange: (e: { target: { value: string } }) => e.target.value && onChange(e.target.value),
-              style: { position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, cursor: 'pointer' },
+              style: webPickerStyle,
             })}
         </Pressable>
         {optional && value !== '' && (
@@ -595,6 +598,27 @@ export function DateField({
     </View>
   );
 }
+
+// Input tanggal/jam asli browser, tidak terlihat, menutupi kotak isian. Safari iPhone memberi input
+// tanggal/jam lebar minimal sendiri, jadi tampilannya dinolkan supaya tidak melewati layar.
+const webPickerStyle = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  minWidth: 0,
+  maxWidth: '100%',
+  boxSizing: 'border-box',
+  margin: 0,
+  padding: 0,
+  border: 0,
+  opacity: 0,
+  fontSize: 16,
+  cursor: 'pointer',
+  appearance: 'none',
+  WebkitAppearance: 'none',
+} as const;
 
 // Pemilih jam (HH:MM). value '' berarti kosong.
 export function TimeField({
@@ -631,9 +655,9 @@ export function TimeField({
   }
 
   return (
-    <View style={{ gap: space.xs, flex: 1 }}>
+    <View style={{ gap: space.xs, minWidth: 0 }}>
       <T variant="label">{label}</T>
-      <Pressable onPress={press} style={[s.input, open && { borderColor: c.accent }]}>
+      <Pressable onPress={press} style={[s.input, { overflow: 'hidden' }, open && { borderColor: c.accent }]}>
         <Row>
           <Ionicons name="time-outline" size={18} color={value ? c.accent : c.muted} />
           <T color={value ? c.text : c.muted}>{value ? value.replace(':', '.') : 'Jam'}</T>
@@ -655,7 +679,7 @@ export function TimeField({
             type: 'time',
             value,
             onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-            style: { position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, cursor: 'pointer' },
+            style: webPickerStyle,
           })}
       </Pressable>
       {open && Platform.OS === 'ios' && (

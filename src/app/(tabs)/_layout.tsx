@@ -1,28 +1,22 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import type { ColorValue } from 'react-native';
 
 import { BrandSplash } from '../../components/brand';
-import type { IconName } from '../../components/ui';
+import { tabIcon as icon, tabListeners, useTabBarOptions } from '../../components/tabbar';
 import { useAuth } from '../../lib/auth';
-import { tap } from '../../lib/haptic';
 import { syncReminders } from '../../lib/pengingat';
-import { fonts, useColors, useIsDark } from '../../lib/theme';
-
-const icon =
-  (name: IconName) =>
-  ({ color, focused }: { color: ColorValue; focused: boolean }) => (
-    <Ionicons name={focused ? (name.replace('-outline', '') as IconName) : name} size={23} color={color as string} />
-  );
+import { useRole } from '../../lib/peran';
+import { useIsDark } from '../../lib/theme';
 
 export default function TabsLayout() {
   const { session, loading } = useAuth();
-  const c = useColors();
   const dark = useIsDark();
+  const tabOptions = useTabBarOptions();
   const userId = session?.user.id;
+  // Anak PKL tidak melihat tab Keuangan dan Invoice
+  const { isPkl } = useRole();
 
   // Pengingat dijadwalkan ulang setiap app dibuka
   useEffect(() => {
@@ -34,23 +28,20 @@ export default function TabsLayout() {
 
   return (
     <>
-    <StatusBar style={dark ? 'light' : 'dark'} />
-    <Tabs
-      screenListeners={{ tabPress: () => tap() }}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: c.accent,
-        tabBarInactiveTintColor: c.tabInactive,
-        tabBarStyle: { backgroundColor: c.tabBar, borderTopWidth: 0 },
-        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600', fontFamily: fonts.text },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Beranda', tabBarIcon: icon('pie-chart-outline') }} />
-      <Tabs.Screen name="proyek" options={{ title: 'Proyek', tabBarIcon: icon('folder-outline') }} />
-      <Tabs.Screen name="keuangan" options={{ title: 'Keuangan', tabBarIcon: icon('wallet-outline') }} />
-      <Tabs.Screen name="invoice" options={{ title: 'Invoice', tabBarIcon: icon('document-text-outline') }} />
-      <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarIcon: icon('settings-outline') }} />
-    </Tabs>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <Tabs screenListeners={tabListeners} screenOptions={tabOptions}>
+        <Tabs.Screen name="index" options={{ title: 'Beranda', tabBarIcon: icon('home-outline') }} />
+        <Tabs.Screen name="proyek" options={{ title: 'Job', tabBarIcon: icon('briefcase-outline') }} />
+        <Tabs.Screen
+          name="keuangan"
+          options={{ title: 'Keuangan', tabBarIcon: icon('wallet-outline'), href: isPkl ? null : undefined }}
+        />
+        <Tabs.Screen
+          name="invoice"
+          options={{ title: 'Invoice', tabBarIcon: icon('document-text-outline'), href: isPkl ? null : undefined }}
+        />
+        <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarIcon: icon('settings-outline') }} />
+      </Tabs>
     </>
   );
 }

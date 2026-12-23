@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   Button,
@@ -9,14 +10,13 @@ import {
   DateField,
   ErrorText,
   Field,
-  Form,
-  IconButton,
+  FormSection,
   MoneyField,
   Num,
   Row,
-  Section,
   T,
 } from '../../components/ui';
+import { FormPage } from '../../components/subpage';
 import { displayName, useAuth } from '../../lib/auth';
 import { success } from '../../lib/haptic';
 import {
@@ -33,9 +33,11 @@ import {
   type Item,
 } from '../../lib/invoice';
 import { rupiah, today } from '../../lib/keuangan';
+import { invoiceReminderText, openWhatsAppTo } from '../../lib/kontak';
+import { loadPackages, packageItem, type Package } from '../../lib/paket';
 import { getMyTeam } from '../../lib/proyek';
 import { supabase } from '../../lib/supabase';
-import { space, useColors } from '../../lib/theme';
+import { radius, space, useColors } from '../../lib/theme';
 import { showAlert } from '../../lib/dialog';
 
 const emptyItem: Item = { desc: '', qty: 1, price: 0 };
@@ -50,7 +52,11 @@ export default function InvoiceForm() {
   const [number, setNumber] = useState('');
   const [client, setClient] = useState('');
   const [projectId, setProjectId] = useState<string | null>(params.project ?? null);
-  const [projects, setProjects] = useState<{ value: string; label: string; client: string | null }[]>([]);
+  const [projects, setProjects] = useState<
+    { value: string; label: string; client: string | null; phone: string | null; jobType: string | null }[]
+  >([]);
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [paymentInfo, setPaymentInfo] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([{ ...emptyItem }]);
   const [discount, setDiscount] = useState(0);
   const [paidAmount, setPaidAmount] = useState(0);
@@ -64,21 +70,28 @@ export default function InvoiceForm() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    loadPackages().then(setPackages, () => {});
+    getBusiness().then((b) => setPaymentInfo(b.payment_info));
     getMyTeam()
       .then((team) =>
         team
           ? supabase
               .from('projects')
-              .select('id, title, client')
+              .select('id, title, client, client_phone, job_type')
               .eq('team_id', team.id)
               .order('created_at', { ascending: false })
               .limit(30)
           : null,
       )
       .then((res) => {
-        const list = (res?.data ?? []).map((p) => ({ value: p.id, label: p.title, client: p.client }));
+        const list = (res?.data ?? []).map((p) => ({
+          value: p.id,
+          label: p.title,
+          client: p.client,
+          phone: p.client_phone as string | null,
+          jobType: p.job_type as string | null,
+        }));
         setProjects(list);
-        // Dari halaman proyek: isi otomatis nama klien dan baris pertama
         if (!params.id && params.project) {
           const p = list.find((x) => x.value === params.project);
           if (p) {
@@ -137,16 +150,39 @@ export default function InvoiceForm() {
   const valid = current.client !== '' && current.number !== '' && cleanItems.length > 0;
   const locked = status === 'lunas';
 
+  const jobType = projects.find((p) => p.value === projectId)?.jobType ?? null;
+  const sortedPackages = [...packages].sort(
+    (a, b) => Number(b.job_type === jobType && !!jobType) - Number(a.job_type === jobType && !!jobType),
+  );
+
+  function addPackage(p: Package) {
+    const filled = items.filter((i) => i.desc.trim() || i.price > 0);
+    setItems([...filled, packageItem(p)]);
+  }
+
+  function remindClient() {
+    const phone = projects.find((p) => p.value === projectId)?.phone ?? null;
+    openWhatsAppTo(phone, invoiceReminderText(current, due, senderName, paymentInfo));
+  }
+
   function updateItem(i: number, patch: Partial<Item>) {
     setItems(items.map((it, j) => (j === i ? { ...it, ...patch } : it)));
   }
 
-  // Simpan lalu kembalikan id invoice
   async function persist(nextStatus = status): Promise<string | null> {
     const { id: _, transaction_id: __, ...row } = current;
     const res = id
-      ? await supabase.from('invoices').update({ ...row, status: nextStatus }).eq('id', id).select('id').single()
-      : await supabase.from('invoices').insert({ ...row, status: nextStatus }).select('id').single();
+      ? await supabase
+          .from('invoices')
+          .update({ ...row, status: nextStatus })
+          .eq('id', id)
+          .select('id')
+          .single()
+      : await supabase
+          .from('invoices')
+          .insert({ ...row, status: nextStatus })
+          .select('id')
+          .single();
     if (res.error) {
       setError(res.error.message);
       return null;
@@ -229,123 +265,200 @@ export default function InvoiceForm() {
     ]);
   }
 
+  const statusTone =
+    status === 'lunas'
+      ? { color: c.income, tone: c.incomeSoft, icon: 'checkmark-circle-outline' as const }
+      : status === 'terkirim'
+        ? { color: c.accent, tone: c.pastelBlue, icon: 'paper-plane-outline' as const }
+        : { color: c.muted, tone: c.surface, icon: 'create-outline' as const };
+
   return (
-    <Form>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T variant="small">{number}</T>
-        <T variant="small" color={locked ? c.income : undefined}>
-          {invoiceStatuses.find((s) => s.value === status)!.label}
-        </T>
-      </Row>
-
-      <Field label="Klien" placeholder="Nama klien atau perusahaan" value={client} onChangeText={setClient} />
-      {projects.length > 0 && (
-        <>
-          <T variant="label">Proyek (opsional)</T>
-          <Chips
-            scroll
-            options={projects}
-            value={projectId}
-            onChange={(pid) => setProjectId(pid === projectId ? null : pid)}
-          />
-        </>
-      )}
-
-      <Section title="Rincian" />
-      {items.map((it, i) => (
-        <Card key={i} style={{ gap: space.sm }}>
-          <Field
-            label="Deskripsi"
-            placeholder="Misal: Video highlight 3 menit"
-            value={it.desc}
-            onChangeText={(v) => updateItem(i, { desc: v })}
-          />
-          <Row style={{ alignItems: 'flex-end' }}>
-            <View style={{ width: 84 }}>
-              <Field
-                label="Qty"
-                keyboardType="number-pad"
-                value={String(it.qty || '')}
-                onChangeText={(v) => updateItem(i, { qty: Number(v.replace(/\D/g, '')) || 0 })}
+    <FormPage
+      title={id ? 'Edit invoice' : 'Invoice baru'}
+      subtitle={number}
+      fallback="/invoice"
+      badge={{
+        icon: statusTone.icon,
+        label: invoiceStatuses.find((s) => s.value === status)?.label ?? status,
+        color: statusTone.color,
+        tone: statusTone.tone,
+      }}
+    >
+        {/* Informasi Utama Klien */}
+        <FormSection icon="person-outline" title="Klien">
+          <Field label="Klien" placeholder="Nama klien atau perusahaan" value={client} onChangeText={setClient} />
+          {projects.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <T variant="label">Hubungkan ke job (opsional)</T>
+              <Chips
+                scroll
+                options={projects}
+                value={projectId}
+                onChange={(pid) => setProjectId(pid === projectId ? null : pid)}
               />
             </View>
-            <View style={{ flex: 1 }}>
-              <MoneyField label="Harga" value={it.price} onChange={(n) => updateItem(i, { price: n })} />
+          )}
+        </FormSection>
+
+        {/* Rincian Item / Paket */}
+        <FormSection icon="list-outline" title="Rincian layanan" hint={sortedPackages.length > 0 && !locked ? 'Ketuk paket untuk mengisi otomatis' : undefined}>
+
+          {sortedPackages.length > 0 && !locked && (
+            <View style={{ gap: 6 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+                {sortedPackages.map((p) => (
+                  <Pressable
+                    key={p.id}
+                    onPress={() => addPackage(p)}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                      borderRadius: radius.md,
+                      backgroundColor: p.job_type && p.job_type === jobType ? c.pastelBlue : c.surface,
+                    }}
+                  >
+                    <T variant="small" color={c.text} style={{ fontWeight: '600' }}>{p.name}</T>
+                    <T variant="small" color={c.muted}>{rupiah(p.price)}</T>
+                  </Pressable>
+                ))}
+              </ScrollView>
             </View>
-            {items.length > 1 && (
-              <IconButton name="trash-outline" onPress={() => setItems(items.filter((_, j) => j !== i))} />
+          )}
+
+          {items.map((it, i) => (
+            <View key={i} style={{ borderRadius: radius.md, padding: space.md, gap: space.sm, borderWidth: 1, borderColor: c.border }}>
+              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <T variant="small" style={{ fontWeight: '700' }}>{`Item ${i + 1}`}</T>
+                {items.length > 1 && (
+                  <Pressable onPress={() => setItems(items.filter((_, j) => j !== i))} style={{ padding: 4 }}>
+                    <Ionicons name="trash-outline" size={16} color={c.expense} />
+                  </Pressable>
+                )}
+              </Row>
+              <Field
+                placeholder="Deskripsi (Misal: Video Highlight 3 Menit)"
+                value={it.desc}
+                onChangeText={(v) => updateItem(i, { desc: v })} label={''}              />
+              <Row style={{ gap: space.sm, alignItems: 'flex-end' }}>
+                <View style={{ width: 84 }}>
+                  <Field
+                    label="Qty"
+                    keyboardType="number-pad"
+                    value={String(it.qty || '')}
+                    onChangeText={(v) => updateItem(i, { qty: Number(v.replace(/\D/g, '')) || 0 })}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <MoneyField label="Harga" value={it.price} onChange={(n) => updateItem(i, { price: n })} />
+                </View>
+              </Row>
+            </View>
+          ))}
+
+          <Pressable
+            onPress={() => setItems([...items, { ...emptyItem }])}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              paddingVertical: 12,
+              borderRadius: radius.md,
+              borderWidth: 1.5,
+              borderStyle: 'dashed',
+              borderColor: c.accent,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Ionicons name="add" size={18} color={c.accent} />
+            <T color={c.accent} style={{ fontWeight: '700' }}>Tambah item</T>
+          </Pressable>
+        </FormSection>
+
+        {/* Diskon & Pembayaran Awal (DP) */}
+        <FormSection icon="calculator-outline" title="Potongan dan pembayaran">
+          <Row style={{ gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <MoneyField label="Diskon" value={discount} onChange={setDiscount} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <MoneyField label="Sudah dibayar (DP)" value={paidAmount} onChange={setPaidAmount} />
+            </View>
+          </Row>
+
+          {/* Kartu Ringkasan Kalkulasi */}
+          <View style={{ backgroundColor: c.surface, borderRadius: radius.md, padding: space.md, gap: 6 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T variant="small">Subtotal</T>
+              <T variant="small">{rupiah(subtotal)}</T>
+            </Row>
+            {discount > 0 && (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T variant="small">Diskon</T>
+                <T variant="small">-{rupiah(discount)}</T>
+              </Row>
             )}
-          </Row>
-        </Card>
-      ))}
-      <Pressable onPress={() => setItems([...items, { ...emptyItem }])}>
-        <T style={{ fontWeight: '600' }}>+ Tambah baris</T>
-      </Pressable>
+            {paidAmount > 0 && (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T variant="small">Sudah dibayar</T>
+                <T variant="small">-{rupiah(paidAmount)}</T>
+              </Row>
+            )}
+            <Row style={{ justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border, marginTop: 4 }}>
+              <T variant="heading" style={{ fontSize: 15 }}>{paidAmount > 0 ? 'Sisa tagihan' : 'Total tagihan'}</T>
+              <Num size={18} weight="bold" color={c.accent}>{rupiah(due)}</Num>
+            </Row>
+          </View>
+        </FormSection>
 
-      <Row>
-        <View style={{ flex: 1 }}>
-          <MoneyField label="Diskon" value={discount} onChange={setDiscount} />
+        {/* Tanggal & Ketentuan */}
+        <FormSection icon="calendar-outline" title="Tanggal dan catatan">
+          <DateField label="Tanggal Invoice" value={issueDate} onChange={setIssueDate} />
+          <DateField label="Jatuh Tempo" value={dueDate} onChange={setDueDate} optional />
+          <Field label="Catatan Tambahan" placeholder="Opsional" multiline value={notes} onChangeText={setNotes} />
+          <Field
+            label="Syarat & Ketentuan (Terms)"
+            multiline
+            value={terms}
+            onChangeText={setTerms}
+            style={{ minHeight: 120, fontSize: 14 }}
+          />
+          <T variant="small">Teks bawaan bisa diubah di Akun, Profil dan Usaha.</T>
+        </FormSection>
+
+        <ErrorText>{error}</ErrorText>
+
+        {/* Tombol Aksi */}
+        <View style={{ gap: space.sm, marginTop: space.sm }}>
+          <Button
+            title="Bagikan PDF"
+            icon="share-outline"
+            variant="accent"
+            onPress={share}
+            loading={busy === 'share'}
+            disabled={!valid || busy !== null}
+          />
+          <Button
+            title="Simpan"
+            icon="checkmark"
+            variant="secondary"
+            onPress={save}
+            loading={busy === 'save'}
+            disabled={!valid || busy !== null}
+          />
+          <Button
+            title={locked ? 'Batalkan status lunas' : 'Tandai lunas'}
+            variant="secondary"
+            icon={locked ? 'arrow-undo-outline' : 'checkmark-circle-outline'}
+            onPress={confirmPaid}
+            loading={busy === 'paid'}
+            disabled={!valid || busy !== null}
+          />
+          {id && !locked && due > 0 && (
+            <Button title="Ingatkan klien via WhatsApp" icon="logo-whatsapp" variant="secondary" onPress={remindClient} />
+          )}
+          {id && <Button title="Hapus invoice" icon="trash-outline" variant="danger" onPress={remove} />}
         </View>
-        <View style={{ flex: 1 }}>
-          <MoneyField label="Sudah dibayar (DP)" value={paidAmount} onChange={setPaidAmount} />
-        </View>
-      </Row>
-
-      <Card tone={c.pastelBlue}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="small">Subtotal</T>
-          <T variant="small">{rupiah(subtotal)}</T>
-        </Row>
-        {discount > 0 && (
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T variant="small">Diskon</T>
-            <T variant="small">-{rupiah(discount)}</T>
-          </Row>
-        )}
-        {paidAmount > 0 && (
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T variant="small">Total {rupiah(total)}, sudah dibayar</T>
-            <T variant="small">-{rupiah(paidAmount)}</T>
-          </Row>
-        )}
-        <Row style={{ justifyContent: 'space-between', marginTop: space.xs }}>
-          <T variant="heading">{paidAmount > 0 ? 'Sisa tagihan' : 'Total'}</T>
-          <Num size={22} weight="bold">
-            {rupiah(due)}
-          </Num>
-        </Row>
-      </Card>
-
-      <DateField label="Tanggal invoice" value={issueDate} onChange={setIssueDate} />
-      <DateField label="Jatuh tempo" value={dueDate} onChange={setDueDate} optional />
-      <Field label="Catatan" placeholder="Opsional" multiline value={notes} onChangeText={setNotes} />
-      <Field
-        label="Terms and Conditions"
-        multiline
-        value={terms}
-        onChangeText={setTerms}
-        style={{ minHeight: 160, fontSize: 14 }}
-      />
-      <T variant="small">Teks bawaan bisa diubah di Akun, Profil dan usaha.</T>
-
-      <ErrorText>{error}</ErrorText>
-      <Button
-        title="Bagikan PDF"
-        icon="share-outline"
-        onPress={share}
-        loading={busy === 'share'}
-        disabled={!valid || busy !== null}
-      />
-      <Button title="Simpan" variant="secondary" onPress={save} loading={busy === 'save'} disabled={!valid || busy !== null} />
-      <Button
-        title={locked ? 'Batalkan lunas' : 'Tandai lunas'}
-        variant="secondary"
-        icon={locked ? 'arrow-undo-outline' : 'checkmark-circle-outline'}
-        onPress={confirmPaid}
-        loading={busy === 'paid'}
-        disabled={!valid || busy !== null}
-      />
-      {id && <Button title="Hapus invoice" variant="danger" onPress={remove} />}
-    </Form>
+    </FormPage>
   );
 }

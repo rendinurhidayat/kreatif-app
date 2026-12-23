@@ -1,26 +1,30 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { View } from 'react-native';
 
-import { Button, Chips, DateField, ErrorText, Field, Form, MoneyField, Segmented, T } from '../../components/ui';
+import { FormPage } from '../../components/subpage';
+import { Button, Chips, DateField, ErrorText, Field, FormSection, MoneyField, Segmented, T } from '../../components/ui';
 import { success } from '../../lib/haptic';
 import { books, categories, TRANSFER, today, type Book, type TxType } from '../../lib/keuangan';
 import { getMyTeam } from '../../lib/proyek';
 import { supabase } from '../../lib/supabase';
 import { showAlert } from '../../lib/dialog';
+import { useColors } from '../../lib/theme';
 
 type Mode = TxType | 'pindah';
 
 export default function TransaksiForm() {
-  const params = useLocalSearchParams<{ id?: string; book?: Book }>();
+  const params = useLocalSearchParams<{ id?: string; book?: Book; project?: string; mode?: TxType }>();
   const editing = !!params.id;
+  const c = useColors();
   const [book, setBook] = useState<Book>(params.book === 'pribadi' ? 'pribadi' : 'bisnis');
-  const [mode, setMode] = useState<Mode>('keluar');
+  const [mode, setMode] = useState<Mode>(params.mode === 'masuk' ? 'masuk' : 'keluar');
   const [amount, setAmount] = useState(0);
   const [category, setCategory] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(today());
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(params.project ?? null);
   const [projects, setProjects] = useState<{ value: string; label: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,12 +66,14 @@ export default function TransaksiForm() {
   const isTransfer = mode === 'pindah';
   const type: TxType = isTransfer ? 'keluar' : mode;
   const other: Book = book === 'bisnis' ? 'pribadi' : 'bisnis';
-  const linkProject = book === 'bisnis' && mode === 'masuk' && projects.length > 0;
+  // Pemasukan dan biaya Bisnis bisa ditandai ke job supaya laba per job terhitung
+  const linkProject = book === 'bisnis' && !isTransfer && projects.length > 0;
   const valid = amount > 0 && (isTransfer || category !== '');
 
-  const options = categories[book][type].includes(category) || !category
-    ? categories[book][type]
-    : [...categories[book][type], category];
+  const options =
+    categories[book][type].includes(category) || !category
+      ? categories[book][type]
+      : [...categories[book][type], category];
 
   async function save() {
     setBusy(true);
@@ -116,8 +122,13 @@ export default function TransaksiForm() {
     ]);
   }
 
+  const tone = isTransfer ? c.accent : mode === 'masuk' ? c.income : c.expense;
+
   return (
-    <Form title={editing ? 'Edit transaksi' : 'Transaksi baru'}>
+    <FormPage
+      title={editing ? 'Edit transaksi' : 'Transaksi baru'}
+      subtitle={isTransfer ? 'Pindahkan saldo antar buku' : `Catat uang ${mode} di buku ${book}`}
+    >
       <Segmented
         value={mode}
         onChange={(m) => {
@@ -130,45 +141,59 @@ export default function TransaksiForm() {
           ...(editing ? [] : [{ value: 'pindah' as const, label: 'Pindah' }]),
         ]}
       />
-      <MoneyField label="Jumlah" value={amount} onChange={setAmount} big />
 
-      <T variant="label">{isTransfer ? 'Dari buku' : 'Buku'}</T>
-      <Chips
-        options={books}
-        value={book}
-        onChange={(b) => {
-          setBook(b);
-          setCategory('');
-        }}
-      />
-      {isTransfer ? (
-        <T variant="muted">
-          Saldo pindah dari {book} ke {other}. Contoh: ambil gaji dari bisnis ke pribadi.
-        </T>
-      ) : (
-        <>
-          <T variant="label">Kategori</T>
-          <Chips options={options.map((x) => ({ value: x, label: x }))} value={category} onChange={setCategory} />
-        </>
-      )}
+      <FormSection
+        icon={isTransfer ? 'swap-horizontal-outline' : mode === 'masuk' ? 'arrow-down-outline' : 'arrow-up-outline'}
+        title="Jumlah"
+      >
+        <MoneyField label={isTransfer ? 'Yang dipindah' : mode === 'masuk' ? 'Uang masuk' : 'Uang keluar'} value={amount} onChange={setAmount} big />
+        <View style={{ height: 3, borderRadius: 2, backgroundColor: tone, opacity: amount > 0 ? 1 : 0.25 }} />
+      </FormSection>
+
+      <FormSection icon="albums-outline" title={isTransfer ? 'Dari buku' : 'Buku dan kategori'}>
+        <Chips
+          options={books}
+          value={book}
+          onChange={(b) => {
+            setBook(b);
+            setCategory('');
+          }}
+        />
+        {isTransfer ? (
+          <T variant="small">
+            Saldo pindah dari {book} ke {other}. Contoh: ambil gaji dari bisnis ke pribadi.
+          </T>
+        ) : (
+          <>
+            <T variant="label">Kategori</T>
+            <Chips options={options.map((x) => ({ value: x, label: x }))} value={category} onChange={setCategory} />
+          </>
+        )}
+      </FormSection>
 
       {linkProject && (
-        <>
-          <T variant="label">Dari proyek (opsional)</T>
+        <FormSection
+          icon="briefcase-outline"
+          title={mode === 'masuk' ? 'Dari job' : 'Untuk job'}
+          hint="Opsional, supaya laba per job terhitung"
+        >
           <Chips
             scroll
             options={projects}
             value={projectId}
             onChange={(id) => setProjectId(id === projectId ? null : id)}
           />
-        </>
+        </FormSection>
       )}
 
-      <DateField label="Tanggal" value={date} onChange={setDate} />
-      <Field label="Catatan" placeholder="Opsional" value={note} onChangeText={setNote} />
+      <FormSection icon="calendar-outline" title="Tanggal dan catatan">
+        <DateField label="Tanggal" value={date} onChange={setDate} />
+        <Field label="Catatan" placeholder="Opsional" value={note} onChangeText={setNote} />
+      </FormSection>
+
       <ErrorText>{error}</ErrorText>
-      <Button title="Simpan" onPress={save} loading={busy} disabled={!valid} />
-      {editing && <Button title="Hapus" variant="danger" onPress={remove} />}
-    </Form>
+      <Button title="Simpan" icon="checkmark" variant="accent" onPress={save} loading={busy} disabled={!valid} />
+      {editing && <Button title="Hapus transaksi" icon="trash-outline" variant="danger" onPress={remove} />}
+    </FormPage>
   );
 }

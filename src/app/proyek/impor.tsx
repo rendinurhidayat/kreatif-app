@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, ErrorText, Form, ListItem, Pill, Row, T } from '../../components/ui';
+import { FormPage } from '../../components/subpage';
+import { Button, Card, ErrorText, ListItem, Pill, Row, T } from '../../components/ui';
 import { success } from '../../lib/haptic';
 import { formatDate } from '../../lib/keuangan';
 import { readCsv, shareTemplate, toProjects, type ImportRow } from '../../lib/impor';
@@ -55,11 +56,11 @@ export default function ImporProyek() {
   }
 
   return (
-    <Form>
+    <FormPage title="Impor job" subtitle="Pindahkan daftar job dari Google Sheets atau Excel">
       <Card tone={c.pastelBlue} style={{ gap: space.sm }}>
-        <T variant="heading">Impor dari Google Sheets atau Excel</T>
+        <T variant="heading" style={{ fontSize: 16 }}>Caranya</T>
         <T variant="small" color={c.text}>
-          1. Isi sheet dengan kolom: Nama, Klien, No HP, Jenis, Tahapan, Shooting, Jam, Lokasi, Deadline, Link, Catatan. Hanya Nama yang wajib.
+          1. Isi sheet dengan kolom: Nama, Klien, No HP, Jenis job, Layanan, Tahapan, Shooting, Sampai, Jam, Lokasi, Deadline, Link, Catatan. Hanya Nama yang wajib.
         </T>
         <T variant="small" color={c.text}>
           2. Google Sheets: File {'>'} Download {'>'} CSV. Excel: Save As {'>'} CSV.
@@ -69,7 +70,7 @@ export default function ImporProyek() {
         </T>
       </Card>
 
-      <Button title={fileName ? 'Pilih file lain' : 'Pilih file CSV'} icon="document-text-outline" onPress={choose} />
+      <Button title={fileName ? 'Pilih file lain' : 'Pilih file CSV'} icon="document-text-outline" variant="accent" onPress={choose} />
       <Button title="Unduh template" variant="secondary" icon="download-outline" onPress={() => shareTemplate()} />
       <ErrorText>{error}</ErrorText>
 
@@ -92,7 +93,7 @@ export default function ImporProyek() {
                 title={r.title || `Baris ${i + 2}`}
                 subtitle={
                   r.problem ??
-                  [r.client, kindLabel(r.kind), statusLabel(r.status), r.deadline && `DL ${formatDate(r.deadline)}`]
+                  [r.client, r.job_type ?? kindLabel(r.kind), statusLabel(r.status), r.deadline && `DL ${formatDate(r.deadline)}`]
                     .filter(Boolean)
                     .join(' · ')
                 }
@@ -101,13 +102,15 @@ export default function ImporProyek() {
             ))}
           </View>
           <Button
-            title={`Impor ${ready.length} proyek`}
+            title={`Impor ${ready.length} job`}
+            icon="checkmark"
+            variant="accent"
             onPress={save}
             loading={busy}
             disabled={ready.length === 0}
           />
         </>
       )}
-    </Form>
+    </FormPage>
   );
 }

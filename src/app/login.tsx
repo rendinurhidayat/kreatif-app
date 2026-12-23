@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { Redirect } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useState, type ReactNode } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Redirect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,67 +12,51 @@ import {
   Text,
   TextInput,
   View,
-  type TextInputProps,
-} from "react-native";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
+} from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
-import { brand, Wordmark } from "../components/brand";
-import { useAuth } from "../lib/auth";
-import { tap } from "../lib/haptic";
-import {
-  resetPassword,
-  sendPhoneCode,
-  signInWithGoogle,
-  verifyPhoneCode,
-} from "../lib/masuk";
-import { supabase } from "../lib/supabase";
-import { fonts } from "../lib/theme";
+import { Wordmark, brand } from '../components/brand';
+import { useAuth } from '../lib/auth';
+import { tap } from '../lib/haptic';
+import { resetPassword, signInWithGoogle } from '../lib/masuk';
+import { supabase } from '../lib/supabase';
+import { type Colors, fonts, useColors, useIsDark } from '../lib/theme';
 
-type Mode = "masuk" | "daftar" | "hp" | "kode" | "lupa";
+type Mode = 'masuk' | 'daftar' | 'lupa';
 
 const copy: Record<Mode, { title: string; sub: string }> = {
-  masuk: {
-    title: "Selamat datang kembali",
-    sub: "Masuk untuk lanjut mengelola job-mu",
-  },
-  daftar: {
-    title: "Mulai gratis.",
-    sub: "Kelola job, tim, dan keuangan di satu tempat.",
-  },
-  hp: { title: "Masuk dengan no HP", sub: "Kami kirim kode lewat SMS" },
-  kode: { title: "Masukkan kode", sub: "Cek SMS di HP-mu" },
-  lupa: {
-    title: "Lupa password?",
-    sub: "Kami kirim link untuk membuat password baru",
-  },
+  masuk: { title: 'Selamat Datang', sub: 'Masukkan detail Anda di bawah' },
+  daftar: { title: 'Mulai Gratis', sub: 'Gratis selamanya. Tanpa kartu kredit.' },
+  lupa: { title: 'Lupa Kata Sandi', sub: 'Kami kirim link reset ke email Anda' },
 };
 
 export default function Login() {
   const { session } = useAuth();
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<Mode>("masuk");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
+  const c = useColors();
+  const isDark = useIsDark();
+
+  const [mode, setMode] = useState<Mode>('masuk');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   if (session) return <Redirect href="/" />;
 
-  function go(next: Mode) {
+  function switchMode(next: Mode) {
     tap();
     setError(null);
     setInfo(null);
     setMode(next);
   }
 
-  async function run(label: string, fn: () => Promise<void>) {
-    setBusy(label);
+  async function run(key: string, fn: () => Promise<void>) {
+    setBusy(key);
     setError(null);
     setInfo(null);
     try {
@@ -84,15 +68,12 @@ export default function Login() {
     }
   }
 
-  const submit = () =>
-    run("utama", async () => {
-      if (mode === "masuk") {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
+  async function submitEmail() {
+    await run('email', async () => {
+      if (mode === 'masuk') {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
-      } else if (mode === "daftar") {
+      } else if (mode === 'daftar') {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -100,127 +81,81 @@ export default function Login() {
         });
         if (error) throw error;
         if (!data.session) {
-          setMode("masuk");
-          setInfo("Akun dibuat. Cek email untuk konfirmasi, lalu masuk.");
+          setMode('masuk');
+          setInfo('Akun dibuat. Cek email Anda untuk konfirmasi, lalu masuk.');
         }
-      } else if (mode === "hp") {
-        await sendPhoneCode(phone);
-        setMode("kode");
-      } else if (mode === "kode") {
-        await verifyPhoneCode(phone, code.trim());
-      } else {
+      } else if (mode === 'lupa') {
         await resetPassword(email);
-        setMode("masuk");
-        setInfo("Link reset sudah dikirim. Buka email-mu.");
+        setMode('masuk');
+        setInfo('Link reset sudah dikirim. Cek kotak masuk atau folder spam email Anda.');
       }
     });
+  }
 
-  const ready =
-    mode === "masuk"
-      ? email.includes("@") && password.length >= 6
-      : mode === "daftar"
-        ? email.includes("@") && password.length >= 6 && name.trim() !== ""
-        : mode === "hp"
-          ? phone.replace(/\D/g, "").length >= 9
-          : mode === "kode"
-            ? code.trim().length >= 6
-            : email.includes("@");
+  const emailDisabled =
+    busy !== null ||
+    !email.includes('@') ||
+    (mode !== 'lupa' && password.length < 6) ||
+    (mode === 'daftar' && !name.trim());
 
-  const action = {
-    masuk: "Masuk",
-    daftar: "Daftar",
-    hp: "Kirim kode",
-    kode: "Verifikasi",
-    lupa: "Kirim link reset",
-  }[mode];
+  const sheetBg = isDark ? brand.sheet : c.surface;
 
   return (
-    <View style={{ flex: 1, backgroundColor: brand.bg }}>
+    <View style={{ flex: 1, backgroundColor: isDark ? brand.bg : c.bg }}>
       <StatusBar style="light" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Bagian atas bergradasi dengan logo */}
+          {/* Bagian atas: gradien ungu + kata merek */}
           <LinearGradient
             colors={[brand.heroTop, brand.heroBottom]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 0.8, y: 1 }}
             style={{
-              paddingTop: insets.top + 12,
-              paddingBottom: 64,
-              paddingHorizontal: 20,
+              paddingTop: insets.top + 14,
+              paddingHorizontal: 22,
+              paddingBottom: 78,
             }}
           >
             <View
               style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                minHeight: 40,
+                flexDirection: 'row',
+                justifyContent: 'flex-end',
+                alignItems: 'center',
+                minHeight: 36,
               }}
             >
-              {mode !== "masuk" && mode !== "daftar" ? (
-                <Pressable
-                  onPress={() => go(mode === "kode" ? "hp" : "masuk")}
-                  hitSlop={12}
-                >
-                  <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-                </Pressable>
-              ) : (
-                <View />
-              )}
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>
+                {mode === 'daftar' ? 'Sudah punya akun?' : 'Belum punya akun?'}
+              </Text>
+              <Pressable
+                onPress={() => switchMode(mode === 'daftar' ? 'masuk' : 'daftar')}
+                style={{
+                  marginLeft: 10,
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  paddingHorizontal: 14,
+                  paddingVertical: 7,
+                  borderRadius: 10,
+                }}
               >
-                <Text
-                  style={{
-                    color: "rgba(255,255,255,0.7)",
-                    fontFamily: fonts.text,
-                    fontSize: 14,
-                  }}
-                >
-                  {mode === "daftar"
-                    ? "Sudah punya akun?"
-                    : "Belum punya akun?"}
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
+                  {mode === 'daftar' ? 'Masuk' : 'Daftar'}
                 </Text>
-                <Pressable
-                  onPress={() => go(mode === "daftar" ? "masuk" : "daftar")}
-                  style={{
-                    backgroundColor: "rgba(255,255,255,0.16)",
-                    borderRadius: 10,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: "#FFFFFF",
-                      fontFamily: fonts.text,
-                      fontWeight: "600",
-                      fontSize: 14,
-                    }}
-                  >
-                    {mode === "daftar" ? "Masuk" : "Daftar"}
-                  </Text>
-                </Pressable>
-              </View>
+              </Pressable>
             </View>
-            <Animated.View
-              entering={FadeIn.duration(500)}
-              style={{ alignItems: "center", marginTop: 36 }}
-            >
+
+            <View style={{ alignItems: 'center', marginTop: 28, marginBottom: 10 }}>
               <Wordmark size={40} />
-            </Animated.View>
+            </View>
           </LinearGradient>
 
-          {/* Kartu di belakang memberi kesan tumpukan */}
+          {/* Efek kartu bertumpuk */}
           <View
             style={{
               marginTop: -50,
@@ -228,217 +163,137 @@ export default function Login() {
               height: 24,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
-              backgroundColor: "rgba(124,92,255,0.35)",
+              backgroundColor: 'rgba(124,92,255,0.35)',
             }}
           />
+
+          {/* Lembar utama mengikuti tema sistem (Light / Dark) */}
           <View
             style={{
               flex: 1,
               marginTop: -12,
-              backgroundColor: brand.sheet,
+              backgroundColor: sheetBg,
               borderTopLeftRadius: 32,
               borderTopRightRadius: 32,
               paddingHorizontal: 24,
-              paddingTop: 32,
-              paddingBottom: insets.bottom + 24,
-              gap: 14,
+              paddingTop: 30,
+              paddingBottom: Math.max(insets.bottom, 24) + 16,
             }}
           >
             <Animated.View
               key={mode}
-              entering={FadeInDown.duration(300)}
-              style={{ alignItems: "center", gap: 6, marginBottom: 10 }}
+              entering={FadeInDown.duration(260)}
+              style={{ alignItems: 'center', marginBottom: 24 }}
             >
               <Text
                 style={{
-                  color: brand.text,
-                  fontFamily: fonts.text,
+                  color: c.text,
+                  fontFamily: fonts.numHeavy,
                   fontSize: 26,
-                  fontWeight: "700",
-                  textAlign: "center",
+                  letterSpacing: -0.5,
                 }}
               >
                 {copy[mode].title}
               </Text>
-              <Text
-                style={{
-                  color: brand.muted,
-                  fontFamily: fonts.text,
-                  fontSize: 15,
-                  textAlign: "center",
-                }}
-              >
-                {mode === "kode" ? `Kode dikirim ke ${phone}` : copy[mode].sub}
+              <Text style={{ color: c.muted, fontSize: 14, marginTop: 6, textAlign: 'center' }}>
+                {copy[mode].sub}
               </Text>
             </Animated.View>
 
-            {mode === "daftar" && (
-              <BrandField
-                label="Nama kamu"
-                value={name}
-                onChangeText={setName}
-                autoComplete="name"
-              />
-            )}
-            {(mode === "masuk" || mode === "daftar" || mode === "lupa") && (
-              <BrandField
-                label="Alamat email"
+            <Animated.View
+              key={`form-${mode}`}
+              entering={FadeIn.duration(220)}
+              exiting={FadeOut.duration(120)}
+              style={{ gap: 14 }}
+            >
+              <Input
+                c={c}
+                label="Alamat Email"
                 value={email}
                 onChangeText={setEmail}
-                autoCapitalize="none"
+                placeholder="nama@email.com"
                 keyboardType="email-address"
-                autoComplete="email"
+                autoCapitalize="none"
               />
-            )}
-            {(mode === "masuk" || mode === "daftar") && (
-              <PasswordField
-                value={password}
-                onChangeText={setPassword}
-                strength={mode === "daftar"}
-              />
-            )}
-            {mode === "hp" && (
-              <BrandField
-                label="No HP"
-                prefix="+62"
-                placeholder="812 3456 7890"
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-                autoComplete="tel"
-              />
-            )}
-            {mode === "kode" && (
-              <BrandField
-                label="Kode 6 digit"
-                value={code}
-                onChangeText={setCode}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                maxLength={6}
-              />
-            )}
+              {mode === 'daftar' ? (
+                <Input
+                  c={c}
+                  label="Nama Anda / Usaha"
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="cth. Studio Kinanthi"
+                />
+              ) : null}
+              {mode !== 'lupa' ? (
+                <PasswordInput
+                  c={c}
+                  label="Kata Sandi"
+                  value={password}
+                  onChangeText={setPassword}
+                  showStrength={mode === 'daftar'}
+                />
+              ) : null}
 
-            {error && (
-              <Text
-                style={{
-                  color: "#FF7A85",
-                  fontFamily: fonts.text,
-                  fontSize: 14,
-                }}
-              >
-                {error}
-              </Text>
-            )}
-            {info && (
-              <Text
-                style={{
-                  color: "#5EE3A1",
-                  fontFamily: fonts.text,
-                  fontSize: 14,
-                }}
-              >
-                {info}
-              </Text>
-            )}
+              <GradientButton
+                label={
+                  mode === 'masuk'
+                    ? 'Masuk'
+                    : mode === 'daftar'
+                      ? 'Daftar'
+                      : 'Kirim Link Reset'
+                }
+                loading={busy === 'email'}
+                disabled={emailDisabled}
+                onPress={submitEmail}
+              />
 
-            <GradientButton
-              title={action}
-              onPress={submit}
-              loading={busy === "utama"}
-              disabled={!ready}
-            />
-
-            {mode === "masuk" && (
-              <Pressable
-                onPress={() => go("lupa")}
-                style={{ alignSelf: "center", padding: 6 }}
-              >
-                <Text
-                  style={{
-                    color: brand.muted,
-                    fontFamily: fonts.text,
-                    fontSize: 15,
-                  }}
+              {mode === 'masuk' ? (
+                <Pressable
+                  onPress={() => switchMode('lupa')}
+                  style={{ alignItems: 'center', paddingVertical: 6 }}
                 >
-                  Lupa password?
-                </Text>
-              </Pressable>
-            )}
-            {mode === "kode" && (
-              <Pressable
-                onPress={() => run("utama", () => sendPhoneCode(phone))}
-                style={{ alignSelf: "center", padding: 6 }}
-              >
-                <Text
-                  style={{
-                    color: brand.muted,
-                    fontFamily: fonts.text,
-                    fontSize: 15,
-                  }}
-                >
-                  Kirim ulang kode
-                </Text>
-              </Pressable>
-            )}
-
-            {(mode === "masuk" || mode === "daftar") && (
-              <>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                    marginTop: 8,
-                  }}
-                >
-                  <View
-                    style={{
-                      flex: 1,
-                      height: 1,
-                      backgroundColor: brand.border,
-                    }}
-                  />
-                  <Text
-                    style={{
-                      color: brand.muted,
-                      fontFamily: fonts.text,
-                      fontSize: 13,
-                    }}
-                  >
-                    {mode === "daftar"
-                      ? "Atau daftar dengan"
-                      : "Atau masuk dengan"}
+                  <Text style={{ color: c.muted, fontWeight: '600', fontSize: 13 }}>
+                    Lupa kata sandi?
                   </Text>
-                  <View
-                    style={{
-                      flex: 1,
-                      height: 1,
-                      backgroundColor: brand.border,
-                    }}
-                  />
+                </Pressable>
+              ) : mode === 'lupa' ? (
+                <Pressable
+                  onPress={() => switchMode('masuk')}
+                  style={{ alignItems: 'center', paddingVertical: 6 }}
+                >
+                  <Text style={{ color: c.muted, fontWeight: '600', fontSize: 13 }}>
+                    Kembali ke halaman masuk
+                  </Text>
+                </Pressable>
+              ) : null}
+            </Animated.View>
+
+            {error ? <Banner text={error} kind="error" /> : null}
+            {info ? <Banner text={info} kind="info" /> : null}
+
+            {/* Pembatas & tombol sosial (Hanya Google, tanpa No HP) */}
+            {mode !== 'lupa' ? (
+              <View style={{ marginTop: 22, gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
+                  <Text style={{ color: c.muted, fontSize: 12 }}>
+                    {mode === 'daftar' ? 'atau daftar dengan' : 'atau masuk dengan'}
+                  </Text>
+                  <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
                 </View>
-                <View style={{ flexDirection: "row", gap: 12 }}>
+
+                <View style={{ flexDirection: 'row', gap: 12 }}>
                   <SocialButton
+                    c={c}
                     label="Google"
+                    loading={busy === 'google'}
+                    disabled={busy !== null}
+                    onPress={() => run('google', signInWithGoogle)}
                     icon={<GoogleIcon />}
-                    loading={busy === "google"}
-                    onPress={() => run("google", signInWithGoogle)}
-                  />
-                  <SocialButton
-                    label="No HP"
-                    icon={
-                      <Ionicons
-                        name="phone-portrait-outline"
-                        size={20}
-                        color={brand.text}
-                      />
-                    }
-                    onPress={() => go("hp")}
                   />
                 </View>
-              </>
-            )}
+              </View>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -446,192 +301,193 @@ export default function Login() {
   );
 }
 
-// Pesan error Supabase yang sering muncul, dalam Bahasa Indonesia
-function translate(msg: string) {
-  if (/invalid login credentials/i.test(msg))
-    return "Email atau password salah.";
-  if (/email not confirmed/i.test(msg))
-    return "Email belum dikonfirmasi. Cek kotak masuk email-mu.";
-  if (/already registered/i.test(msg))
-    return "Email ini sudah terdaftar. Silakan masuk.";
-  if (/provider is not enabled|unsupported provider/i.test(msg))
-    return "Metode login ini belum diaktifkan di Supabase.";
-  if (/sms|phone/i.test(msg) && /provider|disabled|unsupported/i.test(msg))
-    return "Login no HP belum diaktifkan. Perlu mengatur penyedia SMS di Supabase.";
-  if (/token has expired|invalid/i.test(msg) && /otp|token/i.test(msg))
-    return "Kode salah atau sudah kedaluwarsa.";
-  return msg;
-}
-
-function BrandField({
+function Input({
+  c,
   label,
-  prefix,
-  right,
-  style,
-  ...props
-}: TextInputProps & { label: string; prefix?: string; right?: ReactNode }) {
-  const [focus, setFocus] = useState(false);
+  value,
+  onChangeText,
+  placeholder,
+  keyboardType,
+  autoCapitalize,
+  maxLength,
+}: {
+  c: Colors;
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  maxLength?: number;
+}) {
+  const [focused, setFocused] = useState(false);
   return (
     <View
       style={{
-        backgroundColor: brand.field,
-        borderRadius: 14,
+        backgroundColor: c.field,
+        borderRadius: 16,
         borderWidth: 1,
-        borderColor: focus ? brand.violet : brand.border,
+        borderColor: focused ? brand.violet : c.border,
         paddingHorizontal: 16,
         paddingTop: 10,
-        paddingBottom: 8,
-        flexDirection: "row",
-        alignItems: "center",
+        paddingBottom: 12,
       }}
     >
-      <View style={{ flex: 1 }}>
-        <Text
-          style={{ color: brand.muted, fontFamily: fonts.text, fontSize: 12 }}
-        >
-          {label}
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {prefix && (
-            <Text
-              style={{
-                color: brand.text,
-                fontFamily: fonts.text,
-                fontSize: 16,
-              }}
-            >
-              {prefix}
-            </Text>
-          )}
-          <TextInput
-            placeholderTextColor="#555A6E"
-            onFocus={() => setFocus(true)}
-            onBlur={() => setFocus(false)}
-            style={[
-              {
-                flex: 1,
-                color: brand.text,
-                fontFamily: fonts.text,
-                fontSize: 16,
-                paddingVertical: 4,
-              },
-              style,
-            ]}
-            {...props}
-          />
-        </View>
-      </View>
-      {right}
+      <Text style={{ color: c.muted, fontSize: 11, fontWeight: '600', marginBottom: 2 }}>
+        {label}
+      </Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={c.muted}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        maxLength={maxLength}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={{
+          color: c.text,
+          fontSize: 15,
+          fontWeight: '600',
+          padding: 0,
+        }}
+      />
     </View>
   );
 }
 
-function PasswordField({
+function PasswordInput({
+  c,
+  label,
   value,
   onChangeText,
-  strength,
+  showStrength,
 }: {
+  c: Colors;
+  label: string;
   value: string;
-  onChangeText: (s: string) => void;
-  strength?: boolean;
+  onChangeText: (v: string) => void;
+  showStrength?: boolean;
 }) {
-  const [show, setShow] = useState(false);
-  const score = [
-    value.length >= 8,
-    /[A-Z]/.test(value) && /[a-z]/.test(value),
-    /\d|[^A-Za-z]/.test(value),
-  ].filter(Boolean).length;
-  const label = ["Lemah", "Lemah", "Sedang", "Kuat"][score];
-  const color = ["#FF7A85", "#FF7A85", "#F5B544", "#5EE3A1"][score];
+  const [focused, setFocused] = useState(false);
+  const [visible, setVisible] = useState(false);
+
+  const strength = getPasswordStrength(value);
+
   return (
-    <BrandField
-      label="Password"
-      value={value}
-      onChangeText={onChangeText}
-      secureTextEntry={!show}
-      autoComplete="password"
-      autoCapitalize="none"
-      right={
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          {strength && value.length > 0 && (
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-            >
-              {[1, 2, 3].map((i) => (
+    <View
+      style={{
+        backgroundColor: c.field,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: focused ? brand.violet : c.border,
+        paddingHorizontal: 16,
+        paddingTop: 10,
+        paddingBottom: 12,
+      }}
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ color: c.muted, fontSize: 11, fontWeight: '600', marginBottom: 2 }}>
+          {label}
+        </Text>
+        {showStrength && value.length > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {[1, 2, 3].map((bar) => (
                 <View
-                  key={i}
+                  key={bar}
                   style={{
                     width: 14,
                     height: 4,
                     borderRadius: 2,
-                    backgroundColor:
-                      i <= Math.max(score, 1) ? color : brand.border,
+                    backgroundColor: bar <= strength.level ? strength.color : c.border,
                   }}
                 />
               ))}
-              <Text
-                style={{
-                  color,
-                  fontFamily: fonts.text,
-                  fontSize: 12,
-                  marginLeft: 4,
-                }}
-              >
-                {label}
-              </Text>
             </View>
-          )}
-          <Pressable onPress={() => setShow(!show)} hitSlop={10}>
-            <Ionicons
-              name={show ? "eye-off-outline" : "eye-outline"}
-              size={20}
-              color={brand.muted}
-            />
-          </Pressable>
-        </View>
-      }
-    />
+            <Text style={{ color: strength.color, fontSize: 11, fontWeight: '700' }}>
+              {strength.label}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder="Minimal 6 karakter"
+          placeholderTextColor={c.muted}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={{
+            flex: 1,
+            color: c.text,
+            fontSize: 15,
+            fontWeight: '600',
+            padding: 0,
+          }}
+        />
+        <Pressable onPress={() => setVisible(!visible)} hitSlop={10}>
+          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.muted} />
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
+function getPasswordStrength(pw: string): { level: number; label: string; color: string } {
+  if (pw.length < 6) return { level: 1, label: 'Lemah', color: '#F97066' };
+  const hasNum = /\d/.test(pw);
+  const hasUpper = /[A-Z]/.test(pw);
+  if (pw.length >= 8 && hasNum && hasUpper) {
+    return { level: 3, label: 'Kuat', color: '#32D583' };
+  }
+  return { level: 2, label: 'Sedang', color: '#FDB022' };
+}
+
 function GradientButton({
-  title,
+  label,
   onPress,
-  loading,
   disabled,
+  loading,
 }: {
-  title: string;
+  label: string;
   onPress: () => void;
-  loading?: boolean;
   disabled?: boolean;
+  loading?: boolean;
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
       disabled={disabled || loading}
       style={({ pressed }) => ({
-        opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+        opacity: disabled ? 0.5 : pressed ? 0.9 : 1,
+        borderRadius: 16,
+        overflow: 'hidden',
+        marginTop: 4,
       })}
     >
       <LinearGradient
         colors={[brand.indigo, brand.violet, brand.pink]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
-        style={{ borderRadius: 14, paddingVertical: 17, alignItems: "center" }}
+        style={{
+          paddingVertical: 16,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color="#fff" />
         ) : (
-          <Text
-            style={{
-              color: "#FFFFFF",
-              fontFamily: fonts.text,
-              fontSize: 16,
-              fontWeight: "700",
-            }}
-          >
-            {title}
-          </Text>
+          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>{label}</Text>
         )}
       </LinearGradient>
     </Pressable>
@@ -639,66 +495,99 @@ function GradientButton({
 }
 
 function SocialButton({
+  c,
   label,
   icon,
   onPress,
+  disabled,
   loading,
 }: {
+  c: Colors;
   label: string;
-  icon: ReactNode;
+  icon: React.ReactNode;
   onPress: () => void;
+  disabled?: boolean;
   loading?: boolean;
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      disabled={disabled || loading}
       style={({ pressed }) => ({
         flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
         gap: 10,
-        paddingVertical: 15,
+        paddingVertical: 14,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: brand.border,
-        backgroundColor: pressed ? brand.field : "transparent",
+        borderColor: c.border,
+        backgroundColor: pressed ? c.border : c.field,
+        opacity: disabled ? 0.5 : 1,
       })}
     >
-      {loading ? <ActivityIndicator color={brand.text} /> : icon}
-      <Text
-        style={{
-          color: brand.text,
-          fontFamily: fonts.text,
-          fontSize: 16,
-          fontWeight: "600",
-        }}
-      >
-        {label}
-      </Text>
+      {loading ? (
+        <ActivityIndicator color={c.text} />
+      ) : (
+        <>
+          {icon}
+          <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+        </>
+      )}
     </Pressable>
   );
 }
 
 function GoogleIcon() {
   return (
-    <Svg width={20} height={20} viewBox="0 0 48 48">
+    <Svg width={18} height={18} viewBox="0 0 48 48">
       <Path
-        fill="#EA4335"
-        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.5z"
       />
       <Path
-        fill="#4285F4"
-        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        fill="#FF3D00"
+        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
       />
       <Path
-        fill="#FBBC05"
-        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"
       />
       <Path
-        fill="#34A853"
-        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.5z"
       />
     </Svg>
   );
+}
+
+function Banner({ text, kind }: { text: string; kind: 'error' | 'info' }) {
+  const color = kind === 'error' ? '#F97066' : '#32D583';
+  return (
+    <View
+      style={{
+        marginTop: 14,
+        backgroundColor: `${color}1F`,
+        borderColor: `${color}55`,
+        borderWidth: 1,
+        padding: 12,
+        borderRadius: 12,
+      }}
+    >
+      <Text style={{ color, fontSize: 13 }}>{text}</Text>
+    </View>
+  );
+}
+
+function translate(msg: string) {
+  const m = msg.toLowerCase();
+  if (m.includes('invalid login credentials')) return 'Email atau kata sandi salah.';
+  if (m.includes('email not confirmed')) return 'Email belum dikonfirmasi. Cek kotak masuk Anda.';
+  if (m.includes('user already registered')) return 'Email sudah terdaftar. Silakan masuk.';
+  if (m.includes('token has expired') || m.includes('invalid')) return 'Kode tidak valid atau sudah kedaluwarsa.';
+  return msg;
 }

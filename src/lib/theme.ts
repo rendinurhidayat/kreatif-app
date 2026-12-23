@@ -22,8 +22,8 @@ const light = {
   expense: '#E5484D',
   expenseSoft: '#FDE4E4',
   warning: '#C27803',
-  tabBar: '#111214',
-  tabInactive: '#6B6F7A',
+  tabBar: '#FFFFFF',
+  tabInactive: '#9AA0AE',
 };
 
 export type Colors = typeof light;

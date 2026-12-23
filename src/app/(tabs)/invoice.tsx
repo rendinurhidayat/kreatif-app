@@ -1,19 +1,19 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { ScrollView, RefreshControl, Text, View } from 'react-native';
 
-import { Card, Chips, Empty, ErrorText, Fab, FadeIn, Num, Page, Pill, Row, StatCard, SwipeRow, T } from '../../components/ui';
+import { Hero } from '../../components/subpage';
+import { Empty, ErrorText, Fab, FadeIn, ListItem, Page, Pill, Segmented, SwipeRow, T } from '../../components/ui';
 import { success, warn } from '../../lib/haptic';
-import { invoiceStatuses, markPaid, totals, type Invoice, type InvoiceStatus } from '../../lib/invoice';
-import { formatDate, rupiah, today } from '../../lib/keuangan';
+import { invoiceStatuses, markPaid, totals, type Invoice } from '../../lib/invoice';
+import { formatDate, formatLongDate, rupiah, today } from '../../lib/keuangan';
 import { supabase } from '../../lib/supabase';
-import { space, useColors } from '../../lib/theme';
+import { fonts, radius, space, useColors } from '../../lib/theme';
 import { showAlert } from '../../lib/dialog';
 
 export default function Invoices() {
   const c = useColors();
   const [items, setItems] = useState<Invoice[]>([]);
-  const [filter, setFilter] = useState<InvoiceStatus | 'belum'>('belum');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +23,7 @@ export default function Invoices() {
     setLoading(false);
     if (error) setError(error.message);
     else {
-      setItems(data as Invoice[]);
+      setItems((data as Invoice[]) ?? []);
       setError(null);
     }
   }, []);
@@ -68,92 +68,123 @@ export default function Invoices() {
   }
 
   const unpaid = items.filter((i) => i.status !== 'lunas');
+  const paidItems = items.filter((i) => i.status === 'lunas');
+
   const outstanding = unpaid.reduce((s, i) => s + totals(i).due, 0);
   const now = today();
   const late = unpaid.filter((i) => i.due_date && i.due_date < now);
   const paidThisMonth = items
     .filter((i) => i.status === 'lunas' && i.issue_date.startsWith(now.slice(0, 7)))
     .reduce((s, i) => s + totals(i).total, 0);
-  const shown = filter === 'belum' ? unpaid : items.filter((i) => i.status === filter);
+
+  const [tab, setTab] = useState<'aktif' | 'lunas'>('aktif');
+  const shown = tab === 'aktif' ? unpaid : paidItems;
 
   return (
-    <Page title="Invoice" scroll={false}>
-      <FlatList
-        data={shown}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 120, gap: space.sm }}
+    <Page title="Invoice" subtitle={formatLongDate()} scroll={false}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 120, gap: space.md }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
-        ListHeaderComponent={
-          <View style={{ gap: space.md, marginBottom: space.sm }}>
-            <StatCard
-              value={outstanding}
-              label={`Belum dibayar · ${unpaid.length} invoice${late.length ? `, ${late.length} lewat tempo` : ''}`}
-              icon="time-outline"
-              tone={c.pastelBlue}
-              iconColor={c.accent}
-            />
-            <StatCard
-              value={paidThisMonth}
-              label="Lunas, invoice bulan ini"
-              icon="checkmark-done-outline"
-              tone={c.pastelIndigo}
-              iconColor={c.indigo}
-            />
-            <Chips
-              scroll
-              options={[{ value: 'belum' as const, label: 'Belum lunas' }, ...invoiceStatuses]}
-              value={filter}
-              onChange={setFilter}
-            />
-            <ErrorText>{error}</ErrorText>
+      >
+        {/* Ringkasan tagihan, satu kartu seperti Beranda */}
+        <Hero>
+          <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>Belum dibayar klien</Text>
+          <Text style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: 30 }}>{rupiah(outstanding)}</Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              marginTop: space.xs,
+              backgroundColor: 'rgba(255,255,255,0.12)',
+              borderRadius: radius.md,
+              paddingVertical: space.md,
+            }}
+          >
+            <HeroStat label="Aktif" value={String(unpaid.length)} />
+            <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+            <HeroStat label="Lewat tempo" value={String(late.length)} warn={late.length > 0} />
+            <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+            <HeroStat label="Lunas bulan ini" value={rupiahShort(paidThisMonth)} />
           </View>
-        }
-        ListEmptyComponent={loading ? undefined : <Empty icon="document-text-outline" text="Belum ada invoice." />}
-        renderItem={({ item, index }) => {
-          const { total, due } = totals(item);
-          const isLate = item.status !== 'lunas' && item.due_date !== null && item.due_date < now;
-          const tone = item.status === 'lunas' ? 'good' : isLate ? 'bad' : item.status === 'terkirim' ? 'info' : 'neutral';
-          return (
-            <FadeIn index={index}>
-              <SwipeRow
-                left={item.status !== 'lunas' ? { label: 'Lunas', icon: 'checkmark', color: c.income, onPress: () => paid(item) } : undefined}
-                right={{ label: 'Hapus', icon: 'trash-outline', color: c.expense, onPress: () => remove(item) }}
-              >
-                <Card
-                  style={{ backgroundColor: c.bg, borderWidth: 1, borderColor: c.border }}
-                  onPress={() => router.push({ pathname: '/invoice/form', params: { id: item.id } })}
-                >
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <Num size={13} color={c.accent}>
-                      #{item.number.replace('INV-', '')}
-                    </Num>
-                    <Pill
-                      label={isLate ? 'Lewat tempo' : invoiceStatuses.find((s) => s.value === item.status)!.label}
-                      tone={tone}
+        </Hero>
+
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'aktif', label: `Belum lunas · ${unpaid.length}` },
+            { value: 'lunas', label: `Lunas · ${paidItems.length}` },
+          ]}
+        />
+
+        <ErrorText>{error}</ErrorText>
+
+        {shown.length === 0 ? (
+          <Empty
+            icon={tab === 'aktif' ? 'checkmark-circle-outline' : 'document-text-outline'}
+            text={tab === 'aktif' ? 'Semua invoice sudah lunas.' : 'Belum ada invoice yang lunas.'}
+          />
+        ) : (
+          <View style={{ gap: space.sm }}>
+            {shown.map((item, index) => {
+              const { due, total } = totals(item);
+              const isPaid = item.status === 'lunas';
+              const isLate = !isPaid && item.due_date !== null && item.due_date < now;
+              const tone = isPaid ? 'good' : isLate ? 'bad' : item.status === 'terkirim' ? 'info' : 'neutral';
+              return (
+                <FadeIn key={item.id} index={index}>
+                  <SwipeRow
+                    left={isPaid ? undefined : { label: 'Lunas', icon: 'checkmark', color: c.income, onPress: () => paid(item) }}
+                    right={{ label: 'Hapus', icon: 'trash-outline', color: c.expense, onPress: () => remove(item) }}
+                  >
+                    <ListItem
+                      icon={isPaid ? 'checkmark-done-outline' : isLate ? 'alert-circle-outline' : 'document-text-outline'}
+                      iconBg={isPaid ? c.incomeSoft : isLate ? c.expenseSoft : c.pastelBlue}
+                      iconColor={isPaid ? c.income : isLate ? c.expense : c.accent}
+                      title={item.client}
+                      subtitle={[
+                        `#${item.number.replace('INV-', '')}`,
+                        isPaid
+                          ? `Terbit ${formatDate(item.issue_date)}`
+                          : item.due_date
+                            ? `Tempo ${formatDate(item.due_date)}`
+                            : `Terbit ${formatDate(item.issue_date)}`,
+                      ].join(' · ')}
+                      right={rupiah(isPaid ? total : due)}
+                      rightSub={
+                        <Pill
+                          label={isLate ? 'Lewat tempo' : invoiceStatuses.find((s) => s.value === item.status)!.label}
+                          tone={tone}
+                        />
+                      }
+                      onPress={() => router.push({ pathname: '/invoice/form', params: { id: item.id } })}
                     />
-                  </Row>
-                  <Row style={{ justifyContent: 'space-between', marginTop: 2 }}>
-                    <T variant="heading" numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>
-                      {item.client}
-                    </T>
-                    <Num size={16} weight="bold">
-                      {rupiah(item.status === 'lunas' ? total : due)}
-                    </Num>
-                  </Row>
-                  <T variant="small" color={isLate ? c.expense : undefined}>
-                    {item.status === 'lunas'
-                      ? `Diterbitkan ${formatDate(item.issue_date)}`
-                      : item.due_date
-                        ? `Jatuh tempo ${formatDate(item.due_date)}`
-                        : `Diterbitkan ${formatDate(item.issue_date)}`}
-                  </T>
-                </Card>
-              </SwipeRow>
-            </FadeIn>
-          );
-        }}
-      />
+                  </SwipeRow>
+                </FadeIn>
+              );
+            })}
+            <T variant="small" style={{ textAlign: 'center', marginTop: space.xs }}>
+              {tab === 'aktif' ? 'Geser ke kanan untuk lunas, ke kiri untuk hapus.' : 'Geser ke kiri untuk hapus.'}
+            </T>
+          </View>
+        )}
+      </ScrollView>
       <Fab onPress={() => router.push('/invoice/form')} />
     </Page>
+  );
+}
+
+// Rp 3.500.000 jadi 3,5 jt supaya muat di kartu
+function rupiahShort(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)} rb`;
+  return String(n);
+}
+
+function HeroStat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+      <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: fonts.text, fontSize: 11.5 }}>{label}</Text>
+      <Text style={{ color: warn ? '#FECACA' : '#FFFFFF', fontFamily: fonts.numBold, fontSize: 16 }}>{value}</Text>
+    </View>
   );
 }

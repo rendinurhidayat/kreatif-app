@@ -10,7 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Jobsly" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- "default": bar jam/baterai iPhone punya latar sendiri, jadi isi app mulai di bawah notch
+         (bukan tenggelam di belakangnya). Ganti jadi "black-translucent" hanya kalau mau layar penuh. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0B0C10" media="(prefers-color-scheme: dark)" />
     <style id="expo-reset">
@@ -35,6 +37,14 @@
         display: flex;
         height: 100%;
         flex: 1;
+      }
+      /* Batas aman di kiri/kanan saat HP miring (notch di samping) */
+      @media (orientation: landscape) {
+        #root {
+          padding-left: env(safe-area-inset-left);
+          padding-right: env(safe-area-inset-right);
+          box-sizing: border-box;
+        }
       }
     </style>
     <link rel="icon" href="/favicon.ico" />

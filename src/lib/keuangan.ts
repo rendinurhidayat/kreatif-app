@@ -1,4 +1,3 @@
-
 import { supabase } from './supabase';
 import { saveText } from './simpan';
 
@@ -59,7 +58,9 @@ export const categories: Record<Book, Record<TxType, string[]>> = {
 
 export function rupiah(n: number) {
   const sign = n < 0 ? '-' : '';
-  const digits = Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const digits = Math.abs(Math.round(n))
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${sign}Rp ${digits}`;
 }
 
@@ -92,9 +93,24 @@ const monthsLong = [
 ];
 const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
+// Kamis, 29 Oktober 2026
+export function formatLongDate(d = new Date()) {
+  return `${days[d.getDay()]}, ${d.getDate()} ${monthsLong[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function formatDate(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d} ${months[m - 1]} ${y}`;
+}
+
+// 20 – 21 Nov 2026, atau 30 Nov – 1 Des 2026
+export function formatRange(from: string, to: string | null) {
+  if (!to || to === from) return formatDate(from);
+  const [y1, m1, d1] = from.split('-').map(Number);
+  const [y2, m2] = to.split('-').map(Number);
+  if (y1 === y2 && m1 === m2) return `${d1} – ${formatDate(to)}`;
+  if (y1 === y2) return `${d1} ${months[m1 - 1]} – ${formatDate(to)}`;
+  return `${formatDate(from)} – ${formatDate(to)}`;
 }
 
 export function formatDay(iso: string) {

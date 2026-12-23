@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     supabase.from('profiles').select('full_name').eq('id', user.user.id).maybeSingle(),
     supabase
       .from('projects')
-      .select('id, title, client, client_phone, kind, status, shoot_date, shoot_time, deadline, location, notes')
+      .select('id, title, client, client_phone, job_type, kind, status, shoot_date, shoot_until, shoot_time, deadline, location, notes')
       .order('created_at', { ascending: false })
       .limit(150),
     supabase
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
       .select('book, type, amount, category, note, date, projects(title)')
       .gte('date', since)
       .order('date', { ascending: false })
-      .limit(400),
+      .limit(300),
     supabase.from('debts').select('direction, person, amount, due_date, note').eq('paid', false),
     supabase
       .from('invoices')
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'API key Claude tidak valid.' }, 500);
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'Terlalu banyak permintaan, coba sebentar lagi.' }, 429);
     if (e instanceof Anthropic.APIError) return json({ error: `Claude error ${e.status}: ${e.message}` }, 502);
-    if ((e as Error).name === 'TimeoutError') return json({ error: 'Gemini terlalu lama menjawab, coba lagi.' }, 504);
+    console.error('asisten', e);
     return json({ error: (e as Error).message }, 500);
   }
 });
@@ -124,37 +124,61 @@ async function askClaude(context: string, history: Turn[]) {
     .trim();
 }
 
-// Gemini lewat REST API. Kalau satu model sedang penuh (503) atau kuotanya habis (429),
-// coba model berikutnya. Model utama bisa diganti dengan secret GEMINI_MODEL.
-const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+// Gemini lewat REST API. Setiap model diberi waktu maksimal 15 detik. Kalau lambat, penuh (503),
+// kuotanya habis (429), atau tidak tersedia, langsung coba model berikutnya.
+// Model utama bisa diganti dengan secret GEMINI_MODEL.
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'];
+const PER_MODEL_MS = 15000;
 
 async function askGemini(context: string, history: Turn[]) {
   const custom = Deno.env.get('GEMINI_MODEL');
   const models = custom ? [custom, ...GEMINI_MODELS.filter((m) => m !== custom)] : GEMINI_MODELS;
-  const deadline = Date.now() + 45000;
-  let last = '';
+  const deadline = Date.now() + 50000;
+  const problems: string[] = [];
   for (const model of models) {
-    if (Date.now() > deadline) break;
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY')! },
-      signal: AbortSignal.timeout(Math.max(5000, deadline - Date.now())),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `${SYSTEM}\n\n${context}` }] },
-        contents: history.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        generationConfig: { maxOutputTokens: 4000 },
-      }),
-    });
+    const left = deadline - Date.now();
+    if (left < 3000) break;
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY')!.trim() },
+        signal: AbortSignal.timeout(Math.min(PER_MODEL_MS, left)),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: `${SYSTEM}\n\n${context}` }] },
+          contents: history.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          // Seri 2.5 boleh "berpikir" dimatikan supaya jawaban cepat
+          generationConfig: {
+            maxOutputTokens: 2000,
+            ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        }),
+      });
+    } catch (e) {
+      const slow = (e as Error).name === 'TimeoutError';
+      problems.push(`${model}: ${slow ? 'terlalu lama' : (e as Error).message}`);
+      console.error('gemini', model, slow ? 'timeout' : e);
+      continue;
+    }
     const body = await res.json().catch(() => null);
     if (res.ok) {
       const parts: { text?: string }[] = body?.candidates?.[0]?.content?.parts ?? [];
-      return parts.map((p) => p.text ?? '').join('').trim();
+      const text = parts.map((p) => p.text ?? '').join('').trim();
+      if (text) return text;
+      problems.push(`${model}: jawaban kosong (${body?.candidates?.[0]?.finishReason ?? 'tanpa alasan'})`);
+      continue;
     }
-    last = `${res.status}: ${body?.error?.message ?? 'tidak diketahui'}`;
-    // Model tidak tersedia, penuh, atau kuotanya habis: lanjut ke model berikutnya
-    if (![404, 429, 500, 503].includes(res.status)) break;
+    const message = body?.error?.message ?? 'tidak diketahui';
+    console.error('gemini', model, res.status, message);
+    // Key salah: percuma mencoba model lain
+    if (res.status === 401 || res.status === 403 || /API key/i.test(message)) {
+      throw new Error('GEMINI_API_KEY ditolak Google. Cek lagi key-nya di Secrets Edge Functions.');
+    }
+    problems.push(`${model}: ${res.status}`);
   }
-  if (last.startsWith('429')) throw new Error('Kuota gratis Gemini sedang habis, coba lagi beberapa menit lagi.');
-  if (last.startsWith('503')) throw new Error('Server Gemini sedang penuh, coba lagi sebentar lagi.');
-  throw new Error(`Gemini error ${last}`);
+  if (problems.every((p) => p.endsWith('429'))) throw new Error('Kuota gratis Gemini sedang habis, coba lagi beberapa menit lagi.');
+  if (problems.every((p) => p.includes('terlalu lama') || p.endsWith('503'))) {
+    throw new Error('Server Gemini sedang lambat atau penuh, coba lagi sebentar lagi.');
+  }
+  throw new Error(`Gemini belum bisa menjawab (${problems.join('; ')})`);
 }

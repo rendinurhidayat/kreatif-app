@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Button, ErrorText, Field, Form, Section, T } from '../components/ui';
+import { SubPage } from '../components/subpage';
+import { Button, ErrorText, Field, FormSection } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { success } from '../lib/haptic';
 import { DEFAULT_TERMS, getBusiness } from '../lib/invoice';
@@ -58,36 +59,42 @@ export default function Profil() {
   }
 
   return (
-    <Form>
-      <Field label="Nama kamu" value={name} onChangeText={setName} />
-      <Section title="Usaha (tampil di invoice)" />
-      <Field label="Nama usaha" placeholder="Misal: Ongstoree Visual" value={business} onChangeText={setBusiness} />
-      <Field
-        label="Kontak"
-        placeholder="WhatsApp, email, Instagram"
-        multiline
-        value={contact}
-        onChangeText={setContact}
-      />
-      <Field label="Alamat" placeholder="Opsional" multiline value={address} onChangeText={setAddress} />
-      <Field
-        label="Info pembayaran"
-        placeholder="Misal: BCA 1234567890 a.n. Rendi"
-        multiline
-        value={payment}
-        onChangeText={setPayment}
-      />
-      <Field
-        label="Terms and Conditions bawaan"
-        multiline
-        value={terms}
-        onChangeText={setTerms}
-        style={{ minHeight: 200, fontSize: 14 }}
-      />
-      <T variant="small">Satu poin per baris. Dipakai otomatis di setiap invoice baru.</T>
-      <Button title="Pakai teks bawaan" variant="secondary" onPress={() => setTerms(DEFAULT_TERMS)} />
+    <SubPage title="Profil dan Usaha" subtitle="Data ini dipakai di invoice dan terlihat oleh tim">
+      <FormSection icon="person-outline" title="Tentang kamu" hint="Nama yang dilihat anggota tim">
+        <Field label="Nama kamu" value={name} onChangeText={setName} />
+      </FormSection>
+      <FormSection icon="storefront-outline" title="Usaha" hint="Tampil di bagian atas invoice">
+        <Field label="Nama usaha" placeholder="Misal: Ongstoree Visual" value={business} onChangeText={setBusiness} />
+        <Field
+          label="Kontak"
+          placeholder="WhatsApp, email, Instagram"
+          multiline
+          value={contact}
+          onChangeText={setContact}
+        />
+        <Field label="Alamat" placeholder="Opsional" multiline value={address} onChangeText={setAddress} />
+      </FormSection>
+      <FormSection icon="card-outline" title="Pembayaran" hint="Rekening tujuan transfer klien">
+        <Field
+          label="Info pembayaran"
+          placeholder="Misal: BCA 1234567890 a.n. Rendi"
+          multiline
+          value={payment}
+          onChangeText={setPayment}
+        />
+      </FormSection>
+      <FormSection icon="document-text-outline" title="Terms and Conditions" hint="Satu poin per baris, otomatis ikut di invoice baru">
+        <Field
+          label="Isi terms bawaan"
+          multiline
+          value={terms}
+          onChangeText={setTerms}
+          style={{ minHeight: 200, fontSize: 14 }}
+        />
+        <Button title="Pakai teks bawaan" icon="refresh" variant="secondary" onPress={() => setTerms(DEFAULT_TERMS)} />
+      </FormSection>
       <ErrorText>{error}</ErrorText>
-      <Button title="Simpan" onPress={save} loading={busy} />
-    </Form>
+      <Button title="Simpan perubahan" icon="checkmark" variant="accent" onPress={save} loading={busy} />
+    </SubPage>
   );
 }

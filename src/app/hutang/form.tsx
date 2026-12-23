@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Switch } from 'react-native';
+import { Switch, View } from 'react-native';
 
-import { Button, Card, DateField, ErrorText, Field, Form, MoneyField, Row, Segmented, T } from '../../components/ui';
+import { FormPage } from '../../components/subpage';
+import { Button, DateField, ErrorText, Field, FormSection, MoneyField, Row, Segmented, T } from '../../components/ui';
 import { success } from '../../lib/haptic';
 import { today } from '../../lib/keuangan';
 import { supabase } from '../../lib/supabase';
-import { useColors } from '../../lib/theme';
+import { useColors, radius, space } from '../../lib/theme';
 import { showAlert } from '../../lib/dialog';
 
 export default function HutangForm() {
@@ -47,8 +48,8 @@ export default function HutangForm() {
     setBusy(true);
     const row = { direction, person: person.trim(), amount, due_date: dueDate || null, note: note.trim() || null, paid };
     const res = id ? await supabase.from('debts').update(row).eq('id', id) : await supabase.from('debts').insert(row);
+    
     if (!res.error && recordTransaction) {
-      // Pelunasan dicatat ke buku Bisnis
       await supabase.from('transactions').insert({
         book: 'bisnis',
         type: direction === 'piutang' ? 'masuk' : 'keluar',
@@ -58,6 +59,7 @@ export default function HutangForm() {
         date: today(),
       });
     }
+    
     setBusy(false);
     if (res.error) setError(res.error.message);
     else {
@@ -68,9 +70,9 @@ export default function HutangForm() {
 
   function save() {
     if (paid && !wasPaid) {
-      showAlert('Catat ke keuangan Bisnis?', 'Pelunasan ini bisa sekalian dicatat sebagai transaksi.', [
+      showAlert('Catat ke Keuangan Bisnis?', 'Apakah pelunasan ini ingin langsung dimasukkan sebagai arus kas masuk/keluar di laporan keuangan?', [
         { text: 'Tidak', onPress: () => write(false) },
-        { text: 'Catat', onPress: () => write(true) },
+        { text: 'Ya, Catat', onPress: () => write(true) },
       ]);
     } else {
       write(false);
@@ -92,30 +94,57 @@ export default function HutangForm() {
   }
 
   return (
-    <Form title={id ? 'Edit catatan' : 'Hutang / piutang'}>
+    <FormPage
+      title={id ? 'Edit catatan' : 'Hutang / Piutang baru'}
+      subtitle={direction === 'piutang' ? 'Uang yang masih harus kamu terima' : 'Uang yang masih harus kamu bayar'}
+      fallback="/hutang"
+    >
       <Segmented
         value={direction}
         onChange={setDirection}
         options={[
-          { value: 'piutang', label: 'Orang berhutang ke saya' },
-          { value: 'hutang', label: 'Saya berhutang' },
+          { value: 'piutang', label: 'Piutang' },
+          { value: 'hutang', label: 'Hutang' },
         ]}
       />
-      <MoneyField label="Jumlah" value={amount} onChange={setAmount} big />
-      <Field label="Nama orang atau klien" value={person} onChangeText={setPerson} />
-      <DateField label="Jatuh tempo" value={dueDate} onChange={setDueDate} optional />
-      <Field label="Catatan" placeholder="Opsional" value={note} onChangeText={setNote} />
+
+      <FormSection icon={direction === 'piutang' ? 'arrow-down-outline' : 'arrow-up-outline'} title="Jumlah dan pihak">
+        <MoneyField label="Jumlah" value={amount} onChange={setAmount} big />
+        <Field
+          label={direction === 'piutang' ? 'Siapa yang berhutang' : 'Hutang ke siapa'}
+          placeholder="Misal: Klien A / Vendor B"
+          value={person}
+          onChangeText={setPerson}
+        />
+      </FormSection>
+
+      <FormSection icon="calendar-outline" title="Jatuh tempo dan catatan">
+        <DateField label="Tanggal jatuh tempo" value={dueDate} onChange={setDueDate} optional />
+        <Field label="Catatan" placeholder="Keterangan opsional" value={note} onChangeText={setNote} />
+      </FormSection>
+
       {id && (
-        <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T>Sudah lunas</T>
-            <Switch value={paid} onValueChange={setPaid} trackColor={{ true: c.income }} />
-          </Row>
-        </Card>
+        <Row
+          style={{
+            justifyContent: 'space-between',
+            borderWidth: 1,
+            borderColor: paid ? c.income : c.border,
+            backgroundColor: paid ? c.incomeSoft : 'transparent',
+            borderRadius: radius.lg,
+            padding: space.lg,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <T style={{ fontWeight: '700' }}>Sudah lunas</T>
+            <T variant="small">Bisa langsung dicatat ke Keuangan Bisnis</T>
+          </View>
+          <Switch value={paid} onValueChange={setPaid} trackColor={{ true: c.income }} />
+        </Row>
       )}
+
       <ErrorText>{error}</ErrorText>
-      <Button title="Simpan" onPress={save} loading={busy} disabled={!valid} />
-      {id && <Button title="Hapus" variant="danger" onPress={remove} />}
-    </Form>
+      <Button title="Simpan" icon="checkmark" variant="accent" onPress={save} loading={busy} disabled={!valid} />
+      {id && <Button title="Hapus catatan" icon="trash-outline" variant="danger" onPress={remove} />}
+    </FormPage>
   );
 }

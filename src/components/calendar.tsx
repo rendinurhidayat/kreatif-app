@@ -1,14 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Pressable, Text, View } from "react-native";
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, Text, View } from 'react-native';
 
-import { tap } from "../lib/haptic";
-import { monthName, shiftMonth, today } from "../lib/keuangan";
-import { fonts, radius, space, useColors } from "../lib/theme";
-import { T } from "./ui";
+import { tap } from '../lib/haptic';
+import { monthName, shiftMonth, today } from '../lib/keuangan';
+import { fonts, radius, space, useColors } from '../lib/theme';
+import { T } from './ui';
 
 export type DayMark = { shoot?: boolean; deadline?: boolean; late?: boolean };
 
-const days = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 // Kalender satu bulan, minggu dimulai Senin. Titik biru = shooting, titik ungu/merah = deadline.
 export function MonthCalendar({
@@ -26,16 +26,13 @@ export function MonthCalendar({
 }) {
   const c = useColors();
   const now = today();
-  const [y, m] = month.split("-").map(Number);
+  const [y, m] = month.split('-').map(Number);
   const first = new Date(y, m - 1, 1);
   const offset = (first.getDay() + 6) % 7;
   const count = new Date(y, m, 0).getDate();
   const cells: (string | null)[] = [
     ...Array.from({ length: offset }, () => null),
-    ...Array.from(
-      { length: count },
-      (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`,
-    ),
+    ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
   ];
   while (cells.length % 7) cells.push(null);
 
@@ -55,9 +52,9 @@ export function MonthCalendar({
     >
       <View
         style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
         }}
       >
         <Pressable onPress={() => nav(-1)} hitSlop={10} style={{ padding: 6 }}>
@@ -77,13 +74,13 @@ export function MonthCalendar({
           <Ionicons name="chevron-forward" size={20} color={c.text} />
         </Pressable>
       </View>
-      <View style={{ flexDirection: "row" }}>
+      <View style={{ flexDirection: 'row' }}>
         {days.map((d) => (
           <Text
             key={d}
             style={{
               flex: 1,
-              textAlign: "center",
+              textAlign: 'center',
               color: c.muted,
               fontFamily: fonts.text,
               fontSize: 12,
@@ -94,7 +91,7 @@ export function MonthCalendar({
         ))}
       </View>
       {Array.from({ length: cells.length / 7 }, (_, row) => (
-        <View key={row} style={{ flexDirection: "row" }}>
+        <View key={row} style={{ flexDirection: 'row' }}>
           {cells.slice(row * 7, row * 7 + 7).map((iso, i) => {
             if (!iso) return <View key={i} style={{ flex: 1, height: 46 }} />;
             const active = iso === selected;
@@ -110,8 +107,8 @@ export function MonthCalendar({
                 style={{
                   flex: 1,
                   height: 46,
-                  alignItems: "center",
-                  justifyContent: "center",
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 <View
@@ -119,9 +116,9 @@ export function MonthCalendar({
                     width: 36,
                     height: 36,
                     borderRadius: 18,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: active ? c.accent : "transparent",
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: active ? c.accent : 'transparent',
                     borderWidth: isToday && !active ? 1.5 : 0,
                     borderColor: c.accent,
                   }}
@@ -130,7 +127,7 @@ export function MonthCalendar({
                     style={{
                       fontFamily: active ? fonts.numBold : fonts.num,
                       fontSize: 14,
-                      color: active ? "#FFFFFF" : c.text,
+                      color: active ? '#FFFFFF' : c.text,
                     }}
                   >
                     {Number(iso.slice(8))}
@@ -138,7 +135,7 @@ export function MonthCalendar({
                 </View>
                 <View
                   style={{
-                    flexDirection: "row",
+                    flexDirection: 'row',
                     gap: 3,
                     height: 5,
                     marginTop: 1,
@@ -172,9 +169,9 @@ export function MonthCalendar({
       ))}
       <View
         style={{
-          flexDirection: "row",
+          flexDirection: 'row',
           gap: space.lg,
-          justifyContent: "center",
+          justifyContent: 'center',
           marginTop: 2,
         }}
       >
@@ -188,10 +185,8 @@ export function MonthCalendar({
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-      <View
-        style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }}
-      />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
       <T variant="small">{label}</T>
     </View>
   );
