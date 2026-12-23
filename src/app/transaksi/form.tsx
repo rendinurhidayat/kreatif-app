@@ -115,7 +115,8 @@ export default function TransaksiForm() {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          await supabase.from('transactions').delete().eq('id', params.id!);
+          const { error } = await supabase.from('transactions').delete().eq('id', params.id!).select('id').single();
+          if (error) { setError(error.message); return; }
           router.back();
         },
       },

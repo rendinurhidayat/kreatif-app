@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -46,8 +46,10 @@ export function PklTugas({ userId, onCount }: { userId: string; onCount?: (open:
   const [error, setError] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
 
-  const load = useCallback(async () => {
-    const [t, j] = await Promise.all([
+  const seq = useRef(0);
+  const load = useCallback(() => {
+    const request = ++seq.current;
+    return Promise.all([
       supabase
         .from('tasks')
         .select('id, title, due_date, done, projects(title, client)')
@@ -60,7 +62,9 @@ export function PklTugas({ userId, onCount }: { userId: string; onCount?: (open:
           'projects(id, title, client, kind, job_type, status, shoot_date, shoot_until, shoot_time, shoot_end, location, maps_url)',
         )
         .eq('user_id', userId),
-    ]);
+    ]).then(([t, j]) => {
+    if (seq.current !== request) return;
+    setError(null);
     if (t.error) setError(t.error.message);
     else {
       const list = (t.data ?? []).map((r: any) => ({ ...r, projects: one(r.projects) })) as MyTask[];
@@ -77,12 +81,14 @@ export function PklTugas({ userId, onCount }: { userId: string; onCount?: (open:
       setJobs(list);
     }
     setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+    });
+  }, [userId, onCount]);
 
+  const invalidate = useCallback(() => { seq.current++; }, []);
   useEffect(() => {
-    load();
-  }, [load]);
+    void load();
+    return invalidate;
+  }, [load, invalidate]);
 
   async function toggle(task: MyTask) {
     tap();

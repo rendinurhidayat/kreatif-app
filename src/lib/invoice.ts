@@ -172,48 +172,13 @@ export async function shareInvoicePdf(inv: Invoice, fallbackName: string, printW
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: inv.number });
 }
 
-const categoryForKind: Record<string, string> = {
-  video: 'Proyek video',
-  foto: 'Proyek foto',
-  editing: 'Jasa editing',
-};
-
-// Tandai lunas: catat sisa tagihan sebagai pemasukan Bisnis
+// Satu RPC atomik, idempotent; status dan transaksi berubah bersama.
 export async function markPaid(inv: Invoice) {
-  const { due } = totals(inv);
-  let category = 'Lainnya';
-  if (inv.project_id) {
-    const { data } = await supabase.from('projects').select('kind').eq('id', inv.project_id).maybeSingle();
-    category = categoryForKind[data?.kind ?? ''] ?? 'Lainnya';
-  }
-  let transaction_id: string | null = null;
-  if (due > 0) {
-    const { data, error } = await supabase
-      .from('transactions')
-      .insert({
-        book: 'bisnis',
-        type: 'masuk',
-        amount: due,
-        category,
-        note: `${inv.number} · ${inv.client}`,
-        date: today(),
-        project_id: inv.project_id,
-      })
-      .select('id')
-      .single();
-    if (error) throw error;
-    transaction_id = data.id;
-  }
-  const { error } = await supabase.from('invoices').update({ status: 'lunas', transaction_id }).eq('id', inv.id);
+  const { error } = await supabase.rpc('set_invoice_paid', { p_invoice_id: inv.id, p_paid: true, p_date: today() });
   if (error) throw error;
 }
 
-// Batalkan lunas: hapus pemasukan yang dibuat otomatis
 export async function unmarkPaid(inv: Invoice) {
-  if (inv.transaction_id) await supabase.from('transactions').delete().eq('id', inv.transaction_id);
-  const { error } = await supabase
-    .from('invoices')
-    .update({ status: 'terkirim', transaction_id: null })
-    .eq('id', inv.id);
+  const { error } = await supabase.rpc('set_invoice_paid', { p_invoice_id: inv.id, p_paid: false, p_date: today() });
   if (error) throw error;
 }

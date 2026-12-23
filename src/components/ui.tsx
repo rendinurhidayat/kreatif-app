@@ -223,6 +223,17 @@ export function Form({ children, title }: { children: ReactNode; title?: string 
   );
 }
 
+export function LoadingCards({ label = 'Memuat data…' }: { label?: string }) {
+  const c = useColors();
+  return <View accessibilityLabel={label} accessible style={{ gap: space.md }}>
+    <Row><ActivityIndicator color={c.accent} /><T variant="small">{label}</T></Row>
+    {[0, 1, 2].map(i => <View key={i} style={{ borderRadius: radius.md, backgroundColor: c.surface, padding: space.lg, gap: 12 }}>
+      <View style={{ height: 14, width: '55%', borderRadius: 5, backgroundColor: c.border }} />
+      <View style={{ height: 10, width: '82%', borderRadius: 5, backgroundColor: c.border }} />
+    </View>)}
+  </View>;
+}
+
 // Kartu dengan efek mengecil halus saat ditekan
 export function Card({
   children,
@@ -255,8 +266,8 @@ export function Card({
           onLongPress();
         })
       }
-      onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
-      onPressOut={() => (scale.value = withSpring(1, { damping: 15, stiffness: 300 }))}
+      onPressIn={() => scale.set(withSpring(0.97, { damping: 20, stiffness: 400 }))}
+      onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 300 }))}
     >
       <Animated.View style={[base, animated]}>{children}</Animated.View>
     </Pressable>
@@ -338,7 +349,7 @@ export function Button({
   const bg =
     variant === 'primary' ? c.primary : variant === 'accent' ? c.accent : variant === 'danger' ? c.expenseSoft : c.surface;
   const fg =
-    variant === 'primary' ? c.onPrimary : variant === 'accent' ? '#FFFFFF' : variant === 'danger' ? c.expense : c.text;
+    variant === 'primary' ? c.onPrimary : variant === 'accent' ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : variant === 'danger' ? c.expense : c.text;
   return (
     <Pressable
       onPress={() => {
@@ -446,8 +457,8 @@ export function Fab({ onPress, icon = 'add' }: { onPress: () => void; icon?: Ico
           tap();
           onPress();
         }}
-        onPressIn={() => (scale.value = withSpring(0.9))}
-        onPressOut={() => (scale.value = withSpring(1))}
+        onPressIn={() => scale.set(withSpring(0.9))}
+        onPressOut={() => scale.set(withSpring(1))}
         style={s.fabInner}
       >
         <Ionicons name={icon} size={28} color="#FFFFFF" />
@@ -559,7 +570,7 @@ export function DateField({
         >
           <Row>
             <Ionicons name="calendar-outline" size={18} color={value ? c.accent : c.muted} />
-            <T color={value ? c.text : c.muted}>{value ? formatDate(value) : 'Pilih tanggal'}</T>
+            <T style={{ flex: 1, flexShrink: 1 }} color={value ? c.text : c.muted}>{value ? formatDate(value) : 'Pilih tanggal'}</T>
           </Row>
           {/* Di web, input tanggal bawaan browser yang transparan menutupi tombol ini */}
           {Platform.OS === 'web' &&
@@ -879,7 +890,7 @@ type SwipeAction = { label: string; icon: IconName; color: string; onPress: () =
 export function SwipeRow({ children, left, right }: { children: ReactNode; left?: SwipeAction; right?: SwipeAction }) {
   const c = useColors();
   const ref = useRef<SwipeableMethods>(null);
-  const render = (a: SwipeAction, side: 'left' | 'right') => () => (
+  const render = (a: SwipeAction, side: 'left' | 'right') => function RenderSwipeAction() { return (
     <Pressable
       onPress={() => {
         tap();
@@ -901,7 +912,7 @@ export function SwipeRow({ children, left, right }: { children: ReactNode; left?
       <Ionicons name={a.icon} size={20} color="#FFFFFF" />
       <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600', fontFamily: fonts.text }}>{a.label}</Text>
     </Pressable>
-  );
+  ); };
   return (
     <ReanimatedSwipeable
       ref={ref}
@@ -989,7 +1000,7 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   pageBody: { paddingHorizontal: space.lg, gap: space.md },
-  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.xs },
+  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
   button: { borderRadius: radius.md, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600' },
   iconButton: {

@@ -9,7 +9,6 @@ import type { IconName } from './ui';
 
 // Ikon tab: yang aktif berada di dalam kapsul berwarna lembut, seperti tombol di Beranda
 function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; color: ColorValue }) {
-  const c = useColors();
   const on = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
@@ -47,16 +46,16 @@ function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; c
 
 export const tabIcon =
   (name: IconName) =>
-  ({ color, focused }: { color: ColorValue; focused: boolean }) => (
+  function RenderTabIcon({ color, focused }: { color: ColorValue; focused: boolean }) { return (
     <TabIcon name={name} focused={focused} color={color} />
-  );
+  ); };
 
 // Gaya tab bar yang serasi dengan Beranda. Pakai: <Tabs screenOptions={useTabBarOptions()} ...>
 export function useTabBarOptions() {
   const c = useColors();
   return {
     headerShown: false,
-    tabBarActiveTintColor: '#FF8955',
+    tabBarActiveTintColor: '#FF5E23',
     tabBarInactiveTintColor: c.tabInactive,
     tabBarStyle: {
       backgroundColor: c.tabBar,

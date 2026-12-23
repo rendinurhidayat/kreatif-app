@@ -183,7 +183,7 @@ export function SubPage({
         {...scrollProps}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 120, gap: space.md }}
+        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 120, gap: space.md, maxWidth: 1000, width: '100%', alignSelf: 'center' }}
         refreshControl={
           onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.muted} /> : undefined
         }

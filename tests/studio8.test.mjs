@@ -31,3 +31,21 @@ test('multi-day productions include the middle day and exclude the end boundary'
   assert.equal(overlaps(job, shoot('2027-01-01', '09:00')), false);
   assert.equal(overlaps({ ...job, shoot_time: null }, shoot('2027-01-01', '23:00')), true);
 });
+
+import { parseDate } from '../src/lib/import-date.ts';
+import { isActiveProject, isOverdueProject } from '../src/lib/production-status.ts';
+test('CSV validates leap years and impossible calendar dates', () => {
+  for (const v of ['31/02/2026','2026-04-31','2026-13-01','2025-02-29','2026-00-01','2026-01-00','29/02/1900']) assert.equal(parseDate(v),undefined,v);
+  assert.equal(parseDate('29/02/2000'),'2000-02-29');
+  assert.equal(parseDate('2024-2-29'),'2024-02-29');
+  assert.equal(parseDate(' '),null);
+});
+test('dashboard and production share the same status semantics', () => {
+ for (const s of ['brief','praproduksi','shooting','editing','revisi']) assert.equal(isActiveProject(s),true);
+ for (const s of ['selesai','lunas']) {
+   assert.equal(isActiveProject(s),false);
+   assert.equal(isOverdueProject(s,'2026-12-01','2026-12-24'),false);
+ }
+ assert.equal(isOverdueProject('editing','2026-12-23','2026-12-24'),true);
+ assert.equal(isOverdueProject('editing','2026-12-24','2026-12-24'),false);
+});

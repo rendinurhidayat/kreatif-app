@@ -1,3 +1,4 @@
+import { isActiveProject, isOverdueProject } from './production-status';
 import { getBusiness, totals, type Invoice } from './invoice';
 import { lastDay, shiftMonth, today, TRANSFER, type Transaction } from './keuangan';
 import { addDays, getMyTeam, shootDays, type Project } from './proyek';
@@ -28,7 +29,7 @@ export async function loadDashboard() {
       .limit(5),
     supabase.from('invoices').select('*').neq('status', 'lunas'),
     team
-      ? supabase.from('projects').select('*').eq('team_id', team.id).neq('status', 'lunas')
+      ? supabase.from('projects').select('*').eq('team_id', team.id)
       : Promise.resolve({ data: [] as Project[], error: null }),
     getBusiness(),
   ]);
@@ -56,7 +57,7 @@ export async function loadDashboard() {
 
   const invoices = (inv.data ?? []) as Invoice[];
   const allProjects = (proj.data ?? []) as Project[];
-  const projects = allProjects.filter(p => p.status !== 'selesai');
+  const projects = allProjects.filter(p => isActiveProject(p.status));
   const now = today();
   const weekEnd = addDays(now, 7);
   // Shooting beberapa hari tetap tampil selama masih berlangsung
@@ -102,9 +103,9 @@ export async function loadDashboard() {
     lastProfit: previous.masuk - previous.keluar,
     thisWeek,
     unpaid: invoices.reduce((s, i) => s + totals(i).due, 0),
-    unpaidCount: invoices.length,
+    unpaidCount: invoices.filter(i => totals(i).due > 0).length,
     activeProjects: projects.length,
-    overdue: projects.filter(p => p.deadline && p.deadline < now).length,
+    overdue: projects.filter(p => isOverdueProject(p.status, p.deadline, now)).length,
     recent: (recent.data ?? []) as Transaction[],
     agenda,
     followUps,

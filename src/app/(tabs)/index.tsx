@@ -2,13 +2,16 @@ import { Logo } from '../../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useEffect } from 'react';
-import { Pressable, RefreshControl, ScrollView, View, ActivityIndicator } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View, ActivityIndicator, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { BarChart } from '../../components/charts';
 import { HeroCard } from '../../components/hero';
 import {
   Avatar,
+  Button,
+  Card,
+  LoadingCards,
   Empty,
   ErrorText,
   ListItem,
@@ -27,12 +30,13 @@ import { tap } from '../../lib/haptic';
 import { formatDay, formatLongDate, monthShort, rupiah, today } from '../../lib/keuangan';
 import { totals } from '../../lib/invoice';
 import { formatTime, invoiceReminderText, openWhatsAppTo, shootReminderText } from '../../lib/kontak';
-import { durationLabel, shootDays } from '../../lib/proyek';
 import { radius, space, useColors } from '../../lib/theme';
 import { useRole } from '../../lib/peran';
 
 export default function Beranda() {
   const c = useColors();
+  const { width } = useWindowDimensions();
+  const wide = width >= 1200;
   const { scrolled, ...scrollProps } = useScrolled();
   const { session } = useAuth();
   const name = displayName(session?.user);
@@ -85,7 +89,7 @@ export default function Beranda() {
       <ScrollView
         style={{ flex: 1, backgroundColor: c.bg }}
         {...scrollProps}
-        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 40, gap: space.md }}
+        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 40, gap: space.md, maxWidth: 1440, width: '100%', alignSelf: 'center' }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
       >
         <Row style={{ justifyContent: 'space-between', marginBottom: space.xs }}>
@@ -102,6 +106,28 @@ export default function Beranda() {
 
         <ErrorText>{error}</ErrorText>
 
+        <Button title="Job baru" icon="add" variant="accent" onPress={() => data?.team
+          ? router.push({ pathname: '/proyek/form', params: { team: data.team.id } })
+          : router.push('/proyek')} />
+        {!data && loading && <LoadingCards label="Memuat ringkasan studio…" />}
+        {data && <View style={{ flexDirection: wide ? 'row' : 'column', gap: space.md }}>
+          <View style={{ flex: wide ? 1.15 : undefined, minWidth: 0, gap: space.md }}>
+            <Card>
+              <Section title="Agenda terdekat" action={<Pressable onPress={() => router.push('/proyek')}><T color={c.accent}>Semua job</T></Pressable>} />
+              {data.agenda.length ? data.agenda.map(a => <Pressable key={a.project.id+a.label}
+                onPress={() => router.push(`/proyek/${a.project.id}`)} style={{ borderTopWidth: 1, borderTopColor: c.border, paddingVertical: 12, gap: 5 }}>
+                <Pill label={a.label} tone="info" />
+                <T variant="heading">{a.project.title}</T>
+                <T variant="small">{formatDay(a.date)}{a.project.shoot_time && a.label === 'Shooting' ? ' · '+formatTime(a.project.shoot_time) : ''}</T>
+                {!!a.project.location && <T variant="small">{a.project.location}</T>}
+              </Pressable>) : <Empty icon="calendar-outline" text="Belum ada agenda mendatang." />}
+            </Card>
+            <Row>
+              <Card flex><T variant="small">Job aktif</T><Num size={28} weight="bold">{data.activeProjects}</Num></Card>
+              <Card flex><T variant="small">Terlambat</T><Num size={28} weight="bold" color={c.expense}>{data.overdue}</Num></Card>
+            </Row>
+          </View>
+          <View style={{ flex: wide ? 1 : undefined, minWidth: 0, gap: space.md }}>
         <Animated.View entering={block(0)}>
           <HeroCard
             month={today().slice(0, 7)}
@@ -115,6 +141,9 @@ export default function Beranda() {
           />
         </Animated.View>
 
+          </View>
+        </View>}
+
         <Pressable accessibilityRole="button" onPress={() => router.push('/klien')}
           style={{ backgroundColor: c.surface, borderRadius: radius.md, padding: 14, gap: 10 }}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -123,26 +152,9 @@ export default function Beranda() {
           </Row>
           <T variant="small">Kontak, riwayat, dan pemesanan ulang</T>
         </Pressable>
-        {data && <Row style={{ justifyContent: 'space-between', paddingHorizontal: 6 }}>
-          {[
-            ['Margin bulan ini', data.income ? Math.round(100 * data.profit / data.income) + '%' : '—'],
-            ['Job aktif', data.activeProjects],
-            ['Lewat tenggat', data.overdue],
-          ].map(([label, value]) => <View key={label} style={{ flex: 1 }}>
-            <T variant="small">{label}</T><T variant="heading">{value}</T>
-          </View>)}
-        </Row>}
         <Animated.View entering={block(1)}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Quick
-              icon="add"
-              label="Job"
-              onPress={() =>
-                data?.team
-                  ? router.push({ pathname: '/proyek/form', params: { team: data.team.id } })
-                  : router.push('/proyek')
-              }
-            />
+            <Quick icon="people-outline" label="Klien" onPress={() => router.push('/klien')} />
             <Quick icon="swap-vertical" label="Transaksi" onPress={() => router.push('/transaksi/form')} />
             <Quick icon="document-text-outline" label="Invoice" onPress={() => router.push('/invoice/form')} />
             <Quick icon="sparkles" label="Asisten" onPress={() => router.push('/asisten')} />
@@ -209,67 +221,6 @@ export default function Beranda() {
             })}
           </Animated.View>
         )}
-
-        <Animated.View entering={block(2)} style={{ gap: space.sm }}>
-          <Section
-            title="Minggu ini"
-            action={
-              <Pressable onPress={() => router.push('/proyek')} hitSlop={8}>
-                <T variant="small" color={c.accent} style={{ fontWeight: '600' }}>
-                  {data ? `${data.activeProjects} job aktif` : 'Job'}
-                </T>
-              </Pressable>
-            }
-          />
-          {data && data.agenda.length === 0 && <T variant="small">Belum ada jadwal shooting atau deadline.</T>}
-          {data?.agenda.map((a) => (
-            <Pressable
-              key={a.project.id + a.label}
-              onPress={() => router.push(`/proyek/${a.project.id}`)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-                paddingVertical: 10,
-                borderBottomWidth: 0.5,
-                borderBottomColor: c.border,
-              }}
-            >
-              <View
-                style={{
-                  width: 46,
-                  alignItems: 'center',
-                  paddingVertical: 6,
-                  borderRadius: radius.md,
-                  backgroundColor: a.label === 'Deadline' ? c.pastelPlum : c.pastelBlue,
-                }}
-              >
-                <Num size={17} weight="bold" color={a.label === 'Deadline' ? c.plum : c.accent}>
-                  {String(Number(a.date.slice(8)))}
-                </Num>
-                <T variant="small" style={{ fontSize: 11 }}>
-                  {monthShort(a.date.slice(0, 7)).split(' ')[0]}
-                </T>
-              </View>
-              <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: '600' }} numberOfLines={1}>
-                  {a.project.title}
-                </T>
-                <T variant="small" numberOfLines={1}>
-                  {[
-                    a.label,
-                    a.until !== a.date ? durationLabel(shootDays(a.project)) : formatDay(a.date),
-                    a.label === 'Shooting' && a.project.shoot_time ? `${formatTime(a.project.shoot_time)} WIB` : null,
-                    a.project.location,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </T>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={c.muted} />
-            </Pressable>
-          ))}
-        </Animated.View>
 
         <Animated.View entering={block(3)}>
           <Section

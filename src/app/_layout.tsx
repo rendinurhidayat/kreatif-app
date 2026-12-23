@@ -4,17 +4,16 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { Ionicons } from '@expo/vector-icons';
-import { DarkTheme, DefaultTheme, router, SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, Pressable, Text } from 'react-native';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BrandSplash } from '../components/brand';
 import { AuthProvider } from '../lib/auth';
 import { DialogHost } from '../lib/dialog';
-import { fonts, useColors, useIsDark } from '../lib/theme';
+import { useColors, useIsDark } from '../lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -34,30 +33,6 @@ export default function RootLayout() {
     ...base,
     colors: { ...base.colors, background: c.bg, card: c.bg, text: c.text, border: c.border, primary: c.accent },
   };
-  // Header padat dengan garis bawah supaya isi tidak tertimpa
-  const bar = {
-    headerShown: true,
-    headerTransparent: false,
-    headerLargeTitle: false,
-    headerShadowVisible: true,
-    headerStyle: { backgroundColor: c.bg },
-    headerTintColor: c.accent,
-  };
-  // Di web tidak ada gestur tutup/kembali bawaan, jadi tambahkan tombolnya
-  const backButton = (label: string) =>
-    Platform.OS === 'web'
-      ? {
-          headerLeft: () => (
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-              style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 2 }}
-            >
-              <Ionicons name="chevron-back" size={22} color={c.accent} />
-              <Text style={{ color: c.accent, fontFamily: fonts.text, fontSize: 16 }}>{label}</Text>
-            </Pressable>
-          ),
-        }
-      : {};
   // Form memakai header sendiri (tombol X + judul besar, lihat FormPage di components/subpage.tsx)
   const modal = { headerShown: false, presentation: 'modal' as const };
   // Panel dari bawah untuk input cepat. Di web tampil sebagai halaman biasa dengan tombol tutup.
@@ -71,13 +46,6 @@ export default function RootLayout() {
           sheetCornerRadius: 24,
           headerShown: false,
         };
-  const push = {
-    ...bar,
-    ...backButton('Kembali'),
-    headerBackTitle: 'Kembali',
-    headerTitleStyle: { fontFamily: fonts.text, fontWeight: '600' as const },
-  };
-
   // Sub-menu Akun memakai header sendiri (tombol kembali bulat + judul besar, lihat components/subpage.tsx)
   const sub = { headerShown: false, gestureEnabled: true };
 

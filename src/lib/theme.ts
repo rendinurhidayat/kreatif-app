@@ -4,6 +4,7 @@ import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewS
 const light = {
   bg: '#FAF9F5',
   surface: '#F0EFE9',
+  field: '#F0EFE9',
   text: '#121915',
   muted: '#606961',
   border: '#DDDED5',
@@ -30,13 +31,14 @@ export type Colors = typeof light;
 
 const dark: Colors = {
   bg: '#0A0E0E',
-  surface: '#171D1B',
+  surface: '#191F1C',
+  field: '#202523',
   text: '#FAF8F2',
   muted: '#A7B1AA',
   border: '#303A35',
   primary: '#FAF8F2',
   onPrimary: '#0A0E0E',
-  accent: '#FF7849',
+  accent: '#FF5E23',
   indigo: '#94D6AD',
   teal: '#3CCFE0',
   plum: '#FFC28D',
@@ -44,7 +46,7 @@ const dark: Colors = {
   pastelIndigo: '#193627',
   pastelTeal: '#0E363B',
   pastelPlum: '#38291F',
-  income: '#3DD68C',
+  income: '#63E6BE',
   incomeSoft: '#0F2E20',
   expense: '#FF6369',
   expenseSoft: '#3A1517',

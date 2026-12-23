@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -69,6 +69,16 @@ const jam = (ts: string | null | undefined) => {
   return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+function calculateDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
 export default function AbsensiPklScreen() {
   const c = useColors();
   const { session } = useAuth();
@@ -113,28 +123,20 @@ export default function AbsensiPklScreen() {
 
   const currentDate = today();
 
-  useEffect(() => {
-    if (!user) return;
-    loadAttendanceData();
-    loadAttendanceHistory();
-    verifyGpsLocation();
-  }, [user]);
-
-  async function loadAttendanceData() {
-    const { data } = await supabase
+  const loadAttendanceData = useCallback(async () => {
+    const { data, error } = await supabase
       .from('attendance')
       .select('*')
       .eq('user_id', user?.id)
       .eq('date', currentDate)
-      .single();
+      .maybeSingle();
+    if (error) { setError(error.message); return; }
 
-    if (data) {
-      setTodayRecord(data);
-      if (data.logbook) setLogbook(data.logbook);
-    }
-  }
+    setTodayRecord(data ?? null);
+    setLogbook(data?.logbook ?? '');
+  }, [user?.id, currentDate]);
 
-  async function loadAttendanceHistory() {
+  const loadAttendanceHistory = useCallback(async () => {
     const { data, error } = await supabase
       .from('attendance')
       .select('*')
@@ -144,7 +146,7 @@ export default function AbsensiPklScreen() {
     if (!error && data) {
       setHistoryList(data);
     }
-  }
+  }, [user?.id]);
 
   // Tarik layar ke bawah untuk memuat ulang data dan GPS
   async function refreshAll() {
@@ -155,7 +157,7 @@ export default function AbsensiPklScreen() {
   }
 
   // 🌍 Validasi Geofencing GPS
-  async function verifyGpsLocation() {
+  const verifyGpsLocation = useCallback(async () => {
     setCheckingGps(true);
     try {
       let { status } = await Location.requestForegroundPermissionsAsync();
@@ -184,23 +186,22 @@ export default function AbsensiPklScreen() {
         setLocationValid(false);
         setDistanceText(`Di luar radius studio (${Math.round(distance)}m). Maks ${STUDIO_LOCATION.maxRadiusMeters}m.`);
       }
-    } catch (e) {
+    } catch {
       setDistanceText('Gagal mendeteksi sinyal GPS.');
       setLocationValid(false);
     } finally {
       setCheckingGps(false);
     }
-  }
+  }, []);
 
-  function calculateDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
-    const R = 6371000;
-    const dLat = (lat2 - lat1) * (Math.PI / 180);
-    const dLon = (lon2 - lon1) * (Math.PI / 180);
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-  }
+  useEffect(() => {
+    if (!user?.id) return;
+    let live = true;
+    void Promise.resolve().then(() => {
+      if (live) void Promise.all([loadAttendanceData(), loadAttendanceHistory(), verifyGpsLocation()]);
+    });
+    return () => { live = false; };
+  }, [user?.id, loadAttendanceData, loadAttendanceHistory, verifyGpsLocation]);
 
   // 📸 Kamera Selfie Wajah
   async function captureSelfiePhoto() {
@@ -222,7 +223,7 @@ export default function AbsensiPklScreen() {
       if (!result.canceled && result.assets[0].uri) {
         setPhotoUri(result.assets[0].uri);
       }
-    } catch (err) {
+    } catch {
       showAlert('Gagal', 'Terjadi kendala saat menginisialisasi kamera.');
     }
   }

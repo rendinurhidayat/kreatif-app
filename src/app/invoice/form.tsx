@@ -1,13 +1,12 @@
 import { refreshLater } from '../../lib/pengingat';
 import { Pesan } from '../../components/pesan';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import {
   Button,
-  Card,
   Chips,
   DateField,
   ErrorText,
@@ -68,6 +67,7 @@ export default function InvoiceForm() {
   const [terms, setTerms] = useState('');
   const [status, setStatus] = useState<InvoiceStatus>('draft');
   const [transactionId, setTransactionId] = useState<string | null>(null);
+  const inFlight = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -172,12 +172,14 @@ export default function InvoiceForm() {
   }
 
   async function persist(nextStatus = status): Promise<string | null> {
+    if (locked) return id ?? null;
     const { id: _, transaction_id: __, ...row } = current;
     const res = id
       ? await supabase
           .from('invoices')
           .update({ ...row, status: nextStatus })
           .eq('id', id)
+          .neq('status', 'lunas')
           .select('id')
           .single()
       : await supabase
@@ -196,6 +198,8 @@ export default function InvoiceForm() {
   }
 
   async function run(label: string, fn: () => Promise<void>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(label);
     setError(null);
     try {
@@ -203,6 +207,7 @@ export default function InvoiceForm() {
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      inFlight.current = false;
       setBusy(null);
     }
   }
@@ -219,6 +224,12 @@ export default function InvoiceForm() {
   const share = () => {
     const win = openPrintWindow();
     run('share', async () => {
+      if (locked && id) {
+        const {data, error} = await supabase.from('invoices').select('*').eq('id', id).single();
+        if (error) { win?.close(); throw error; }
+        await shareInvoicePdf(data as Invoice, senderName, win);
+        return;
+      }
       const next = status === 'draft' ? 'terkirim' : status;
       const savedId = await persist(next);
       if (!savedId) return win?.close();
@@ -250,7 +261,7 @@ export default function InvoiceForm() {
         { text: 'Batalkan', style: 'destructive', onPress: togglePaid },
       ]);
     } else {
-      showAlert('Tandai lunas?', `${rupiah(due)} akan dicatat sebagai pemasukan Bisnis hari ini.`, [
+      showAlert('Konfirmasi pembayaran diterima?', `${rupiah(due)} akan dicatat sebagai pemasukan Bisnis hari ini.`, [
         { text: 'Batal', style: 'cancel' },
         { text: 'Tandai lunas', onPress: togglePaid },
       ]);
@@ -258,13 +269,15 @@ export default function InvoiceForm() {
   }
 
   function remove() {
+    if (locked) { setError('Batalkan pelunasan terlebih dahulu sebelum menghapus invoice.'); return; }
     showAlert('Hapus invoice?', undefined, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          await supabase.from('invoices').delete().eq('id', id!);
+          const { error } = await supabase.from('invoices').delete().eq('id', id!).neq('status', 'lunas').select('id').single();
+          if (error) { setError(error.message); return; }
           router.back();
           refreshLater();
         },
@@ -291,6 +304,8 @@ export default function InvoiceForm() {
         tone: statusTone.tone,
       }}
     >
+        {locked && <T color={c.income}>Lunas · rincian dikunci. Batalkan pelunasan untuk mengedit.</T>}
+        <View pointerEvents={locked ? 'none' : 'auto'} style={{ gap: space.md }}>
         {/* Informasi Utama Klien */}
         <FormSection icon="person-outline" title="Klien">
           <Field label="Klien" placeholder="Nama klien atau perusahaan" value={client} onChangeText={setClient} />
@@ -412,8 +427,8 @@ export default function InvoiceForm() {
               </Row>
             )}
             <Row style={{ justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border, marginTop: 4 }}>
-              <T variant="heading" style={{ fontSize: 15 }}>{paidAmount > 0 ? 'Sisa tagihan' : 'Total tagihan'}</T>
-              <Num size={18} weight="bold" color={c.accent}>{rupiah(due)}</Num>
+              <T variant="heading" style={{ fontSize: 15 }}>{locked ? 'Sisa tagihan (lunas)' : paidAmount > 0 ? 'Sisa tagihan' : 'Total tagihan'}</T>
+              <Num size={18} weight="bold" color={locked ? c.income : c.accent}>{rupiah(locked ? 0 : due)}</Num>
             </Row>
           </View>
         </FormSection>
@@ -433,6 +448,7 @@ export default function InvoiceForm() {
           <T variant="small">Teks bawaan bisa diubah di Akun, Profil dan Usaha.</T>
         </FormSection>
 
+        </View>
         {paidAmount > total && <T color={c.expense}>DP melebihi total setelah diskon.</T>}
         {!locked && <T variant="small">Catat DP di Keuangan saat diterima. Saat lunas, hanya sisa tagihan yang masuk otomatis.</T>}
         {valid && <Pesan key={[projectId, projects.length, client, number, status, due, dueDate].join('|')}
@@ -458,7 +474,7 @@ export default function InvoiceForm() {
             variant="secondary"
             onPress={save}
             loading={busy === 'save'}
-            disabled={!valid || busy !== null}
+            disabled={locked || !valid || busy !== null}
           />
           <Button
             title={locked ? 'Batalkan status lunas' : 'Tandai lunas'}
@@ -471,7 +487,7 @@ export default function InvoiceForm() {
           {id && !locked && due > 0 && (
             <Button title="Ingatkan klien via WhatsApp" icon="logo-whatsapp" variant="secondary" onPress={remindClient} />
           )}
-          {id && <Button title="Hapus invoice" icon="trash-outline" variant="danger" onPress={remove} />}
+          {id && !locked && <Button title="Hapus invoice" icon="trash-outline" variant="danger" onPress={remove} />}
         </View>
     </FormPage>
   );

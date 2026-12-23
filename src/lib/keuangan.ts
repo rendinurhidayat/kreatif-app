@@ -147,17 +147,18 @@ export async function loadMonth(book: Book, ym: string) {
   const [txs, all] = await Promise.all([
     supabase
       .from('transactions')
-      .select('*, projects(title)')
+      .select('*, projects(title)', { count: 'exact' })
       .eq('book', book)
       .gte('date', `${ym}-01`)
       .lte('date', lastDay(ym))
       .order('date', { ascending: false })
       .order('created_at', { ascending: false }),
-    supabase.from('transactions').select('type, amount').eq('book', book).lte('date', lastDay(ym)),
+    supabase.from('transactions').select('type, amount', { count: 'exact' }).eq('book', book).lte('date', lastDay(ym)),
   ]);
   if (txs.error) throw txs.error;
   if (all.error) throw all.error;
 
+  if (txs.count !== null && txs.count > txs.data.length || all.count !== null && all.count > all.data.length) throw new Error('Data keuangan melebihi batas respons. Laporan belum dapat dihitung lengkap.');
   const saldo = all.data.reduce((s, t) => s + (t.type === 'masuk' ? t.amount : -t.amount), 0);
   const list = txs.data as Transaction[];
   const masuk = list.filter((t) => t.type === 'masuk').reduce((s, t) => s + t.amount, 0);

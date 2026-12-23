@@ -27,8 +27,8 @@ import { type Colors, fonts, useColors, useIsDark } from '../lib/theme';
 type Mode = 'masuk' | 'daftar' | 'lupa';
 
 const copy: Record<Mode, { title: string; sub: string }> = {
-  masuk: { title: 'Selamat Datang', sub: 'Masukkan detail Anda di bawah' },
-  daftar: { title: 'Mulai Gratis', sub: 'Gratis selamanya. Tanpa kartu kredit.' },
+  masuk: { title: 'Selamat Datang', sub: 'Masuk ke ruang kerja studio Anda' },
+  daftar: { title: 'Buat akun', sub: 'Siapkan akun STUDIO 8 Anda.' },
   lupa: { title: 'Lupa Kata Sandi', sub: 'Kami kirim link reset ke email Anda' },
 };
 
@@ -108,7 +108,7 @@ export default function Login() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerStyle={{ flexGrow: 1, maxWidth: 560, width: '100%', alignSelf: 'center' }}
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >

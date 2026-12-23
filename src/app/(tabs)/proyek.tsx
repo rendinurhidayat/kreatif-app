@@ -1,3 +1,4 @@
+import { isActiveProject, isOverdueProject } from '../../lib/production-status';
 import { refreshLater } from '../../lib/pengingat';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -14,6 +15,7 @@ import {
   View,
 } from 'react-native';
 
+import { CrewWeek } from '../../components/crew-week';
 import { MonthCalendar, type DayMark } from '../../components/calendar';
 import {
   Avatar,
@@ -82,8 +84,8 @@ export default function Proyek() {
   const c = useColors();
   const [team, setTeam] = useState<Team | null | undefined>(undefined);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [view, setView] = useState<'daftar' | 'kalender' | 'jadwal'>('daftar');
-  // Daftar job per tahapan. "aktif" = semua yang belum lunas.
+  const [view, setView] = useState<'daftar' | 'kalender' | 'jadwal' | 'kru'>('daftar');
+  // Daftar job per tahapan. "aktif" = semua yang belum selesai produksi.
   const [stage, setStage] = useState<Status | 'aktif'>('aktif');
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [query, setQuery] = useState('');
@@ -175,7 +177,7 @@ export default function Proyek() {
 
   if (team === undefined) {
     return (
-      <Page title="Job">
+      <Page title="Produksi">
         {error ? (
           <>
             <ErrorText>{error}</ErrorText>
@@ -190,7 +192,7 @@ export default function Proyek() {
 
   if (team === null) {
     return (
-      <Page title="Job">
+      <Page title="Produksi">
         <Card style={{ gap: space.md }} tone={c.pastelBlue}>
           <T variant="heading">Buat tim dulu</T>
           <T variant="muted">Job disimpan di dalam tim. Anggota bisa diundang lewat email kapan saja.</T>
@@ -206,7 +208,7 @@ export default function Proyek() {
   const weekEnd = addDays(now, 7);
   const thisMonth = now.slice(0, 7);
   const q = query.trim().toLowerCase();
-  const late = (p: Project) => !!p.deadline && p.deadline < now && !['selesai', 'lunas'].includes(p.status);
+  const late = (p: Project) => isOverdueProject(p.status, p.deadline, now);
   // Semua tanggal penting job, termasuk setiap hari shooting yang lebih dari sehari
   const dates = (p: Project) => {
     const list = p.deadline ? [p.deadline] : [];
@@ -218,7 +220,7 @@ export default function Proyek() {
   // Job saya: masuk kru job atau punya tugas di job itu
   const isMine = (p: Project) => !!p.project_crew?.some((m) => m.user_id === me) || myTaskProjects.has(p.id);
   const shown = projects.filter((p) => {
-    if (q && ![p.title, p.client, p.location].some((t) => t?.toLowerCase().includes(q))) return false;
+    if (q && ![p.title, p.client, p.location, ...(p.project_crew ?? []).map(x => members[x.user_id]?.full_name)].some((t) => t?.toLowerCase().includes(q))) return false;
     if (kindFilter !== 'semua' && jobTypeOf(p) !== kindFilter) return false;
     if (whose === 'saya' && !isMine(p)) return false;
     if (timeFilter === 'minggu' && !dates(p).some((d) => d >= now && d <= weekEnd)) return false;
@@ -257,7 +259,7 @@ export default function Proyek() {
       .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''));
 
   const allAgenda = agendaOf(shown);
-  const upcoming = allAgenda.filter((a) => a.until >= now && a.project.status !== 'lunas');
+  const upcoming = allAgenda.filter((a) => a.until >= now && isActiveProject(a.project.status));
   const marks: Record<string, DayMark> = {};
   for (const a of allAgenda) {
     if (a.label === 'Shooting') {
@@ -282,9 +284,9 @@ export default function Proyek() {
     return null;
   };
   const stageCount = (s: Status | 'aktif') =>
-    shown.filter((p) => (s === 'aktif' ? p.status !== 'lunas' : p.status === s)).length;
+    shown.filter((p) => (s === 'aktif' ? isActiveProject(p.status) : p.status === s)).length;
   const list = shown
-    .filter((p) => (stage === 'aktif' ? p.status !== 'lunas' : p.status === stage))
+    .filter((p) => (stage === 'aktif' ? isActiveProject(p.status) : p.status === stage))
     .sort((a, b) => {
       // Yang terlambat paling atas, lalu urut tanggal terdekat, yang belum ada tanggal di bawah
       if (late(a) !== late(b)) return late(a) ? -1 : 1;
@@ -475,7 +477,7 @@ export default function Proyek() {
 
   return (
     <Page
-      title="Job"
+      title="Produksi"
       subtitle={team.name}
       scroll={false}
       action={
@@ -510,7 +512,7 @@ export default function Proyek() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Cari job, klien, lokasi"
+              placeholder="Cari job, klien, atau kru"
               placeholderTextColor={c.muted}
               style={{
                 flex: 1,
@@ -602,12 +604,13 @@ export default function Proyek() {
             { value: 'daftar', label: 'Daftar' },
             { value: 'kalender', label: 'Kalender' },
             { value: 'jadwal', label: 'Jadwal' },
+            { value: 'kru', label: 'Kru' },
           ]}
         />
         <ErrorText>{error}</ErrorText>
       </View>
 
-      {view === 'daftar' ? (
+      {view === 'kru' ? <CrewWeek projects={shown} members={members} /> : view === 'daftar' ? (
         <>
           <View>
             <ScrollView
