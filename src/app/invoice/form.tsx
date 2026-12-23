@@ -74,7 +74,6 @@ export default function InvoiceForm() {
               .select('id, title, client, client_phone')
               .eq('team_id', team.id)
               .order('created_at', { ascending: false })
-              .limit(30)
           : null,
       )
       .then((res) => {

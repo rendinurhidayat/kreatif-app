@@ -25,16 +25,16 @@ import { radius, space, useColors } from "../../lib/theme";
 import { showAlert } from "../../lib/dialog";
 
 export default function ProyekForm() {
-  const params = useLocalSearchParams<{ id?: string; team?: string; client?: string; phone?: string }>();
+  const params = useLocalSearchParams<{ id?: string; team?: string; source?: string }>();
   const editing = !!params.id;
   const [teamId, setTeamId] = useState(params.team ?? "");
   const [title, setTitle] = useState("");
-  const [client, setClient] = useState(params.client ?? "");
+  const [client, setClient] = useState("");
   const [kind, setKind] = useState<Kind>("video");
   const [status, setStatus] = useState<Status>("brief");
   const [shootDate, setShootDate] = useState("");
   const [deadline, setDeadline] = useState("");
-  const [clientPhone, setClientPhone] = useState(params.phone ?? "");
+  const [clientPhone, setClientPhone] = useState("");
   const [location, setLocation] = useState("");
   const [mapsUrl, setMapsUrl] = useState("");
   const [shootTime, setShootTime] = useState("");
@@ -51,6 +51,20 @@ export default function ProyekForm() {
   const schedule = JSON.stringify([teamId, params.id, shootDate, shootTime, shootEnd]);
   const pending = warning?.schedule === schedule ? warning : null;
   const c = useColors();
+
+  useEffect(() => {
+    if (params.id || !params.source || !teamId) return;
+    let live = true;
+    supabase.from("projects").select("client, client_phone")
+      .eq("team_id", teamId).eq("id", params.source).single()
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) return setError("Kontak belum bisa dimuat. Isi data klien secara manual.");
+        setClient(value => value || data.client || "");
+        setClientPhone(value => value || data.client_phone || "");
+      });
+    return () => { live = false; };
+  }, [params.id, params.source, teamId]);
 
   useEffect(() => {
     if (!params.id) return;

@@ -69,7 +69,7 @@ export default function Klien() {
             </Card>
             {expanded === key && <>
               <Button title="Buat job lagi" variant="secondary" onPress={() => router.push({
-                pathname: '/proyek/form', params: { team, client: name, phone },
+                pathname: '/proyek/form', params: { team, source: (list.find(j => j.client) ?? first).id },
               })} />
               {!!phone && <Button title="Buka WhatsApp" icon="logo-whatsapp" onPress={() => openWhatsApp(phone, 'Halo ' + name + ', salam dari STUDIO 8.').catch(() => setError('WhatsApp tidak bisa dibuka.'))} />}
               {list.map(j => <Card key={j.id} onPress={() => router.push(`/proyek/${j.id}`)}>
