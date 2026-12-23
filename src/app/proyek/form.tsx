@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,16 +25,16 @@ import { radius, space, useColors } from "../../lib/theme";
 import { showAlert } from "../../lib/dialog";
 
 export default function ProyekForm() {
-  const params = useLocalSearchParams<{ id?: string; team?: string }>();
+  const params = useLocalSearchParams<{ id?: string; team?: string; client?: string; phone?: string }>();
   const editing = !!params.id;
   const [teamId, setTeamId] = useState(params.team ?? "");
   const [title, setTitle] = useState("");
-  const [client, setClient] = useState("");
+  const [client, setClient] = useState(params.client ?? "");
   const [kind, setKind] = useState<Kind>("video");
   const [status, setStatus] = useState<Status>("brief");
   const [shootDate, setShootDate] = useState("");
   const [deadline, setDeadline] = useState("");
-  const [clientPhone, setClientPhone] = useState("");
+  const [clientPhone, setClientPhone] = useState(params.phone ?? "");
   const [location, setLocation] = useState("");
   const [mapsUrl, setMapsUrl] = useState("");
   const [shootTime, setShootTime] = useState("");
@@ -143,6 +144,7 @@ export default function ProyekForm() {
       if (error) return setError(error.message);
       success();
       router.back();
+      refreshLater();
     } else {
       const { data, error } = await supabase
         .from("projects")
@@ -151,6 +153,7 @@ export default function ProyekForm() {
         .single();
       if (error) return setError(error.message);
       success();
+      refreshLater();
       router.replace(`/proyek/${data.id}`);
     }
   }
@@ -164,6 +167,7 @@ export default function ProyekForm() {
         onPress: async () => {
           await supabase.from("projects").delete().eq("id", params.id!);
           router.dismissAll();
+          refreshLater();
         },
       },
     ]);

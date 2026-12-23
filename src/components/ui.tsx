@@ -965,7 +965,7 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   pageBody: { paddingHorizontal: space.lg, gap: space.md },
-  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.xs },
+  card: { borderColor: c.border, borderWidth: 1, backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.xs },
   button: { borderRadius: radius.md, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600' },
   iconButton: {

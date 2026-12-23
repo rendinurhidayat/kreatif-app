@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
@@ -13,7 +14,7 @@ import { showAlert } from '../../lib/dialog';
 export default function Invoices() {
   const c = useColors();
   const [items, setItems] = useState<Invoice[]>([]);
-  const [filter, setFilter] = useState<InvoiceStatus | 'belum'>('belum');
+  const [filter, setFilter] = useState<InvoiceStatus | 'belum' | 'dp' | 'telat'>('belum');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +44,7 @@ export default function Invoices() {
           try {
             await markPaid(inv);
             success();
+            refreshLater();
             load();
           } catch (e) {
             setError((e as Error).message);
@@ -61,6 +63,7 @@ export default function Invoices() {
         style: 'destructive',
         onPress: async () => {
           setItems(items.filter((x) => x.id !== inv.id));
+          refreshLater();
           await supabase.from('invoices').delete().eq('id', inv.id);
         },
       },
@@ -74,10 +77,11 @@ export default function Invoices() {
   const paidThisMonth = items
     .filter((i) => i.status === 'lunas' && i.issue_date.startsWith(now.slice(0, 7)))
     .reduce((s, i) => s + totals(i).total, 0);
-  const shown = filter === 'belum' ? unpaid : items.filter((i) => i.status === filter);
+  const partial = unpaid.filter(i => i.paid_amount > 0 && totals(i).due > 0);
+  const shown = filter === 'dp' ? partial : filter === 'telat' ? late : filter === 'belum' ? unpaid : items.filter((i) => i.status === filter);
 
   return (
-    <Page title="Invoice" scroll={false}>
+    <Page title="Tagihan" subtitle="STUDIO 8  /  INVOICE" scroll={false}>
       <FlatList
         data={shown}
         keyExtractor={(i) => i.id}
@@ -87,7 +91,7 @@ export default function Invoices() {
           <View style={{ gap: space.md, marginBottom: space.sm }}>
             <StatCard
               value={outstanding}
-              label={`Belum dibayar · ${unpaid.length} invoice${late.length ? `, ${late.length} lewat tempo` : ''}`}
+              label={`Sisa tagihan · ${unpaid.length} invoice${late.length ? `, ${late.length} lewat tempo` : ''}`}
               icon="time-outline"
               tone={c.pastelBlue}
               iconColor={c.accent}
@@ -101,7 +105,7 @@ export default function Invoices() {
             />
             <Chips
               scroll
-              options={[{ value: 'belum' as const, label: 'Belum lunas' }, ...invoiceStatuses]}
+              options={[{ value: 'belum' as const, label: 'Belum lunas' }, { value: 'dp' as const, label: 'DP (' + partial.length + ')' }, { value: 'telat' as const, label: 'Lewat tempo' }, ...invoiceStatuses]}
               value={filter}
               onChange={setFilter}
             />
@@ -140,6 +144,10 @@ export default function Invoices() {
                       {rupiah(item.status === 'lunas' ? total : due)}
                     </Num>
                   </Row>
+                  <View style={{ height: 5, borderRadius: 3, backgroundColor: c.border, overflow: 'hidden' }}>
+                    <View style={{ height: 5, backgroundColor: c.income, width: `${item.status === 'lunas' ? 100 : total ? Math.min(100, item.paid_amount * 100 / total) : 0}%` }} />
+                  </View>
+                  {item.status !== 'lunas' && <T variant="small">DP {rupiah(item.paid_amount)} dari {rupiah(total)} · Sisa {rupiah(due)}</T>}
                   <T variant="small" color={isLate ? c.expense : undefined}>
                     {item.status === 'lunas'
                       ? `Diterbitkan ${formatDate(item.issue_date)}`

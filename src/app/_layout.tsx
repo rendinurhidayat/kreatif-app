@@ -91,6 +91,7 @@ export default function RootLayout() {
             <Stack.Screen name="transaksi/form" options={sheet} />
             <Stack.Screen name="hutang/index" options={{ ...push, title: 'Hutang dan piutang' }} />
             <Stack.Screen name="hutang/form" options={sheet} />
+            <Stack.Screen name="klien" options={{ ...push, title: 'Direktori' }} />
             <Stack.Screen name="laporan" options={{ ...push, title: 'Laporan' }} />
             <Stack.Screen name="proyek/form" options={{ ...modal, title: 'Job' }} />
             <Stack.Screen name="proyek/impor" options={{ ...modal, title: 'Impor job' }} />

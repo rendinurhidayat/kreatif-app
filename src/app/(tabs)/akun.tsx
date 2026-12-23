@@ -24,7 +24,13 @@ export default function Akun() {
 
   async function toggle(on: boolean) {
     setReminders(on);
-    await setEnabled(on);
+    try {
+      await setEnabled(on);
+    } catch (err) {
+      setReminders(false);
+      await setEnabled(false);
+      showAlert('Pengingat belum aktif', (err as Error).message);
+    }
   }
 
   async function pickPhoto() {
@@ -47,7 +53,7 @@ export default function Akun() {
   }
 
   return (
-    <Page title="Akun">
+    <Page title="Akun" subtitle="STUDIO 8  /  PENGATURAN">
       <Card tone={c.pastelIndigo} onPress={() => router.push('/profil')}>
         <Row style={{ gap: space.md }}>
           <Pressable onPress={pickPhoto}>
@@ -90,6 +96,7 @@ export default function Akun() {
           onPress={() => router.push('/profil')}
         />
         <ListItem icon="sparkles-outline" title="Asisten AI" subtitle="Tanya soal proyek dan keuangan" right="›" onPress={() => router.push('/asisten')} />
+        <ListItem icon="person-circle-outline" title="Direktori klien" subtitle="Kontak dan riwayat job" right="›" onPress={() => router.push('/klien')} />
         <ListItem icon="people-outline" title="Tim" subtitle="Anggota dan undangan" right="›" onPress={() => router.push('/tim')} />
         <ListItem
           icon="swap-vertical-outline"
@@ -108,12 +115,12 @@ export default function Akun() {
           <Switch value={reminders} onValueChange={toggle} trackColor={{ true: c.accent }} />
         </Row>
         <T variant="small">
-          Jam 09:00 sehari sebelum shooting dan deadline, serta pada hari jatuh tempo tugas, hutang, dan invoice.
+          Shooting H-1 pukul 09.00 dan 1 jam sebelum mulai. Deadline H-1 dan hari H. Tugas, hutang, dan invoice pada hari jatuh tempo. Mengikuti jam perangkat.
         </T>
       </Card>
 
       {reminders && (
-        <Card onPress={() => syncReminders(user?.id).then(() => showAlert('Pengingat diperbarui'))}>
+        <Card onPress={() => syncReminders(user?.id).then(() => showAlert('Pengingat diperbarui')).catch(e => showAlert('Gagal memperbarui', e.message))}>
           <T>Perbarui pengingat sekarang</T>
         </Card>
       )}
@@ -126,7 +133,7 @@ export default function Akun() {
         </T>
       </Card>
       <T variant="small" style={{ textAlign: 'center', marginTop: space.md }}>
-        Jobsly 1.0 · tampilan mengikuti mode terang/gelap iPhone
+        STUDIO 8   /   Creative Studio
       </T>
     </Page>
   );

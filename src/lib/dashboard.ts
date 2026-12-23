@@ -11,7 +11,7 @@ export async function loadDashboard() {
   const months = Array.from({ length: 6 }, (_, i) => shiftMonth(thisMonth, i - 5));
   const from = `${months[0]}-01`;
 
-  const team = await getMyTeam().catch(() => null);
+  const team = await getMyTeam();
   const [tx, recent, inv, proj] = await Promise.all([
     supabase
       .from('transactions')
@@ -28,7 +28,7 @@ export async function loadDashboard() {
       .limit(5),
     supabase.from('invoices').select('*').neq('status', 'lunas'),
     team
-      ? supabase.from('projects').select('*').eq('team_id', team.id).neq('status', 'lunas')
+      ? supabase.from('projects').select('*').eq('team_id', team.id)
       : Promise.resolve({ data: [] as Project[], error: null }),
   ]);
   for (const r of [tx, recent, inv, proj]) if (r.error) throw r.error;
@@ -56,13 +56,15 @@ export async function loadDashboard() {
   const invoices = (inv.data ?? []) as Invoice[];
   const projects = (proj.data ?? []) as Project[];
   const now = today();
-  const agenda = projects
+  const active = projects.filter(p => !['selesai', 'lunas'].includes(p.status));
+  const completed = projects.filter(p => ['selesai', 'lunas'].includes(p.status)).length;
+  const agenda = active
     .flatMap((p) => [
-      p.shoot_date ? { date: p.shoot_date, label: 'Shooting', project: p } : null,
+      p.shoot_date ? { date: p.shoot_date, label: p.shoot_time ? 'Shooting · ' + p.shoot_time.slice(0, 5) : 'Shooting', project: p } : null,
       p.deadline ? { date: p.deadline, label: 'Deadline', project: p } : null,
     ])
     .filter((a): a is { date: string; label: string; project: Project } => a !== null && a.date >= now)
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label))
     .slice(0, 3);
 
   const current = perMonth[perMonth.length - 1];
@@ -75,7 +77,12 @@ export async function loadDashboard() {
     profit: current.masuk - current.keluar,
     unpaid: invoices.reduce((s, i) => s + totals(i).due, 0),
     unpaidCount: invoices.length,
-    activeProjects: projects.length,
+    activeProjects: active.length,
+    completed,
+    totalProjects: projects.length,
+    overdue: active.filter(p => p.deadline && p.deadline < now).length,
+    margin: current.masuk ? Math.round(100 * (current.masuk - current.keluar) / current.masuk) : null,
+    previousIncome: perMonth[perMonth.length - 2].masuk,
     recent: (recent.data ?? []) as Transaction[],
     agenda,
   };

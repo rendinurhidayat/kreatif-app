@@ -1,3 +1,5 @@
+import { Pesan } from '../../components/pesan';
+import { refreshLater } from '../../lib/pengingat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -32,7 +34,7 @@ import {
   type InvoiceStatus,
   type Item,
 } from '../../lib/invoice';
-import { rupiah, today } from '../../lib/keuangan';
+import { formatDate, rupiah, today } from '../../lib/keuangan';
 import { getMyTeam } from '../../lib/proyek';
 import { supabase } from '../../lib/supabase';
 import { space, useColors } from '../../lib/theme';
@@ -50,7 +52,7 @@ export default function InvoiceForm() {
   const [number, setNumber] = useState('');
   const [client, setClient] = useState('');
   const [projectId, setProjectId] = useState<string | null>(params.project ?? null);
-  const [projects, setProjects] = useState<{ value: string; label: string; client: string | null }[]>([]);
+  const [projects, setProjects] = useState<{ value: string; label: string; phone: string; client: string | null }[]>([]);
   const [items, setItems] = useState<Item[]>([{ ...emptyItem }]);
   const [discount, setDiscount] = useState(0);
   const [paidAmount, setPaidAmount] = useState(0);
@@ -69,14 +71,14 @@ export default function InvoiceForm() {
         team
           ? supabase
               .from('projects')
-              .select('id, title, client')
+              .select('id, title, client, client_phone')
               .eq('team_id', team.id)
               .order('created_at', { ascending: false })
               .limit(30)
           : null,
       )
       .then((res) => {
-        const list = (res?.data ?? []).map((p) => ({ value: p.id, label: p.title, client: p.client }));
+        const list = (res?.data ?? []).map((p) => ({ value: p.id, label: p.title, phone: p.client_phone ?? "", client: p.client }));
         setProjects(list);
         // Dari halaman proyek: isi otomatis nama klien dan baris pertama
         if (!params.id && params.project) {
@@ -134,7 +136,7 @@ export default function InvoiceForm() {
     transaction_id: transactionId,
   };
   const { subtotal, total, due } = totals(current);
-  const valid = current.client !== '' && current.number !== '' && cleanItems.length > 0;
+  const valid = paidAmount <= total && current.client !== '' && current.number !== '' && cleanItems.length > 0;
   const locked = status === 'lunas';
 
   function updateItem(i: number, patch: Partial<Item>) {
@@ -153,6 +155,7 @@ export default function InvoiceForm() {
     }
     setId(res.data.id);
     setStatus(nextStatus);
+    refreshLater();
     return res.data.id;
   }
 
@@ -191,6 +194,7 @@ export default function InvoiceForm() {
       if (locked) {
         await unmarkPaid(current);
         setStatus('terkirim');
+        refreshLater();
         setTransactionId(null);
         return;
       }
@@ -199,6 +203,7 @@ export default function InvoiceForm() {
       await markPaid({ ...current, id: savedId });
       success();
       router.back();
+      refreshLater();
     });
 
   function confirmPaid() {
@@ -224,6 +229,7 @@ export default function InvoiceForm() {
         onPress: async () => {
           await supabase.from('invoices').delete().eq('id', id!);
           router.back();
+          refreshLater();
         },
       },
     ]);
@@ -287,7 +293,7 @@ export default function InvoiceForm() {
           <MoneyField label="Diskon" value={discount} onChange={setDiscount} />
         </View>
         <View style={{ flex: 1 }}>
-          <MoneyField label="Sudah dibayar (DP)" value={paidAmount} onChange={setPaidAmount} />
+          <MoneyField label="Total DP / cicilan" value={paidAmount} onChange={setPaidAmount} />
         </View>
       </Row>
 
@@ -328,6 +334,16 @@ export default function InvoiceForm() {
       />
       <T variant="small">Teks bawaan bisa diubah di Akun, Profil dan usaha.</T>
 
+      {paidAmount > total && <T color={c.expense}>DP melebihi nilai invoice setelah diskon.</T>}
+      <T variant="small">
+        {locked ? 'Pembayaran lunas.' : 'Masukkan akumulasi DP dan cicilan. Catat DP di Keuangan. Saat ditandai lunas, hanya sisanya yang dicatat otomatis.'}
+      </T>
+      {valid && <Pesan key={[projectId, number, due, status, client, dueDate, projects.length].join('|')}
+        phone={projects.find(p => p.value === projectId)?.phone}
+        templates={[locked || due === 0
+          ? { label: 'Ucapan terima kasih', text: 'Halo ' + client + ', terima kasih atas pelunasan invoice ' + number + ' senilai ' + rupiah(total) + '. Salam, STUDIO 8.' }
+          : { label: 'Ingatkan pembayaran', text: 'Halo ' + client + ', kami dari STUDIO 8 ingin mengingatkan sisa tagihan ' + number + ' sebesar ' + rupiah(due) + (dueDate ? ' dengan jatuh tempo ' + formatDate(dueDate) : '') + '. Mohon kabari kami jika sudah dibayar. Terima kasih.' }
+        ]} />}
       <ErrorText>{error}</ErrorText>
       <Button
         title="Bagikan PDF"

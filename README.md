@@ -1,4 +1,16 @@
-# Jobsly
+# STUDIO 8
+
+## Produksi dan keuangan
+
+- Buka Studio untuk melihat agenda, margin bulan ini, dan jumlah job selesai sepanjang waktu. Angka margin berasal dari buku Bisnis.
+- Klien menampilkan kontak proyek tim. Nomor HP menjadi kunci utama. Kontak tanpa nomor dikelompokkan berdasarkan nama. Perubahan kontak dilakukan lewat job.
+- Di Tagihan, isi akumulasi DP dan cicilan. Catat uang muka di Keuangan saat diterima. Tandai lunas hanya mencatat sisanya. Periksa nilai sebelum membuka pesan WhatsApp.
+- Laporan PDF dan XLSX mengikuti buku serta periode terpilih dan mengecualikan pindah buku. CSV tetap mengekspor semua buku.
+- Pengingat bersifat lokal di iOS dan Android. Aktifkan izin di perangkat. Buka ulang aplikasi untuk memuat jadwal yang diubah rekan tim. Maksimal 60 pengingat terdekat.
+- Jalankan `node --experimental-strip-types --test tests/studio8.test.mjs` dengan Node 22.19+ untuk memeriksa kalender dan Excel.
+
+Nama publik berubah menjadi STUDIO 8. Scheme lama `jobsly`, slug Expo, dan ID paket tetap dipakai agar tautan autentikasi serta instalasi sebelumnya kompatibel.
+
 
 App iPhone (dan nanti Android) untuk mengelola proyek kreatif bersama tim dan keuangan pribadi/bisnis.
 Dibuat dengan Expo (React Native) dan Supabase.
@@ -19,7 +31,7 @@ Tampilan minimalis yang mengikuti mode terang/gelap iPhone, pemilih tanggal bawa
 - **Invoice**: nomor otomatis, beberapa baris item, diskon, DP, jatuh tempo, Terms and Conditions, PDF untuk dibagikan, tandai lunas otomatis jadi pemasukan Bisnis.
 - **Akun**: profil usaha (nama, kontak, rekening, T&C bawaan), pengingat jam 09:00.
 
-## Update Jobsly: langkah setup
+## Update STUDIO 8: langkah setup
 
 Fitur baru: login gelap dengan Google dan no HP, form job per bagian (klien + no HP/WhatsApp, lokasi Google Maps, jadwal + Google Calendar), filter job, tampilan Kalender dan Jadwal, rekap bulan ini / 6 bulan / 1 tahun, dan foto profil.
 
@@ -32,8 +44,8 @@ Fitur baru: login gelap dengan Google dan no HP, form job per bagian (klien + no
 - Redirect URLs, tambahkan satu per satu: `https://jobsly.vercel.app/**`, `jobsly://**`, dan `exp://**` (untuk Expo Go)
 
 **4. Login Google (gratis).**
-1. Buka [console.cloud.google.com](https://console.cloud.google.com), buat project baru (nama bebas, misal Jobsly).
-2. APIs & Services > OAuth consent screen: pilih External, isi nama app "Jobsly" dan email kamu, simpan. Di bagian Audience/Test users tambahkan email kamu dan tim, atau tekan Publish app supaya semua orang bisa login.
+1. Buka [console.cloud.google.com](https://console.cloud.google.com), buat project baru (nama bebas, misal STUDIO 8).
+2. APIs & Services > OAuth consent screen: pilih External, isi nama app "STUDIO 8" dan email kamu, simpan. Di bagian Audience/Test users tambahkan email kamu dan tim, atau tekan Publish app supaya semua orang bisa login.
 3. APIs & Services > Credentials > Create Credentials > OAuth client ID. Application type: **Web application**.
 4. Authorized redirect URIs: `https://<id-project>.supabase.co/auth/v1/callback` (alamat persisnya ada di Supabase > Authentication > Sign In / Providers > Google, bagian Callback URL). Klik Create.
 5. Salin **Client ID** dan **Client secret**, tempel di Supabase > Authentication > Sign In / Providers > Google, nyalakan, lalu Save. Client secret cukup ditempel di Supabase, jangan taruh di app atau GitHub.
@@ -44,7 +56,7 @@ Fitur baru: login gelap dengan Google dan no HP, form job per bagian (klien + no
 3. Supabase > Authentication > Sign In / Providers > Phone: nyalakan, pilih Twilio, tempel tiga data tadi, Save.
 Kalau belum disiapkan, tombol No HP akan menampilkan pesan error; login email dan Google tetap jalan.
 
-**6. Deploy ulang ke Vercel.** `git add .`, `git commit -m "Jobsly"`, `git push` (Vercel otomatis build ulang), atau `npx vercel --prod`.
+**6. Deploy ulang ke Vercel.** `git add .`, `git commit -m "STUDIO 8"`, `git push` (Vercel otomatis build ulang), atau `npx vercel --prod`.
 
 **7. Asisten AI (opsional).** Supaya asisten tahu lokasi, jam, dan no HP klien, tempel ulang `supabase/functions/asisten/index.ts` di editor fungsi `asisten` lalu Deploy.
 

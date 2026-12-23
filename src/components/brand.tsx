@@ -4,17 +4,17 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 
 // Warna tetap untuk layar merek (login, loading), selalu gelap
 export const brand = {
-  bg: '#0B0C10',
-  sheet: '#13141C',
-  field: '#1A1C26',
-  border: '#2A2D3A',
+  bg: '#0A0E0E',
+  sheet: '#151918',
+  field: '#202523',
+  border: '#343936',
   text: '#F4F5FA',
-  muted: '#8E92A6',
-  indigo: '#4F46E5',
-  violet: '#7C5CFF',
-  pink: '#C084FC',
-  heroTop: '#3B2FC9',
-  heroBottom: '#17123F',
+  muted: '#ACB5AF',
+  indigo: '#AD3405',
+  violet: '#C13B05',
+  pink: '#A42D00',
+  heroTop: '#252E29',
+  heroBottom: '#0A0E0E',
 };
 
 const mark = require('../../assets/splash-icon.png');
@@ -31,15 +31,15 @@ export function Wordmark({ size = 40 }: { size?: number }) {
           width: size * 1.1,
           height: size * 1.1,
           borderRadius: size * 0.32,
-          backgroundColor: 'rgba(255,255,255,0.12)',
+          backgroundColor: brand.bg,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Logo size={size * 0.9} />
+        <Logo size={size * 1.08} />
       </View>
-      <Text style={{ color: '#FFFFFF', fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: size, letterSpacing: -1 }}>
-        Jobsly
+      <Text style={{ color: '#FFFFFF', fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: size * 0.82, letterSpacing: -1 }}>
+        STUDIO 8
       </Text>
     </View>
   );

@@ -35,11 +35,11 @@ type Mode = "masuk" | "daftar" | "hp" | "kode" | "lupa";
 const copy: Record<Mode, { title: string; sub: string }> = {
   masuk: {
     title: "Selamat datang kembali",
-    sub: "Masuk untuk lanjut mengelola job-mu",
+    sub: "Lihat agenda, klien, dan tagihan studio.",
   },
   daftar: {
     title: "Mulai gratis.",
-    sub: "Kelola job, tim, dan keuangan di satu tempat.",
+    sub: "Mulai dari brief pertama sampai pelunasan.",
   },
   hp: { title: "Masuk dengan no HP", sub: "Kami kirim kode lewat SMS" },
   kode: { title: "Masukkan kode", sub: "Cek SMS di HP-mu" },
@@ -216,7 +216,7 @@ export default function Login() {
               entering={FadeIn.duration(500)}
               style={{ alignItems: "center", marginTop: 36 }}
             >
-              <Wordmark size={40} />
+              <Wordmark size={36} />
             </Animated.View>
           </LinearGradient>
 

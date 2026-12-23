@@ -117,6 +117,7 @@ export default function Keuangan() {
   return (
     <Page
       title="Keuangan"
+      subtitle="STUDIO 8  /  ARUS KAS"
       scroll={false}
       action={
         <Row>

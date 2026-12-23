@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
@@ -26,8 +27,14 @@ export default function TabsLayout() {
 
   // Pengingat dijadwalkan ulang setiap app dibuka
   useEffect(() => {
-    if (userId) syncReminders(userId).catch(() => {});
-  }, [userId]);
+    if (loading) return;
+    const refresh = () => { syncReminders(userId).catch(() => {}); };
+    refresh();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => sub.remove();
+  }, [userId, loading]);
 
   if (loading) return <BrandSplash />;
   if (!session) return <Redirect href="/login" />;
@@ -39,16 +46,16 @@ export default function TabsLayout() {
       screenListeners={{ tabPress: () => tap() }}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.accent,
+        tabBarActiveTintColor: '#FF7949',
         tabBarInactiveTintColor: c.tabInactive,
         tabBarStyle: { backgroundColor: c.tabBar, borderTopWidth: 0 },
-        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600', fontFamily: fonts.text },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', fontFamily: fonts.text },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Beranda', tabBarIcon: icon('pie-chart-outline') }} />
-      <Tabs.Screen name="proyek" options={{ title: 'Proyek', tabBarIcon: icon('folder-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Studio', tabBarIcon: icon('grid-outline') }} />
+      <Tabs.Screen name="proyek" options={{ title: 'Produksi', tabBarIcon: icon('calendar-outline') }} />
       <Tabs.Screen name="keuangan" options={{ title: 'Keuangan', tabBarIcon: icon('wallet-outline') }} />
-      <Tabs.Screen name="invoice" options={{ title: 'Invoice', tabBarIcon: icon('document-text-outline') }} />
+      <Tabs.Screen name="invoice" options={{ title: 'Tagihan', tabBarIcon: icon('document-text-outline') }} />
       <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarIcon: icon('settings-outline') }} />
     </Tabs>
     </>

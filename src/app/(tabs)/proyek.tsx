@@ -1,3 +1,4 @@
+import { refreshLater } from '../../lib/pengingat';
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -129,6 +130,7 @@ export default function Proyek() {
     setProjects(projects.map((x) => (x.id === p.id ? { ...x, status } : x)));
     success();
     await supabase.from("projects").update({ status }).eq("id", p.id);
+    refreshLater();
   }
 
   // Tekan lama kartu untuk memindahkan tahapan
@@ -372,7 +374,7 @@ export default function Proyek() {
   return (
     <Page
       title={team.name}
-      subtitle="Job"
+      subtitle="STUDIO 8  /  PRODUKSI"
       scroll={false}
       action={
         <Row>

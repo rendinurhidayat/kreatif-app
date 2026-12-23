@@ -1,5 +1,6 @@
+import { exportReport } from "../lib/ekspor";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useRef } from "react";
 import { ScrollView, View } from "react-native";
 
 import { BarChart, DonutChart, LineChart } from "../components/charts";
@@ -61,21 +62,32 @@ export default function Laporan() {
   );
   const from = `${months[0]}-01`;
 
+  const seq = useRef(0);
+  const [ready, setReady] = useState("");
   const load = useCallback(async () => {
-    const { data, error } = await supabase
+    const token = ++seq.current;
+    setReady("");
+    setError(null);
+    setRows([]);
+    const { data, error, count } = await supabase
       .from("transactions")
-      .select("type, amount, category, date, projects(title)")
+      .select("type, amount, category, date, projects(title)", { count: "exact" })
       .eq("book", book)
       .gte("date", from)
+      .lte("date", lastDay(thisMonth))
+      .order("date")
       .neq("category", TRANSFER);
-    if (error) setError(error.message);
-    else setRows(data as unknown as TxRow[]);
+    if (token !== seq.current) return;
+    if (error) return setError(error.message);
+    if (count !== null && data.length < count) return setError("Terlalu banyak transaksi. Pilih periode lebih pendek.");
+    setRows(data as unknown as TxRow[]);
+    setReady(book + from);
     // Rekap job: dihitung dari tanggal shooting, atau deadline kalau belum ada jadwal shooting
     const res = await supabase
       .from("projects")
       .select("client, kind, status, shoot_date, deadline");
-    if (!res.error) setJobs(res.data as JobRow[]);
-  }, [book, from]);
+    if (token === seq.current && !res.error) setJobs(res.data as JobRow[]);
+  }, [book, from, thisMonth]);
 
   useFocusEffect(
     useCallback(() => {
@@ -139,10 +151,17 @@ export default function Laporan() {
       ? monthName(thisMonth)
       : `${monthName(months[0])} sampai ${monthName(thisMonth)}`;
 
-  async function exportFile() {
+  async function exportFile(format: "pdf" | "xlsx" | "csv") {
     setExporting(true);
     try {
-      await exportCsv(from, lastDay(thisMonth));
+      if (format === "csv") await exportCsv(from, end);
+      else await exportReport(format, "studio8-" + book + "-" + from + "-" + end, [
+        ["Buku", book, from, end, "IDR"],
+        ["Masuk", totalMasuk, "Keluar", totalKeluar],
+        ["Selisih", net],
+        ["Tanggal", "Jenis", "Kategori", "Proyek", "Jumlah (Rp)"],
+        ...rows.map(r => [r.date, r.type, r.category, r.projects?.title ?? "", r.type === "masuk" ? r.amount : -r.amount]),
+      ]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -324,11 +343,17 @@ export default function Laporan() {
         </Card>
       )}
 
+      <T variant="heading">Unduh laporan</T>
+      <T variant="small">Buku {book} · {label} · tanpa pindah buku. Di web, pilih Simpan sebagai PDF di dialog cetak.</T>
+      {(["pdf", "xlsx"] as const).map(fmt => <Button key={fmt}
+        title={fmt === "pdf" ? "Cetak / simpan PDF" : "Unduh Excel (.xlsx)"}
+        disabled={ready !== book + from || exporting}
+        onPress={() => exportFile(fmt)} />)}
       <Button
-        title="Ekspor CSV (Excel)"
+        title="Ekspor semua buku (CSV)"
         icon="download-outline"
         variant="secondary"
-        onPress={exportFile}
+        onPress={() => exportFile("csv")}
         loading={exporting}
       />
       <T variant="small" style={{ textAlign: "center" }}>

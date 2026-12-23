@@ -1,0 +1,26 @@
+// node --experimental-strip-types --test tests/studio8.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { overlaps, nearbyDates } from '../src/lib/jadwal.ts';
+import { workbook, escapeText } from '../src/lib/xlsx.ts';
+
+const shoot = (shoot_date, shoot_time, shoot_end = null) => ({ shoot_date, shoot_time, shoot_end });
+
+test('midnight and adjacent sessions', () => {
+  const job = shoot('2026-12-31', '23:30');
+  assert.equal(overlaps(job, shoot('2027-01-01', '01:29')), true);
+  assert.equal(overlaps(job, shoot('2027-01-01', '01:30')), false);
+  assert.equal(overlaps(job, shoot('2026-12-31', null)), true);
+  assert.deepEqual(nearbyDates('2024-03-01'), ['2024-02-29', '2024-03-01', '2024-03-02']);
+});
+
+test('Excel preserves numeric cells and literal text', () => {
+  const bytes = workbook([['=1+1', 'A&B', -2500]]);
+  const xml = new TextDecoder().decode(bytes);
+  assert.equal(xml.slice(0, 2), 'PK');
+  assert.ok(xml.includes('A&amp;B'));
+  assert.ok(xml.includes('>=1+1</t>'));
+  assert.ok(xml.includes('<v>-2500</v>'));
+  assert.ok(!xml.includes('<f>'));
+  assert.equal(escapeText('<a>&'), '&lt;a&gt;&amp;');
+});
