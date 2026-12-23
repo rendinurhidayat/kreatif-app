@@ -84,7 +84,7 @@ export default function Proyek() {
   const [kindFilter, setKindFilter] = useState<Kind | "semua">("semua");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("semua");
   const [selected, setSelected] = useState(today());
-  const [calMonth, setCalMonth] = useState(today().slice(0, 7));
+  const calMonth = selected.slice(0, 7);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [teamName, setTeamName] = useState("");
@@ -591,7 +591,7 @@ export default function Proyek() {
         >
           <MonthCalendar
             month={calMonth}
-            onMonth={setCalMonth}
+            onMonth={(month) => setSelected(`${month}-01`)}
             selected={selected}
             onSelect={setSelected}
             marks={marks}
