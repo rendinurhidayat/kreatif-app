@@ -12,31 +12,34 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { Wordmark, brand } from '../components/brand';
+import { Logo, Wordmark, brand } from '../components/brand';
 import { useAuth } from '../lib/auth';
 import { tap } from '../lib/haptic';
 import { resetPassword, signInWithGoogle } from '../lib/masuk';
 import { supabase } from '../lib/supabase';
-import { type Colors, fonts, useColors, useIsDark } from '../lib/theme';
+import { type Colors, fonts, useColors } from '../lib/theme';
 
 type Mode = 'masuk' | 'daftar' | 'lupa';
 
 const copy: Record<Mode, { title: string; sub: string }> = {
-  masuk: { title: 'Selamat Datang', sub: 'Masuk ke ruang kerja studio Anda' },
-  daftar: { title: 'Buat akun', sub: 'Siapkan akun STUDIO 8 Anda.' },
-  lupa: { title: 'Lupa Kata Sandi', sub: 'Kami kirim link reset ke email Anda' },
+  masuk: { title: 'Masuk ke studio.', sub: 'Kelola proyek, klien, dan keuangan dalam satu ruang kerja.' },
+  daftar: { title: 'Mulai berkarya.', sub: 'Buat akun untuk ruang kerja STUDIO 8 Anda.' },
+  lupa: { title: 'Reset kata sandi.', sub: 'Kami akan mengirim tautan pemulihan ke email Anda.' },
 };
 
 export default function Login() {
   const { session } = useAuth();
   const insets = useSafeAreaInsets();
-  const c = useColors();
-  const isDark = useIsDark();
+  const theme = useColors();
+  const c: Colors = { ...theme, bg: brand.bg, surface: brand.sheet, field: '#181E1B', border: '#38423C', text: '#F9F8F4', muted: '#A9B5AE', accent: '#FF6A2C' };
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 900;
+  const compact = height < 720;
 
   const [mode, setMode] = useState<Mode>('masuk');
   const [name, setName] = useState('');
@@ -98,202 +101,73 @@ export default function Login() {
     (mode !== 'lupa' && password.length < 6) ||
     (mode === 'daftar' && !name.trim());
 
-  const sheetBg = isDark ? brand.sheet : c.surface;
-
   return (
-    <View style={{ flex: 1, backgroundColor: isDark ? brand.bg : c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, maxWidth: 560, width: '100%', alignSelf: 'center' }}
+          contentContainerStyle={{ flexGrow: 1, flexDirection: wide ? 'row' : 'column', paddingTop: insets.top, paddingBottom: insets.bottom }}
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          {/* Bagian atas: gradien ungu + kata merek */}
-          <LinearGradient
-            colors={[brand.heroTop, brand.heroBottom]}
-            start={{ x: 0.2, y: 0 }}
-            end={{ x: 0.8, y: 1 }}
-            style={{
-              paddingTop: insets.top + 14,
-              paddingHorizontal: 22,
-              paddingBottom: 78,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                minHeight: 36,
-              }}
-            >
-              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>
-                {mode === 'daftar' ? 'Sudah punya akun?' : 'Belum punya akun?'}
-              </Text>
-              <Pressable
-                onPress={() => switchMode(mode === 'daftar' ? 'masuk' : 'daftar')}
-                style={{
-                  marginLeft: 10,
-                  backgroundColor: 'rgba(255,255,255,0.14)',
-                  paddingHorizontal: 14,
-                  paddingVertical: 7,
-                  borderRadius: 10,
-                }}
-              >
-                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
-                  {mode === 'daftar' ? 'Masuk' : 'Daftar'}
-                </Text>
-              </Pressable>
-            </View>
-
-            <View style={{ alignItems: 'center', marginTop: 28, marginBottom: 10 }}>
-              <Wordmark size={34} />
-            </View>
-          </LinearGradient>
-
-          {/* Efek kartu bertumpuk */}
-          <View
-            style={{
-              marginTop: -50,
-              marginHorizontal: 22,
-              height: 24,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              backgroundColor: 'rgba(124,92,255,0.35)',
-            }}
-          />
-
-          {/* Lembar utama mengikuti tema sistem (Light / Dark) */}
-          <View
-            style={{
-              flex: 1,
-              marginTop: -12,
-              backgroundColor: sheetBg,
-              borderTopLeftRadius: 32,
-              borderTopRightRadius: 32,
-              paddingHorizontal: 24,
-              paddingTop: 30,
-              paddingBottom: Math.max(insets.bottom, 24) + 16,
-            }}
-          >
-            <Animated.View
-              key={mode}
-              entering={FadeInDown.duration(260)}
-              style={{ alignItems: 'center', marginBottom: 24 }}
-            >
-              <Text
-                style={{
-                  color: c.text,
-                  fontFamily: fonts.numHeavy,
-                  fontSize: 26,
-                  letterSpacing: -0.5,
-                }}
-              >
-                {copy[mode].title}
-              </Text>
-              <Text style={{ color: c.muted, fontSize: 14, marginTop: 6, textAlign: 'center' }}>
-                {copy[mode].sub}
-              </Text>
-            </Animated.View>
-
-            <Animated.View
-              key={`form-${mode}`}
-              entering={FadeIn.duration(220)}
-              exiting={FadeOut.duration(120)}
-              style={{ gap: 14 }}
-            >
-              <Input
-                c={c}
-                label="Alamat Email"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="nama@email.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-              {mode === 'daftar' ? (
-                <Input
-                  c={c}
-                  label="Nama Anda / Usaha"
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="cth. Studio Kinanthi"
-                />
-              ) : null}
-              {mode !== 'lupa' ? (
-                <PasswordInput
-                  c={c}
-                  label="Kata Sandi"
-                  value={password}
-                  onChangeText={setPassword}
-                  showStrength={mode === 'daftar'}
-                />
-              ) : null}
-
-              <GradientButton
-                label={
-                  mode === 'masuk'
-                    ? 'Masuk'
-                    : mode === 'daftar'
-                      ? 'Daftar'
-                      : 'Kirim Link Reset'
-                }
-                loading={busy === 'email'}
-                disabled={emailDisabled}
-                onPress={submitEmail}
-              />
-
-              {mode === 'masuk' ? (
-                <Pressable
-                  onPress={() => switchMode('lupa')}
-                  style={{ alignItems: 'center', paddingVertical: 6 }}
-                >
-                  <Text style={{ color: c.muted, fontWeight: '600', fontSize: 13 }}>
-                    Lupa kata sandi?
-                  </Text>
-                </Pressable>
-              ) : mode === 'lupa' ? (
-                <Pressable
-                  onPress={() => switchMode('masuk')}
-                  style={{ alignItems: 'center', paddingVertical: 6 }}
-                >
-                  <Text style={{ color: c.muted, fontWeight: '600', fontSize: 13 }}>
-                    Kembali ke halaman masuk
-                  </Text>
-                </Pressable>
-              ) : null}
-            </Animated.View>
-
-            {error ? <Banner text={error} kind="error" /> : null}
-            {info ? <Banner text={info} kind="info" /> : null}
-
-            {/* Pembatas & tombol sosial (Hanya Google, tanpa No HP) */}
-            {mode !== 'lupa' ? (
-              <View style={{ marginTop: 22, gap: 16 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
-                  <Text style={{ color: c.muted, fontSize: 12 }}>
-                    {mode === 'daftar' ? 'atau daftar dengan' : 'atau masuk dengan'}
-                  </Text>
-                  <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
-                </View>
-
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <SocialButton
-                    c={c}
-                    label="Google"
-                    loading={busy === 'google'}
-                    disabled={busy !== null}
-                    onPress={() => run('google', signInWithGoogle)}
-                    icon={<GoogleIcon />}
-                  />
+          {wide ? (
+            <LinearGradient colors={['#26382E', '#101614', '#0A0E0E']} style={{ flex: 1, padding: 56, minHeight: 620, justifyContent: 'space-between', overflow: 'hidden' }}>
+              <Wordmark size={36} />
+              <View style={{ alignSelf: 'center', alignItems: 'center', gap: 30 }}>
+                <View style={{ width: 230, height: 230, borderWidth: 1, borderColor: '#405247', borderRadius: 60, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-9deg' }] }}>
+                  <View style={{ width: 184, height: 184, backgroundColor: '#101614', borderRadius: 42, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '9deg' }] }}>
+                    <Logo size={155} />
+                  </View>
                 </View>
               </View>
-            ) : null}
+              <View style={{ maxWidth: 420, gap: 14 }}>
+                <View style={{ width: 36, height: 4, backgroundColor: c.accent, borderRadius: 2 }} />
+                <Text style={{ color: c.text, fontFamily: fonts.numHeavy, fontSize: 46, letterSpacing: -2, lineHeight: 53 }}>Kelola studio.{'\n'}Fokus berkarya.</Text>
+                <Text style={{ color: c.muted, fontSize: 16, lineHeight: 24 }}>Jadwal produksi, tim, invoice, dan keuangan dalam satu tempat.</Text>
+              </View>
+            </LinearGradient>
+          ) : (
+            <View style={{ paddingHorizontal: 24, paddingTop: compact ? 20 : 32, paddingBottom: compact ? 20 : 32, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+              <Wordmark size={36} />
+            </View>
+          )}
+          <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', justifyContent: wide ? 'center' : 'flex-start', alignItems: 'center', paddingHorizontal: 24, paddingTop: wide ? 36 : 4, paddingBottom: 28 }}>
+            <View style={{ width: '100%', maxWidth: 400, gap: compact ? 16 : 22 }}>
+              <View style={{ gap: 8 }}>
+                <View style={{ width: 32, height: 4, backgroundColor: c.accent, borderRadius: 2 }} />
+                <Text accessibilityRole="header" style={{ color: c.text, fontFamily: fonts.numHeavy, fontSize: wide ? 40 : 34, letterSpacing: -1.5, lineHeight: wide ? 48 : 42 }}>{copy[mode].title}</Text>
+                <Text style={{ color: c.muted, fontSize: 15, lineHeight: 22 }}>{copy[mode].sub}</Text>
+              </View>
+              <View style={{ gap: 16 }}>
+                <Input c={c} label="Alamat email" value={email} onChangeText={setEmail} placeholder="nama@email.com" keyboardType="email-address" autoCapitalize="none" />
+                {mode === 'daftar' && <Input c={c} label="Nama Anda / usaha" value={name} onChangeText={setName} placeholder="Nama studio" />}
+                {mode !== 'lupa' && <PasswordInput key={mode} c={c} label="Kata sandi" value={password} onChangeText={setPassword} showStrength={mode === 'daftar'} />}
+                {mode === 'masuk' && (
+                  <Pressable accessibilityRole="button" disabled={busy !== null} onPress={() => switchMode('lupa')} style={{ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', marginTop: -12, marginBottom: -8 }}>
+                    <Text style={{ color: c.accent, fontFamily: fonts.text, fontSize: 13 }}>Lupa kata sandi?</Text>
+                  </Pressable>
+                )}
+                {!!error && <Banner text={error} kind="error" />}
+                {!!info && <Banner text={info} kind="info" />}
+                <GradientButton label={mode === 'masuk' ? 'Masuk' : mode === 'daftar' ? 'Buat akun' : 'Kirim tautan reset'} loading={busy === 'email'} disabled={emailDisabled} onPress={submitEmail} />
+              </View>
+              {mode !== 'lupa' && (
+                <View style={{ gap: 14 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
+                    <Text style={{ color: c.muted, fontSize: 12 }}>atau</Text>
+                    <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
+                  </View>
+                  <SocialButton c={c} label="Lanjutkan dengan Google" loading={busy === 'google'} disabled={busy !== null} onPress={() => run('google', signInWithGoogle)} icon={<GoogleIcon />} />
+                </View>
+              )}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 7 }}>
+                {mode !== 'lupa' && <Text style={{ color: c.muted, fontSize: 14 }}>{mode === 'daftar' ? 'Sudah punya akun?' : 'Belum punya akun?'}</Text>}
+                <Pressable accessibilityRole="button" disabled={busy !== null} onPress={() => switchMode(mode === 'masuk' ? 'daftar' : 'masuk')} style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <Text style={{ color: c.accent, fontFamily: fonts.numBold, fontSize: 14 }}>{mode === 'masuk' ? 'Daftar sekarang' : 'Kembali masuk'}</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -322,37 +196,26 @@ function Input({
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View
-      style={{
-        backgroundColor: c.field,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: focused ? brand.violet : c.border,
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 12,
-      }}
-    >
-      <Text style={{ color: c.muted, fontSize: 11, fontWeight: '600', marginBottom: 2 }}>
-        {label}
-      </Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={c.muted}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        maxLength={maxLength}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={{
-          color: c.text,
-          fontSize: 15,
-          fontWeight: '600',
-          padding: 0,
-        }}
-      />
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: c.text, fontFamily: fonts.text, fontSize: 13 }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, backgroundColor: c.field, borderRadius: 14, borderWidth: 1, borderColor: focused ? c.accent : c.border, paddingHorizontal: 14, gap: 10 }}>
+        <Ionicons name={keyboardType === 'email-address' ? 'mail-outline' : 'person-outline'} size={20} color={c.muted} />
+        <TextInput
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={c.muted}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={false}
+          autoComplete={keyboardType === 'email-address' ? 'email' : 'name'}
+          maxLength={maxLength}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={{ flex: 1, minWidth: 0, color: c.text, fontSize: 16, paddingVertical: 14, paddingHorizontal: 0 }}
+        />
+      </View>
     </View>
   );
 }
@@ -376,65 +239,32 @@ function PasswordInput({
   const strength = getPasswordStrength(value);
 
   return (
-    <View
-      style={{
-        backgroundColor: c.field,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: focused ? brand.violet : c.border,
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 12,
-      }}
-    >
+    <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ color: c.muted, fontSize: 11, fontWeight: '600', marginBottom: 2 }}>
-          {label}
-        </Text>
-        {showStrength && value.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ flexDirection: 'row', gap: 3 }}>
-              {[1, 2, 3].map((bar) => (
-                <View
-                  key={bar}
-                  style={{
-                    width: 14,
-                    height: 4,
-                    borderRadius: 2,
-                    backgroundColor: bar <= strength.level ? strength.color : c.border,
-                  }}
-                />
-              ))}
-            </View>
-            <Text style={{ color: strength.color, fontSize: 11, fontWeight: '700' }}>
-              {strength.label}
-            </Text>
-          </View>
-        ) : null}
+        <Text style={{ color: c.text, fontFamily: fonts.text, fontSize: 13 }}>{label}</Text>
+        {showStrength && value.length > 0 && <Text style={{ color: strength.color, fontSize: 12, fontWeight: '700' }}>{strength.label}</Text>}
       </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', backgroundColor: c.field, borderRadius: 14, borderWidth: 1, borderColor: focused ? c.accent : c.border, paddingLeft: 14, paddingRight: 4, gap: 10 }}>
+        <Ionicons name="lock-closed-outline" size={20} color={c.muted} />
         <TextInput
+          accessibilityLabel={label}
           value={value}
           onChangeText={onChangeText}
-          placeholder="Minimal 6 karakter"
+          placeholder={showStrength ? 'Minimal 6 karakter' : 'Masukkan kata sandi'}
           placeholderTextColor={c.muted}
           secureTextEntry={!visible}
           autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete={showStrength ? 'new-password' : 'current-password'}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={{
-            flex: 1,
-            color: c.text,
-            fontSize: 15,
-            fontWeight: '600',
-            padding: 0,
-          }}
+          style={{ flex: 1, minWidth: 0, color: c.text, fontSize: 16, paddingVertical: 14, paddingHorizontal: 0 }}
         />
-        <Pressable onPress={() => setVisible(!visible)} hitSlop={10}>
+        <Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} onPress={() => setVisible(!visible)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.muted} />
         </Pressable>
       </View>
+      {showStrength && value.length > 0 && <View style={{ flexDirection: 'row', gap: 4 }}>{[1, 2, 3].map(i => <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= strength.level ? strength.color : c.border }} />)}</View>}
     </View>
   );
 }
@@ -461,35 +291,12 @@ function GradientButton({
   loading?: boolean;
 }) {
   return (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      disabled={disabled || loading}
-      style={({ pressed }) => ({
-        opacity: disabled ? 0.5 : pressed ? 0.9 : 1,
-        borderRadius: 16,
-        overflow: 'hidden',
-        marginTop: 4,
-      })}
-    >
-      <LinearGradient
-        colors={[brand.indigo, brand.violet, brand.pink]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={{
-          paddingVertical: 16,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>{label}</Text>
-        )}
-      </LinearGradient>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }} disabled={disabled || loading} onPress={() => { tap(); onPress(); }}
+      style={({ pressed }) => ({ minHeight: 56, borderRadius: 15, backgroundColor: disabled && !loading ? '#38423C' : '#FF6A2C', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.85 : 1 })}>
+      {loading ? <ActivityIndicator color="#101614" /> : <>
+        <Text style={{ color: disabled ? '#B9C3BD' : '#101614', fontFamily: fonts.numHeavy, fontSize: 16 }}>{label}</Text>
+        <Ionicons name="arrow-forward" size={19} color={disabled ? '#B9C3BD' : '#101614'} />
+      </>}
     </Pressable>
   );
 }
@@ -511,13 +318,15 @@ function SocialButton({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
       onPress={() => {
         tap();
         onPress();
       }}
       disabled={disabled || loading}
       style={({ pressed }) => ({
-        flex: 1,
+        minHeight: 54,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -526,7 +335,7 @@ function SocialButton({
         borderRadius: 14,
         borderWidth: 1,
         borderColor: c.border,
-        backgroundColor: pressed ? c.border : c.field,
+        backgroundColor: pressed ? c.border : c.bg,
         opacity: disabled ? 0.5 : 1,
       })}
     >
@@ -569,8 +378,8 @@ function Banner({ text, kind }: { text: string; kind: 'error' | 'info' }) {
   const color = kind === 'error' ? '#F97066' : '#32D583';
   return (
     <View
+      accessibilityLiveRegion="polite"
       style={{
-        marginTop: 14,
         backgroundColor: `${color}1F`,
         borderColor: `${color}55`,
         borderWidth: 1,

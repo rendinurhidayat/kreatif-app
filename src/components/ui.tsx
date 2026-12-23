@@ -172,10 +172,10 @@ export function Page({
     <View style={[s.pageHeader, { paddingTop: space.md }]}>
       {header ?? (
         <View style={{ flex: 1 }}>
-          {subtitle && <T variant="muted">{subtitle}</T>}
           <T variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {title}
           </T>
+          {subtitle && <T variant="small" numberOfLines={1} style={{ marginTop: 3 }}>{subtitle}</T>}
         </View>
       )}
       {action}
@@ -446,7 +446,7 @@ export function Avatar({
   );
 }
 
-export function Fab({ onPress, icon = 'add' }: { onPress: () => void; icon?: IconName }) {
+export function Fab({ onPress, icon = 'add', label }: { onPress: () => void; icon?: IconName; label?: string }) {
   const s = useStyles();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -459,9 +459,12 @@ export function Fab({ onPress, icon = 'add' }: { onPress: () => void; icon?: Ico
         }}
         onPressIn={() => scale.set(withSpring(0.9))}
         onPressOut={() => scale.set(withSpring(1))}
-        style={s.fabInner}
+        accessibilityRole="button"
+        accessibilityLabel={label ?? 'Tambah'}
+        style={[s.fabInner, label ? { width: 'auto', height: 52, flexDirection: 'row', paddingHorizontal: 16, gap: 6 } : undefined, { backgroundColor: '#FF6A2C' }]}
       >
-        <Ionicons name={icon} size={28} color="#FFFFFF" />
+        <Ionicons name={icon} size={25} color="#101614" />
+        {label && <T color="#101614" style={{ fontFamily: fonts.numBold, fontSize: 14 }}>{label}</T>}
       </Pressable>
     </Animated.View>
   );
@@ -770,13 +773,15 @@ export function Segmented<V extends string>({
         return (
           <Pressable
             key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
             onPress={() => {
               tap();
               onChange(o.value);
             }}
             style={[s.segment, small ? { paddingHorizontal: 12, paddingVertical: 6 } : { flex: 1 }, active && s.segmentActive]}
           >
-            <Text style={[s.segmentText, small && { fontSize: 12 }, active && s.segmentTextActive]}>{o.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.segmentText, small && { fontSize: 12 }, active && s.segmentTextActive]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -984,7 +989,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 
 const useStyles = makeStyles((c) => ({
-  display: { fontFamily: fonts.text, fontSize: 30, fontWeight: '700', color: c.text, letterSpacing: -0.6 },
+  display: { fontFamily: fonts.numHeavy, fontSize: 31, fontWeight: '700', color: c.text, letterSpacing: -0.6 },
   title: { fontFamily: fonts.text, fontSize: 22, fontWeight: '700', color: c.text, letterSpacing: -0.3 },
   heading: { fontFamily: fonts.text, fontSize: 18, fontWeight: '700', color: c.text, letterSpacing: -0.2 },
   body: { fontFamily: fonts.text, fontSize: 16, color: c.text },
@@ -1000,7 +1005,7 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   pageBody: { paddingHorizontal: space.lg, gap: space.md },
-  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
+  card: { backgroundColor: c.surface, borderRadius: 18, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
   button: { borderRadius: radius.md, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600' },
   iconButton: {
@@ -1010,8 +1015,8 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surface,
     borderRadius: 12,
     paddingHorizontal: 11,
-    height: 40,
-    minWidth: 40,
+    height: 44,
+    minWidth: 44,
     justifyContent: 'center',
   },
   iconOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.border },
@@ -1038,17 +1043,17 @@ const useStyles = makeStyles((c) => ({
   },
   input: {
     fontFamily: fonts.text,
-    backgroundColor: c.surface,
+    backgroundColor: c.field,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: 'transparent',
+    borderColor: c.border,
     paddingHorizontal: 14,
     paddingVertical: 13,
     fontSize: 16,
     color: c.text,
   },
-  segmented: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: radius.sm, padding: 3 },
-  segment: { paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
+  segmented: { flexDirection: 'row', backgroundColor: c.field, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 4 },
+  segment: { minHeight: 44, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   segmentActive: {
     backgroundColor: c.bg,
     shadowColor: '#000',
@@ -1058,7 +1063,7 @@ const useStyles = makeStyles((c) => ({
     elevation: 1,
   },
   segmentText: { fontFamily: fonts.text, color: c.muted, fontWeight: '500', fontSize: 14 },
-  segmentTextActive: { color: c.text, fontWeight: '600' },
+  segmentTextActive: { color: c.accent, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   chipActive: { backgroundColor: c.primary },

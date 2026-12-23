@@ -121,7 +121,7 @@ export default function Keuangan() {
         style={{ borderRadius: radius.lg + 4, padding: space.lg, gap: 12, overflow: 'hidden' }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T variant="small" color="rgba(255,255,255,0.75)">
+          <T variant="small" color="rgba(255,255,255,0.75)" style={{ flex: 1, minWidth: 0, marginRight: 8 }}>
             Saldo {book === 'bisnis' ? 'Bisnis' : 'Pribadi'} · {monthName(month)}
           </T>
           <Row style={{ gap: 2 }}>
@@ -159,7 +159,7 @@ export default function Keuangan() {
               <Ionicons name="arrow-down-outline" size={14} color="#3DD68C" />
               <T variant="small" color="rgba(255,255,255,0.75)">Masuk</T>
             </Row>
-            <T style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginTop: 2 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginTop: 2 }}>
               {ready === book+month ? rupiah(sum.masuk) : '—'}
             </T>
           </View>
@@ -169,7 +169,7 @@ export default function Keuangan() {
               <Ionicons name="arrow-up-outline" size={14} color="#FF6369" />
               <T variant="small" color="rgba(255,255,255,0.75)">Keluar</T>
             </Row>
-            <T style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginTop: 2 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginTop: 2 }}>
               {ready === book+month ? rupiah(sum.keluar) : '—'}
             </T>
           </View>
@@ -235,7 +235,7 @@ export default function Keuangan() {
           </FadeIn>
         )}
       />
-      <Fab onPress={() => router.push({ pathname: '/transaksi/form', params: { book } })} />
+      <Fab label="Transaksi baru" onPress={() => router.push({ pathname: '/transaksi/form', params: { book } })} />
     </Page>
   );
 }

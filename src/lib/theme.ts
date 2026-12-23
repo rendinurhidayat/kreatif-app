@@ -2,12 +2,12 @@ import { useMemo } from 'react';
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 const light = {
-  bg: '#FAF9F5',
-  surface: '#F0EFE9',
-  field: '#F0EFE9',
+  bg: '#F5F5F0',
+  surface: '#FFFFFF',
+  field: '#EBEDE7',
   text: '#121915',
   muted: '#606961',
-  border: '#DDDED5',
+  border: '#DFE3DA',
   primary: '#121915',
   onPrimary: '#FAF9F5',
   accent: '#B63908',

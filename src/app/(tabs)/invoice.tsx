@@ -96,7 +96,7 @@ export default function Invoices() {
         {/* Ringkasan tagihan, satu kartu seperti Beranda */}
         <Hero>
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>Belum dibayar klien</Text>
-          <Text style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: 30 }}>{rupiah(outstanding)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: 30 }}>{rupiah(outstanding)}</Text>
           <View
             style={{
               flexDirection: 'row',
@@ -184,7 +184,7 @@ export default function Invoices() {
           </View>
         )}
       </ScrollView>
-      <Fab onPress={() => router.push('/invoice/form')} />
+      <Fab label="Invoice baru" onPress={() => router.push('/invoice/form')} />
     </Page>
   );
 }

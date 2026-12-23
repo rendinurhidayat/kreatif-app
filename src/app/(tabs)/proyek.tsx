@@ -368,7 +368,7 @@ export default function Proyek() {
             gap: space.md,
             padding: 12,
             borderRadius: radius.lg,
-            backgroundColor: c.bg,
+            backgroundColor: c.surface,
             borderWidth: 1,
             borderColor: c.border,
             opacity: pressed ? 0.7 : 1,
@@ -445,7 +445,7 @@ export default function Proyek() {
             gap: space.md,
             padding: 12,
             borderRadius: radius.lg,
-            backgroundColor: c.bg,
+            backgroundColor: c.surface,
             borderWidth: 1,
             borderColor: c.border,
             opacity: pressed ? 0.7 : 1,
@@ -504,7 +504,9 @@ export default function Proyek() {
               alignItems: 'center',
               gap: space.sm,
               backgroundColor: c.surface,
-              borderRadius: radius.pill,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: c.border,
               paddingHorizontal: 14,
             }}
           >
@@ -734,7 +736,7 @@ export default function Proyek() {
           renderItem={({ item, index }) => agendaCard(item, index)}
         />
       )}
-      <Fab onPress={() => router.push({ pathname: '/proyek/form', params: { team: team.id } })} />
+      <Fab label="Job baru" onPress={() => router.push({ pathname: '/proyek/form', params: { team: team.id } })} />
     </Page>
   );
 }

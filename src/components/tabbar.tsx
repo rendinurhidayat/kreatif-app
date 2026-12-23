@@ -29,15 +29,15 @@ function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; c
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: bounce.value }] }));
 
   return (
-    <Animated.View style={{ width: 58, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+    <Animated.View style={{ width: 48, height: 30, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
-        style={[{ position: 'absolute', width: 58, height: 32, borderRadius: 16, backgroundColor: '#482618' }, pill]}
+        style={[{ position: 'absolute', width: 48, height: 30, borderRadius: 12, backgroundColor: '#FF6A2C' }, pill]}
       />
       <Animated.View style={iconStyle}>
         <Ionicons
           name={focused ? (name.replace('-outline', '') as IconName) : name}
           size={21}
-          color={color as string}
+          color={focused ? '#101614' : color as string}
         />
       </Animated.View>
     </Animated.View>
@@ -55,17 +55,17 @@ export function useTabBarOptions() {
   const c = useColors();
   return {
     headerShown: false,
-    tabBarActiveTintColor: '#FF5E23',
+    tabBarActiveTintColor: '#FF8B56',
     tabBarInactiveTintColor: c.tabInactive,
     tabBarStyle: {
       backgroundColor: c.tabBar,
       borderTopWidth: 0.5,
       borderTopColor: c.border,
-      paddingTop: 6,
-      ...(Platform.OS === 'web' ? { height: 68 } : {}),
+      paddingTop: 8,
+      ...(Platform.OS === 'web' ? { height: 72 } : {}),
     },
     tabBarItemStyle: { gap: 2 },
-    tabBarLabelStyle: { fontSize: 11, fontWeight: '700' as const, fontFamily: fonts.text, marginTop: 2 },
+    tabBarLabelStyle: { fontSize: 10.5, fontWeight: '700' as const, fontFamily: fonts.text, marginTop: 2 },
   };
 }
 
