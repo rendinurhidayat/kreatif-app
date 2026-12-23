@@ -16,6 +16,7 @@ import {
   type IconName,
 } from "../../components/ui";
 import { success, tap } from "../../lib/haptic";
+import { nearbyDates, overlaps, describeShoot } from "../../lib/jadwal";
 import { mapsLink } from "../../lib/kontak";
 import { kinds, statuses, type Kind, type Status } from "../../lib/proyek";
 import { supabase } from "../../lib/supabase";
@@ -41,6 +42,13 @@ export default function ProyekForm() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<{
+    schedule: string;
+    matches: string;
+    message: string;
+  } | null>(null);
+  const schedule = JSON.stringify([teamId, params.id, shootDate, shootTime, shootEnd]);
+  const pending = warning?.schedule === schedule ? warning : null;
   const c = useColors();
 
   useEffect(() => {
@@ -70,7 +78,19 @@ export default function ProyekForm() {
   }, [params.id]);
 
   async function save() {
+    if (busy) return;
+    setError(null);
     setBusy(true);
+    try {
+      await checkAndSave();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan job. Coba lagi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function checkAndSave() {
     const row = {
       team_id: teamId,
       title: title.trim(),
@@ -87,12 +107,39 @@ export default function ProyekForm() {
       shoot_time: shootTime || null,
       shoot_end: shootEnd || null,
     };
+    if (shootDate) {
+      const { data, error } = await supabase
+        .from("projects")
+        .select("id, title, shoot_date, shoot_time, shoot_end")
+        .eq("team_id", teamId)
+        .in("shoot_date", nearbyDates(shootDate))
+        .order("id");
+      if (error) {
+        setWarning(null);
+        return setError("Jadwal tim belum bisa diperiksa. Coba simpan lagi.");
+      }
+      const conflicts = (data ?? []).filter(
+        (job) => job.id !== params.id && overlaps(row, job),
+      );
+      const matches = JSON.stringify(conflicts);
+      if (conflicts.length && pending?.matches !== matches) {
+        const lines = conflicts.slice(0, 4).map(describeShoot);
+        if (conflicts.length > 4) lines.push("Dan " + (conflicts.length - 4) + " job lainnya");
+        setWarning({
+          schedule,
+          matches,
+          message: ["Jadwal ini mungkin bentrok dengan job tim:", ...lines,
+            "Ubah jadwal atau pilih Tetap simpan."].join("\n"),
+        });
+        return;
+      }
+    }
+    setWarning(null);
     if (editing) {
       const { error } = await supabase
         .from("projects")
         .update(row)
         .eq("id", params.id!);
-      setBusy(false);
       if (error) return setError(error.message);
       success();
       router.back();
@@ -102,7 +149,6 @@ export default function ProyekForm() {
         .insert(row)
         .select("id")
         .single();
-      setBusy(false);
       if (error) return setError(error.message);
       success();
       router.replace(`/proyek/${data.id}`);
@@ -246,6 +292,10 @@ export default function ProyekForm() {
           <TimeField label="Mulai" value={shootTime} onChange={setShootTime} />
           <TimeField label="Selesai" value={shootEnd} onChange={setShootEnd} />
         </View>
+        <T variant="muted">
+          Jadwal tim diperiksa saat disimpan. Tanpa jam mulai, seluruh hari diperiksa.
+          Tanpa jam selesai, durasi dianggap 2 jam.
+        </T>
         <DateField
           label="Deadline"
           value={deadline}
@@ -272,12 +322,13 @@ export default function ProyekForm() {
         />
       </FormSection>
 
+      {pending && <ErrorText>{pending.message}</ErrorText>}
       <ErrorText>{error}</ErrorText>
       <Button
-        title={editing ? "Simpan perubahan" : "Buat job"}
+        title={pending ? "Tetap simpan" : editing ? "Simpan perubahan" : "Buat job"}
         onPress={save}
         loading={busy}
-        disabled={title.trim() === ""}
+        disabled={!teamId || busy || title.trim() === ""}
       />
       {editing && (
         <Button title="Hapus job" variant="danger" onPress={remove} />
