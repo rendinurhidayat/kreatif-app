@@ -33,8 +33,18 @@ export function calendarLink(p: Project, kind: 'shooting' | 'deadline') {
   if (kind === 'shooting' && p.shoot_time) {
     const start = hhmm(p.shoot_time);
     const [h, m] = start.split(':').map(Number);
-    const end = p.shoot_end ? hhmm(p.shoot_end) : `${String(Math.min(h + 2, 23)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    dates = `${ymd}T${start.replace(':', '')}00/${ymd}T${end.replace(':', '')}00`;
+    // Gunakan UTC hanya untuk aritmetika jam lokal tanpa pengaruh zona perangkat.
+    const end = new Date(date + 'T' + start + ':00Z');
+    if (p.shoot_end) {
+      const finish = hhmm(p.shoot_end);
+      const [eh, em] = finish.split(':').map(Number);
+      end.setUTCHours(eh, em);
+      if (finish <= start) end.setUTCDate(end.getUTCDate() + 1);
+    } else {
+      end.setUTCHours(h + 2, m);
+    }
+    const finishStamp = end.toISOString().slice(0, 19).replace(/[-:]/g, '');
+    dates = `${ymd}T${start.replace(':', '')}00/${finishStamp}`;
   } else {
     const next = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)) + 1);
     const n = `${next.getFullYear()}${String(next.getMonth() + 1).padStart(2, '0')}${String(next.getDate()).padStart(2, '0')}`;
