@@ -14,6 +14,8 @@ API = "http://127.0.0.1:54321"
 UID = "11111111-1111-4111-8111-111111111111"
 TEAM = "22222222-2222-4222-8222-222222222222"
 PID = "33333333-3333-4333-8333-333333333333"
+PORTAL_TOKEN = "55555555-5555-4555-8555-555555555555"
+MISSING_TOKEN = "66666666-6666-4666-8666-666666666666"
 USER = {"id": UID, "aud": "authenticated", "role": "authenticated", "email": "qa@example.test",
         "user_metadata": {"full_name": "Rendy QA"}, "app_metadata": {}, "created_at": "2026-01-01T00:00:00Z"}
 EXP = int(time.time()) + 86400
@@ -49,7 +51,7 @@ def mock(route, pkl=False):
     elif "/rest/v1/projects?" in url:
         data = PROJECT if single else [PROJECT]
     elif "/rest/v1/rpc/client_portal" in url:
-        data = {**PROJECT, "team": "STUDIO 8 QA"} if req.post_data_json.get("token") == "fixture" else None
+        data = {**PROJECT, "team": "STUDIO 8 QA"} if req.post_data_json.get("token") == PORTAL_TOKEN else None
     elif "/rest/v1/rpc/" in url:
         data = None
     elif "/rest/v1/" in url:
@@ -94,7 +96,7 @@ def run():
                 ("/proyek/tugas?project=" + PID, "Tugas baru"), ("/proyek/" + PID, "QA Job Studio"),
                 ("/transaksi/form", "Transaksi baru"), ("/profil", "Profil dan Usaha"), ("/sandi", "Buat password baru"),
                 ("/paket", "Paket"), ("/akun/absensi", "Absensi"), ("/asisten", "Asisten AI"),
-                ("/portal/fixture", "QA Job Studio"), ("/portal/invalid", "Link tidak aktif")]
+                ("/portal/" + PORTAL_TOKEN, "QA Job Studio"), ("/portal/invalid", "Link tidak aktif"), ("/portal/" + MISSING_TOKEN, "Link tidak aktif")]
             for path,label in routes:
                 start = len(errors)
                 page.goto(HOST + path, wait_until="domcontentloaded")
@@ -118,7 +120,7 @@ def run():
         public = browser.new_context(service_workers="block")
         public.route("**/*", lambda route: mock(route))
         page = public.new_page()
-        page.goto(HOST + "/portal/fixture")
+        page.goto(HOST + "/portal/" + PORTAL_TOKEN)
         visible(page, "QA Job Studio")
         public.close()
         print("PASS public portal without session", flush=True)

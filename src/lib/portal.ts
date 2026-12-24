@@ -25,6 +25,8 @@ export async function setPortal(projectId: string, enabled: boolean): Promise<st
 }
 
 export async function loadPortal(token: string): Promise<PortalJob | null> {
+  // PostgreSQL expects a UUID. Malformed links are inactive, not network errors.
+  if (typeof token !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) return null;
   const { data, error } = await supabase.rpc('client_portal', { token });
   if (error) throw error;
   return (data as PortalJob | null) ?? null;

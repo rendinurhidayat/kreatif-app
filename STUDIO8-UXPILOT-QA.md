@@ -21,9 +21,9 @@ Reference: 16 existing STUDIO 8 UX Pilot mockups inspected (desktop + mobile).
 - TypeScript: pass.
 - Expo web export: pass using dummy local URL/public test key.
 - Node tests: 6 pass (5 unit cases plus invoice atomicity suite: five scenarios).
-- Chromium at 390 x 844 and 1440 x 900: 48 passed checks (login controls + 23
+- Chromium at 390 x 844 and 1440 x 900: 50 passed checks (login controls + 24
   routes each), including finance/invoice deep links, project detail, theme
-  persistence, invalid and valid portal routes.
+  persistence, malformed, missing and valid portal routes.
 - Extra public portal without session and PKL finance route guard/attendance
   render checks: 2 passed.
 - Visual inspection: desktop/mobile login, dashboard and account.
