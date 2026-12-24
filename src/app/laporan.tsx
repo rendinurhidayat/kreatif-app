@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Hero, RoundButton, SubPage } from '../components/subpage';
 
 import { BarChart, DonutChart } from '../components/charts';
-import { Button, ErrorText, Money, Num, Row, Segmented, T } from '../components/ui';
+import { Button, ErrorText, Num, Row, Segmented, T } from '../components/ui';
 import {
   books,
   exportCsv,
@@ -55,6 +55,7 @@ export default function LaporanDashboard() {
   const thisMonth = today().slice(0, 7);
   const months = Array.from({ length: Number(range) }, (_, i) => shiftMonth(thisMonth, i - Number(range) + 1));
   const from = `${months[0]}-01`;
+  const end = `${lastDay(thisMonth)}`;
 
   const seq = useRef(0);
   const [ready, setReady] = useState('');
@@ -70,7 +71,7 @@ export default function LaporanDashboard() {
       .select('type, amount, category, date, projects(title)', { count: 'exact' })
       .eq('book', book)
       .gte('date', from)
-      .lte('date', lastDay(thisMonth))
+      .lte('date', end)
       .order('date')
       .neq('category', TRANSFER);
     
@@ -87,7 +88,7 @@ export default function LaporanDashboard() {
     if (res.error) setError(res.error.message);
     else setJobs((res.data as JobRow[]) ?? []);
     setLoading(false);
-  }, [book, from, thisMonth]);
+  }, [book, from, end]);
 
   useFocusEffect(
     useCallback(() => {
@@ -117,7 +118,6 @@ export default function LaporanDashboard() {
     (r) => r.projects!.title,
   );
 
-  const end = lastDay(thisMonth);
   const jobsInRange = jobs.filter((j) => {
     const d = j.shoot_date ?? j.deadline;
     return d && d >= from && d <= end;

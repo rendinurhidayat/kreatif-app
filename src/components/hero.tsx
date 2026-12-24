@@ -19,6 +19,7 @@ export function HeroCard({
   unpaid,
   trend,
   onPress,
+  compact = false,
 }: {
   month: string;
   profit: number;
@@ -28,6 +29,7 @@ export function HeroCard({
   unpaid: number;
   trend: number[];
   onPress: () => void;
+  compact?: boolean;
 }) {
   const [width, setWidth] = useState(0);
   const change = lastProfit !== 0 ? Math.round(((profit - lastProfit) / Math.abs(lastProfit)) * 100) : null;
@@ -42,7 +44,7 @@ export function HeroCard({
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
       <LinearGradient
-        colors={['#101614', '#26332D', '#943714']}
+        colors={['#171D1B', '#1B2922', '#22372C']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: radius.lg + 6, overflow: 'hidden' }}
@@ -59,9 +61,9 @@ export function HeroCard({
             backgroundColor: 'rgba(255,255,255,0.12)',
           }}
         />
-        <View style={{ padding: space.lg + 2, gap: 6 }}>
+        <View style={{ padding: compact ? 15 : space.lg + 2, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 13, flexShrink: 1 }}>
               Laba bisnis · {monthName(month)}
             </Text>
             {change !== null && (
@@ -84,16 +86,16 @@ export function HeroCard({
               </View>
             )}
           </View>
-          <Money value={profit} size={34} color="#FFFFFF" />
+          <Money value={profit} size={34} color={profit < 0 ? '#FF8187' : '#63E6BE'} />
           <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: fonts.text, fontSize: 12.5 }}>
             {change === null ? 'Tren 6 bulan terakhir' : `Bulan lalu ${rupiah(lastProfit)}`}
           </Text>
 
           <View
-            style={{ height: 56, marginTop: 4 }}
+            style={{ height: compact ? 32 : 56, marginTop: 4 }}
             onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
           >
-            {width > 0 && <Sparkline values={trend} width={width} height={56} />}
+            {width > 0 && <Sparkline values={trend} width={width} height={compact ? 32 : 56} />}
           </View>
 
           <View
@@ -129,9 +131,9 @@ function short(n: number) {
 function Mini({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: number }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, flexWrap: 'wrap', justifyContent: 'center' }}>
         <Ionicons name={icon} size={12} color="rgba(255,255,255,0.7)" />
-        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: fonts.text, fontSize: 11.5 }}>{label}</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: fonts.text, fontSize: 11 }}>{label}</Text>
       </View>
       <Text style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: 15 }}>{short(value)}</Text>
     </View>
@@ -162,13 +164,13 @@ function Sparkline({ values, width, height }: { values: number[]; width: number;
     <Svg width={width} height={height}>
       <Defs>
         <SvgGradient id="heroFill" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="0" stopColor="#63E6BE" stopOpacity={0.30} />
+          <Stop offset="1" stopColor="#63E6BE" stopOpacity={0} />
         </SvgGradient>
       </Defs>
       <Path d={area} fill="url(#heroFill)" />
-      <Path d={line} stroke="#FFFFFF" strokeWidth={2.5} fill="none" strokeLinecap="round" />
-      <Path d={`M ${lx} ${ly} m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`} fill="#FFFFFF" />
+      <Path d={line} stroke="#63E6BE" strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      <Path d={`M ${lx} ${ly} m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`} fill="#63E6BE" />
     </Svg>
   );
 }

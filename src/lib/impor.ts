@@ -1,3 +1,4 @@
+import { parseDate } from './import-date';
 import { kinds, statuses, type Kind, type Status } from './proyek';
 import { readText, saveText } from './simpan';
 
@@ -79,16 +80,7 @@ function pick<V extends string>(options: { value: V; label: string }[], raw: str
   return options.find((o) => norm(o.value) === key || norm(o.label) === key)?.value ?? null;
 }
 
-// Terima 2026-11-05, 05/11/2026, 5-11-2026
-export function parseDate(raw: string): string | null | undefined {
-  const s = raw.trim();
-  if (s === '') return null;
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  return undefined;
-}
+export { parseDate } from './import-date';
 
 // Terima 9:00, 09.00, 0900
 export function parseTime(raw: string): string | null | undefined {
@@ -126,6 +118,7 @@ export function toProjects(table: string[][]): {
     if (deadline === undefined) problems.push('deadline salah');
     if (time === undefined) problems.push('jam salah');
     if (until === undefined) problems.push('tanggal sampai salah');
+    if (until && !shoot) problems.push('tanggal mulai shooting diperlukan');
     if (until && shoot && until < shoot) problems.push('tanggal sampai sebelum shooting');
     return {
       title: get(r, 'title'),

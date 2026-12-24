@@ -17,11 +17,19 @@ import { fonts, radius, space, useColors } from '../../lib/theme';
 export default function Portal() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const c = useColors();
-  const [job, setJob] = useState<PortalJob | null | undefined>(undefined);
-
+  const [result, setResult] = useState<{ key: string; job: PortalJob | null; failed: boolean }>();
+  const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify([token, attempt]);
+  const job = result?.key === key ? result.job : undefined;
+  const failed = result?.key === key && result.failed;
   useEffect(() => {
-    loadPortal(token).then(setJob, () => setJob(null));
-  }, [token]);
+    let live = true;
+    loadPortal(token).then(
+      value => { if (live) setResult({ key, job: value, failed: false }); },
+      () => { if (live) setResult({ key, job: null, failed: true }); },
+    );
+    return () => { live = false; };
+  }, [token, key]);
 
   if (job === undefined) {
     return (
@@ -45,10 +53,11 @@ export default function Portal() {
       >
         <Stack.Screen options={{ headerShown: false }} />
         <IconTile icon="link-outline" tone={c.surface} color={c.muted} size={64} />
-        <T variant="heading">Link tidak aktif</T>
+        <T variant="heading">{failed ? 'Portal belum dapat dimuat' : 'Link tidak aktif'}</T>
         <T variant="muted" style={{ textAlign: 'center' }}>
-          Link ini sudah dimatikan atau salah. Minta link terbaru ke tim yang mengerjakan job kamu.
+          {failed ? 'Periksa koneksi, lalu coba lagi.' : 'Link ini sudah dimatikan atau salah. Minta link terbaru ke tim studio.'}
         </T>
+        {failed && <Pressable onPress={()=>setAttempt(a=>a+1)}><T color={c.accent}>Coba lagi</T></Pressable>}
       </View>
     );
   }
@@ -66,7 +75,7 @@ export default function Portal() {
   const links = (job.links ?? '')
     .split('\n')
     .map((l) => l.trim())
-    .filter(Boolean);
+    .filter(l => /^https?:\/\//i.test(l));
 
   const percent = done ? 100 : Math.round(((current + 1) / steps.length) * 100);
   const hint: Record<string, string> = {
@@ -115,7 +124,8 @@ export default function Portal() {
             </Row>
           </Row>
           <View style={{ gap: 2 }}>
-            <T variant="title">{job.title}</T>
+            <T variant="title">{job.client ? 'Halo, '+job.client : job.title}</T>
+            {!!job.client && <T>{job.title}</T>}
             <T variant="muted">{[job.client, job.job_type].filter(Boolean).join(' · ')}</T>
           </View>
         </Animated.View>

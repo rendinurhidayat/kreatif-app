@@ -1,12 +1,14 @@
-import { useMemo } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 const light = {
-  bg: '#FAF9F5',
-  surface: '#F0EFE9',
+  bg: '#F5F5F0',
+  surface: '#FFFFFF',
+  field: '#EBEDE7',
   text: '#121915',
   muted: '#606961',
-  border: '#DDDED5',
+  border: '#DFE3DA',
   primary: '#121915',
   onPrimary: '#FAF9F5',
   accent: '#B63908',
@@ -31,12 +33,13 @@ export type Colors = typeof light;
 const dark: Colors = {
   bg: '#0A0E0E',
   surface: '#171D1B',
+  field: '#202725',
   text: '#FAF8F2',
   muted: '#A7B1AA',
-  border: '#303A35',
+  border: '#2C3530',
   primary: '#FAF8F2',
   onPrimary: '#0A0E0E',
-  accent: '#FF7849',
+  accent: '#FF5E23',
   indigo: '#94D6AD',
   teal: '#3CCFE0',
   plum: '#FFC28D',
@@ -44,7 +47,7 @@ const dark: Colors = {
   pastelIndigo: '#193627',
   pastelTeal: '#0E363B',
   pastelPlum: '#38291F',
-  income: '#3DD68C',
+  income: '#63E6BE',
   incomeSoft: '#0F2E20',
   expense: '#FF6369',
   expenseSoft: '#3A1517',
@@ -53,12 +56,41 @@ const dark: Colors = {
   tabInactive: '#B3BDB6',
 };
 
-export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+type ThemeMode = 'dark' | 'light' | 'system';
+const themeKey = 'studio8:appearance';
+const AppearanceContext = createContext<{ mode: ThemeMode; setMode: (mode: ThemeMode) => void }>({ mode: 'dark', setMode: () => {} });
+
+// UX Pilot establishes a dark-first visual identity; users can override it on this device.
+export function AppearanceProvider({ children }: { children: ReactNode }) {
+  const [storedMode, update] = useState<ThemeMode | null>(null);
+  const mode = storedMode ?? 'dark';
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(themeKey).then(value => {
+      if (active && (value === 'dark' || value === 'light' || value === 'system')) update(previous => previous ?? value);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const value = useMemo(() => ({
+    mode,
+    setMode: (next: ThemeMode) => {
+      update(next);
+      AsyncStorage.setItem(themeKey, next).catch(() => {});
+    },
+  }), [mode]);
+  return createElement(AppearanceContext.Provider, { value }, children);
 }
 
+export function useAppearance() { return useContext(AppearanceContext); }
+
 export function useIsDark() {
-  return useColorScheme() === 'dark';
+  const { mode } = useAppearance();
+  const system = useColorScheme();
+  return mode === 'system' ? system !== 'light' : mode === 'dark';
+}
+
+export function useColors(): Colors {
+  return useIsDark() ? dark : light;
 }
 
 type Named<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
@@ -80,7 +112,7 @@ export const fonts = {
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 };
+export const radius = { sm: 10, md: 13, lg: 17, pill: 999 };
 
 // Warna kategori untuk grafik dan label
 export function palette(c: Colors) {

@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Switch, View, ScrollView, Text } from 'react-native';
+import { ActivityIndicator, Pressable, Switch, View, ScrollView, Text, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Avatar, Row, SafeTop, T, useScrolled } from '../../components/ui';
+import { Avatar, Row, SafeTop, Segmented, T, useScrolled } from '../../components/ui';
 import { avatarOf, displayName, useAuth } from '../../lib/auth';
 import { changeAvatar } from '../../lib/foto';
 import { tap } from '../../lib/haptic';
@@ -13,7 +13,7 @@ import { formatLongDate } from '../../lib/keuangan';
 import { isEnabled, remindersSupported, setEnabled, syncReminders } from '../../lib/pengingat';
 import { disablePush, enablePush, pushHint, pushState, type PushState } from '../../lib/push';
 import { supabase } from '../../lib/supabase';
-import { fonts, radius, space, useColors, type Colors } from '../../lib/theme';
+import { fonts, radius, space, useColors, useAppearance, type Colors } from '../../lib/theme';
 import { showAlert } from '../../lib/dialog';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -22,6 +22,9 @@ export default function Akun() {
   const { session } = useAuth();
   const user = session?.user;
   const c = useColors();
+  const { mode, setMode } = useAppearance();
+  const { width } = useWindowDimensions();
+  const desktop = width >= 1200;
   const { scrolled, ...scrollProps } = useScrolled();
   const [reminders, setReminders] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -87,12 +90,13 @@ export default function Akun() {
       <ScrollView
         style={{ flex: 1, backgroundColor: c.bg }}
         {...scrollProps}
-        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 100, gap: space.md }}
+        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 100, gap: space.md, maxWidth: 1240, width: '100%', alignSelf: 'center' }}
       >
         {/* Judul seperti Beranda */}
         <Animated.View entering={block(0)}>
           <T variant="muted">{formatLongDate()}</T>
-          <T variant="title">Akun</T>
+          <T variant="display">Akun</T>
+          <T variant="small">Kelola profil, studio, dan preferensi.</T>
         </Animated.View>
 
         {/* PROFIL: kartu gradasi seperti kartu utama Beranda */}
@@ -105,7 +109,7 @@ export default function Akun() {
             style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
           >
             <LinearGradient
-              colors={['#101614', '#26332D', '#943714']}
+              colors={['#171D1B', '#26332D', '#26332D']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={{ borderRadius: radius.lg + 6, overflow: 'hidden' }}
@@ -183,8 +187,9 @@ export default function Akun() {
           </Pressable>
         </Animated.View>
 
+        <View style={{ flexDirection: desktop ? 'row' : 'column', alignItems: 'stretch', gap: space.md }}>
         {/* STUDIO */}
-        <Animated.View entering={block(2)} style={{ gap: space.sm }}>
+        <Animated.View entering={block(2)} style={{ gap: space.sm, flex: desktop ? 1 : undefined, minWidth: 0 }}>
           <SectionLabel text="Studio" />
           <Group c={c}>
             <MenuRow
@@ -228,7 +233,7 @@ export default function Akun() {
         </Animated.View>
 
         {/* KEUANGAN */}
-        <Animated.View entering={block(3)} style={{ gap: space.sm }}>
+        <Animated.View entering={block(3)} style={{ gap: space.sm, flex: desktop ? 1 : undefined, minWidth: 0 }}>
           <SectionLabel text="Keuangan" />
           <Group c={c}>
             <MenuRow
@@ -262,6 +267,15 @@ export default function Akun() {
           </Group>
         </Animated.View>
 
+        </View>
+        <Animated.View entering={block(4)} style={{ gap: space.sm }}>
+          <SectionLabel text="Tampilan" />
+          <View style={{ backgroundColor: c.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm, borderWidth: 1, borderColor: c.border }}>
+            <T variant="heading">Tema STUDIO 8</T>
+            <T variant="small">Preferensi disimpan di perangkat ini.</T>
+            <Segmented value={mode} options={[{ value: 'dark', label: 'Gelap' }, { value: 'light', label: 'Terang' }, { value: 'system', label: 'Sistem' }]} onChange={setMode} />
+          </View>
+        </Animated.View>
         {/* PENGATURAN NOTIFIKASI & PENGINGAT */}
         {(push || remindersSupported) && (
           <Animated.View entering={block(4)} style={{ gap: space.sm }}>
@@ -343,7 +357,7 @@ export default function Akun() {
         </Animated.View>
 
         <T variant="small" style={{ textAlign: 'center', marginTop: space.xs }}>
-          STUDIO 8 1.0 · Tampilan mengikuti mode terang/gelap
+          STUDIO 8 1.0
         </T>
       </ScrollView>
     </View>
@@ -398,7 +412,7 @@ function MenuRow({
         gap: space.md,
         borderBottomWidth: last ? 0 : 0.5,
         borderBottomColor: c.border,
-        backgroundColor: pressed ? c.surface : 'transparent',
+        backgroundColor: pressed ? c.field : c.surface,
       })}
     >
       <View

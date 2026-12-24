@@ -172,10 +172,10 @@ export function Page({
     <View style={[s.pageHeader, { paddingTop: space.md }]}>
       {header ?? (
         <View style={{ flex: 1 }}>
-          {subtitle && <T variant="muted">{subtitle}</T>}
           <T variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {title}
           </T>
+          {subtitle && <T variant="small" numberOfLines={1} style={{ marginTop: 3 }}>{subtitle}</T>}
         </View>
       )}
       {action}
@@ -223,6 +223,17 @@ export function Form({ children, title }: { children: ReactNode; title?: string 
   );
 }
 
+export function LoadingCards({ label = 'Memuat data…' }: { label?: string }) {
+  const c = useColors();
+  return <View accessibilityLabel={label} accessible style={{ gap: space.md }}>
+    <Row><ActivityIndicator color={c.accent} /><T variant="small">{label}</T></Row>
+    {[0, 1, 2].map(i => <View key={i} style={{ borderRadius: radius.md, backgroundColor: c.surface, padding: space.lg, gap: 12 }}>
+      <View style={{ height: 14, width: '55%', borderRadius: 5, backgroundColor: c.border }} />
+      <View style={{ height: 10, width: '82%', borderRadius: 5, backgroundColor: c.border }} />
+    </View>)}
+  </View>;
+}
+
 // Kartu dengan efek mengecil halus saat ditekan
 export function Card({
   children,
@@ -255,8 +266,8 @@ export function Card({
           onLongPress();
         })
       }
-      onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
-      onPressOut={() => (scale.value = withSpring(1, { damping: 15, stiffness: 300 }))}
+      onPressIn={() => scale.set(withSpring(0.97, { damping: 20, stiffness: 400 }))}
+      onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 300 }))}
     >
       <Animated.View style={[base, animated]}>{children}</Animated.View>
     </Pressable>
@@ -336,15 +347,17 @@ export function Button({
   const s = useStyles();
   const c = useColors();
   const bg =
-    variant === 'primary' ? c.primary : variant === 'accent' ? c.accent : variant === 'danger' ? c.expenseSoft : c.surface;
+    variant === 'primary' || variant === 'accent' ? c.accent : variant === 'danger' ? c.expenseSoft : c.surface;
   const fg =
-    variant === 'primary' ? c.onPrimary : variant === 'accent' ? '#FFFFFF' : variant === 'danger' ? c.expense : c.text;
+    variant === 'primary' || variant === 'accent' ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : variant === 'danger' ? c.expense : c.text;
   return (
     <Pressable
       onPress={() => {
         tap();
         onPress();
       }}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
       disabled={disabled || loading}
       style={({ pressed }) => [
         s.button,
@@ -435,7 +448,7 @@ export function Avatar({
   );
 }
 
-export function Fab({ onPress, icon = 'add' }: { onPress: () => void; icon?: IconName }) {
+export function Fab({ onPress, icon = 'add', label }: { onPress: () => void; icon?: IconName; label?: string }) {
   const s = useStyles();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -446,11 +459,14 @@ export function Fab({ onPress, icon = 'add' }: { onPress: () => void; icon?: Ico
           tap();
           onPress();
         }}
-        onPressIn={() => (scale.value = withSpring(0.9))}
-        onPressOut={() => (scale.value = withSpring(1))}
-        style={s.fabInner}
+        onPressIn={() => scale.set(withSpring(0.9))}
+        onPressOut={() => scale.set(withSpring(1))}
+        accessibilityRole="button"
+        accessibilityLabel={label ?? 'Tambah'}
+        style={[s.fabInner, label ? { width: 'auto', height: 52, flexDirection: 'row', paddingHorizontal: 16, gap: 6 } : undefined, { backgroundColor: '#FF6A2C' }]}
       >
-        <Ionicons name={icon} size={28} color="#FFFFFF" />
+        <Ionicons name={icon} size={25} color="#101614" />
+        {label && <T color="#101614" style={{ fontFamily: fonts.numBold, fontSize: 14 }}>{label}</T>}
       </Pressable>
     </Animated.View>
   );
@@ -559,7 +575,7 @@ export function DateField({
         >
           <Row>
             <Ionicons name="calendar-outline" size={18} color={value ? c.accent : c.muted} />
-            <T color={value ? c.text : c.muted}>{value ? formatDate(value) : 'Pilih tanggal'}</T>
+            <T style={{ flex: 1, flexShrink: 1 }} color={value ? c.text : c.muted}>{value ? formatDate(value) : 'Pilih tanggal'}</T>
           </Row>
           {/* Di web, input tanggal bawaan browser yang transparan menutupi tombol ini */}
           {Platform.OS === 'web' &&
@@ -713,7 +729,7 @@ export function FormSection({
   return (
     <Animated.View
       entering={FadeInDown.duration(300)}
-      style={{ borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, padding: space.lg, gap: space.md }}
+      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, padding: space.lg, gap: space.md }}
     >
       <Row>
         <View
@@ -759,13 +775,15 @@ export function Segmented<V extends string>({
         return (
           <Pressable
             key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
             onPress={() => {
               tap();
               onChange(o.value);
             }}
             style={[s.segment, small ? { paddingHorizontal: 12, paddingVertical: 6 } : { flex: 1 }, active && s.segmentActive]}
           >
-            <Text style={[s.segmentText, small && { fontSize: 12 }, active && s.segmentTextActive]}>{o.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.segmentText, small && { fontSize: 12 }, active && s.segmentTextActive]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -790,6 +808,8 @@ export function Chips<V extends string>({
     return (
       <Pressable
         key={o.value}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
         onPress={() => {
           tap();
           onChange(o.value);
@@ -879,7 +899,7 @@ type SwipeAction = { label: string; icon: IconName; color: string; onPress: () =
 export function SwipeRow({ children, left, right }: { children: ReactNode; left?: SwipeAction; right?: SwipeAction }) {
   const c = useColors();
   const ref = useRef<SwipeableMethods>(null);
-  const render = (a: SwipeAction, side: 'left' | 'right') => () => (
+  const render = (a: SwipeAction, side: 'left' | 'right') => function RenderSwipeAction() { return (
     <Pressable
       onPress={() => {
         tap();
@@ -901,7 +921,7 @@ export function SwipeRow({ children, left, right }: { children: ReactNode; left?
       <Ionicons name={a.icon} size={20} color="#FFFFFF" />
       <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600', fontFamily: fonts.text }}>{a.label}</Text>
     </Pressable>
-  );
+  ); };
   return (
     <ReanimatedSwipeable
       ref={ref}
@@ -973,7 +993,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 
 const useStyles = makeStyles((c) => ({
-  display: { fontFamily: fonts.text, fontSize: 30, fontWeight: '700', color: c.text, letterSpacing: -0.6 },
+  display: { fontFamily: fonts.numHeavy, fontSize: 31, fontWeight: '700', color: c.text, letterSpacing: -0.6 },
   title: { fontFamily: fonts.text, fontSize: 22, fontWeight: '700', color: c.text, letterSpacing: -0.3 },
   heading: { fontFamily: fonts.text, fontSize: 18, fontWeight: '700', color: c.text, letterSpacing: -0.2 },
   body: { fontFamily: fonts.text, fontSize: 16, color: c.text },
@@ -989,8 +1009,8 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   pageBody: { paddingHorizontal: space.lg, gap: space.md },
-  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.xs },
-  button: { borderRadius: radius.md, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
+  button: { minHeight: 48, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600' },
   iconButton: {
     flexDirection: 'row',
@@ -999,8 +1019,8 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surface,
     borderRadius: 12,
     paddingHorizontal: 11,
-    height: 40,
-    minWidth: 40,
+    height: 44,
+    minWidth: 44,
     justifyContent: 'center',
   },
   iconOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.border },
@@ -1026,18 +1046,19 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   input: {
+    minHeight: 48,
     fontFamily: fonts.text,
-    backgroundColor: c.surface,
+    backgroundColor: c.field,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: 'transparent',
+    borderColor: c.border,
     paddingHorizontal: 14,
     paddingVertical: 13,
     fontSize: 16,
     color: c.text,
   },
-  segmented: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: radius.sm, padding: 3 },
-  segment: { paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
+  segmented: { flexDirection: 'row', backgroundColor: c.field, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 4 },
+  segment: { minHeight: 44, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   segmentActive: {
     backgroundColor: c.bg,
     shadowColor: '#000',
@@ -1047,9 +1068,9 @@ const useStyles = makeStyles((c) => ({
     elevation: 1,
   },
   segmentText: { fontFamily: fonts.text, color: c.muted, fontWeight: '500', fontSize: 14 },
-  segmentTextActive: { color: c.text, fontWeight: '600' },
+  segmentTextActive: { color: c.accent, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  chip: { minHeight: 44, justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   chipActive: { backgroundColor: c.primary },
   chipText: { fontFamily: fonts.text, color: c.text, fontSize: 14 },
   chipTextActive: { color: c.onPrimary, fontWeight: '600' },

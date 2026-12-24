@@ -1,6 +1,6 @@
 import { refreshLater } from '../../lib/pengingat';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, RefreshControl, Text, View } from 'react-native';
 
 import { Hero } from '../../components/subpage';
@@ -14,6 +14,7 @@ import { showAlert } from '../../lib/dialog';
 
 export default function Invoices() {
   const c = useColors();
+  const paying = useRef(new Set<string>());
   const [items, setItems] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +42,8 @@ export default function Invoices() {
       {
         text: 'Tandai lunas',
         onPress: async () => {
+          if (paying.current.has(inv.id)) return;
+          paying.current.add(inv.id);
           try {
             await markPaid(inv);
             refreshLater();
@@ -48,7 +51,8 @@ export default function Invoices() {
             load();
           } catch (e) {
             setError((e as Error).message);
-          }
+            load();
+          } finally { paying.current.delete(inv.id); }
         },
       },
     ]);
@@ -62,9 +66,10 @@ export default function Invoices() {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          setItems(items.filter((x) => x.id !== inv.id));
+          const { error } = await supabase.from('invoices').delete().eq('id', inv.id).neq('status', 'lunas').select('id').single();
+          if (error) { setError(error.message); return; }
           refreshLater();
-          await supabase.from('invoices').delete().eq('id', inv.id);
+          load();
         },
       },
     ]);
@@ -76,16 +81,14 @@ export default function Invoices() {
   const outstanding = unpaid.reduce((s, i) => s + totals(i).due, 0);
   const now = today();
   const late = unpaid.filter((i) => i.due_date && i.due_date < now);
-  const paidThisMonth = items
-    .filter((i) => i.status === 'lunas' && i.issue_date.startsWith(now.slice(0, 7)))
-    .reduce((s, i) => s + totals(i).total, 0);
+  const paidTotal = paidItems.reduce((s, i) => s + totals(i).total, 0);
 
   const [tab, setTab] = useState<'aktif' | 'dp' | 'telat' | 'lunas'>('aktif');
   const partial = unpaid.filter(i => i.paid_amount > 0 && totals(i).due > 0);
   const shown = tab === 'dp' ? partial : tab === 'telat' ? late : tab === 'aktif' ? unpaid : paidItems;
 
   return (
-    <Page title="Invoice" subtitle={formatLongDate()} scroll={false}>
+    <Page title="Tagihan" subtitle={formatLongDate()} scroll={false}>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 120, gap: space.md }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
@@ -93,7 +96,7 @@ export default function Invoices() {
         {/* Ringkasan tagihan, satu kartu seperti Beranda */}
         <Hero>
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.text, fontSize: 14 }}>Belum dibayar klien</Text>
-          <Text style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: 30 }}>{rupiah(outstanding)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: 30 }}>{rupiah(outstanding)}</Text>
           <View
             style={{
               flexDirection: 'row',
@@ -107,7 +110,7 @@ export default function Invoices() {
             <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
             <HeroStat label="Lewat tempo" value={String(late.length)} warn={late.length > 0} />
             <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
-            <HeroStat label="Lunas bulan ini" value={rupiahShort(paidThisMonth)} />
+            <HeroStat label="Total lunas" value={rupiahShort(paidTotal)} />
           </View>
         </Hero>
 
@@ -140,7 +143,7 @@ export default function Invoices() {
                 <FadeIn key={item.id} index={index}>
                   <SwipeRow
                     left={isPaid ? undefined : { label: 'Lunas', icon: 'checkmark', color: c.income, onPress: () => paid(item) }}
-                    right={{ label: 'Hapus', icon: 'trash-outline', color: c.expense, onPress: () => remove(item) }}
+                    right={isPaid ? undefined : { label: 'Hapus', icon: 'trash-outline', color: c.expense, onPress: () => remove(item) }}
                   >
                     <ListItem
                       icon={isPaid ? 'checkmark-done-outline' : isLate ? 'alert-circle-outline' : 'document-text-outline'}
@@ -176,12 +179,12 @@ export default function Invoices() {
               );
             })}
             <T variant="small" style={{ textAlign: 'center', marginTop: space.xs }}>
-              {tab === 'aktif' ? 'Geser ke kanan untuk lunas, ke kiri untuk hapus.' : 'Geser ke kiri untuk hapus.'}
+              {tab === 'aktif' ? 'Geser ke kanan untuk lunas, ke kiri untuk hapus.' : tab === 'lunas' ? 'Buka invoice untuk membatalkan pelunasan.' : 'Geser ke kiri untuk hapus.'}
             </T>
           </View>
         )}
       </ScrollView>
-      <Fab onPress={() => router.push('/invoice/form')} />
+      <Fab label="Invoice baru" onPress={() => router.push('/invoice/form')} />
     </Page>
   );
 }
