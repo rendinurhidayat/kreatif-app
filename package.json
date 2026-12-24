@@ -25,6 +25,7 @@
     "expo-splash-screen": "~58.0.12",
     "expo-status-bar": "~58.0.4",
     "expo-web-browser": "~58.0.7",
+    "qrcode-generator": "^2.0.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -40,8 +41,8 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
-    "typescript": "~6.0.3",
-    "eslint-config-expo": "~58.0.4"
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
@@ -51,5 +52,13 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    },
+    "@expo/fingerprint": {
+      "minimatch": "11.0.22"
+    }
+  }
 }

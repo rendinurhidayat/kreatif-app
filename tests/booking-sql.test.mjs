@@ -13,6 +13,12 @@ test('booking migration: anonymous submission, scope isolation, schedule recheck
       create role anon;create role authenticated;create role service_role;
       create schema auth;grant usage on schema auth to anon,authenticated,service_role;
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+      create schema storage;grant usage on schema storage to anon,authenticated;
+      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));
+      alter table storage.objects enable row level security;grant select,insert,update,delete on storage.objects to anon,authenticated;
+      -- Deliberately broad legacy policy: restrictive booking guards must still protect the new bucket.
+      create policy legacy_storage on storage.objects for all to anon,authenticated using(true) with check(true);
       create table public.teams(id uuid primary key,owner_id uuid not null,name text);
       create function public.is_team_owner(t uuid) returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.teams where id=t and owner_id=auth.uid())$$;
       create table public.packages(id uuid primary key,owner_id uuid not null,name text,job_type text,price bigint,description text);
@@ -25,6 +31,8 @@ test('booking migration: anonymous submission, scope isolation, schedule recheck
       insert into public.push_subscriptions values('${owner}');
     `);
     await db.exec(await fs.readFile('supabase/019_client_booking.sql','utf8'));
+    await db.exec(await fs.readFile('supabase/020_booking_qr_photo_reschedule.sql','utf8'));
+    assert.deepEqual((await q("select public, file_size_limit::int as limit,allowed_mime_types from storage.buckets where id='booking-references'"))[0],{public:false,limit:4194304,allowed_mime_types:['image/jpeg','image/png','image/webp']});
     const [[day,day2,day3,day4]]= [(await q("select ((now() at time zone 'Asia/Jakarta')::date+4)::text as d,((now() at time zone 'Asia/Jakarta')::date+5)::text as d2,((now() at time zone 'Asia/Jakarta')::date+6)::text as d3,((now() at time zone 'Asia/Jakarta')::date+7)::text as d4")).map(x=>[x.d,x.d2,x.d3,x.d4])[0]];
     await role('authenticated',crew);
     await assert.rejects(q("select public.save_booking_settings($1,true,'QA',$2,30,$3,'terms','question')",[team,[pkg],[day2]]),/Akses ditolak/);
@@ -49,13 +57,24 @@ test('booking migration: anonymous submission, scope isolation, schedule recheck
     await assert.rejects(submit({...details,shoot_date:day2,shoot_until:day2}),/Jadwal/);
     const key=randomUUID(),first=await submit(details,key);
     assert.equal(first.status,'pending');assert.equal((await submit(details,key)).receipt,first.receipt);
+    const photo=first.receipt+'/reference';
+    await assert.rejects(q("insert into storage.objects(bucket_id,name) values('booking-references',$1)",[randomUUID()+'/reference']),/row-level security/);
+    await assert.rejects(q("insert into storage.objects(bucket_id,name) values('booking-references',$1)",[first.receipt+'/evil.svg']),/row-level security/);
+    await q("insert into storage.objects(bucket_id,name) values('booking-references',$1)",[photo]);
+    assert.equal((await q("select * from storage.objects where bucket_id='booking-references'")).length,0);
+    await assert.rejects(q("insert into storage.objects(bucket_id,name) values('booking-references',$1)",[photo]),/duplicate key/);
+    assert.equal((await q("select public.booking_status($1,$2) as r",[token,first.receipt]))[0].r.reference_uploaded,true);
     const second=await submit({...details,phone:'081234567891'});assert.notEqual(first.receipt,second.receipt);
     assert.equal((await q("select public.booking_status($1,$2) as r",[token,randomUUID()]))[0].r,null);
     assert.equal((await q("select public.booking_status($1,$2) as r",[token,first.receipt]))[0].r.portal_token,null);
     await db.exec('reset role');assert.equal((await q("select count(*)::int as n from public.projects"))[0].n,0);
     await role('authenticated',crew);assert.equal((await q('select * from public.booking_requests')).length,0);
     await role('authenticated',other);assert.equal((await q('select * from public.booking_requests')).length,0);
-    await role('authenticated',owner);let b=(await q('select * from public.booking_requests where receipt=$1',[first.receipt]))[0];const b2=(await q('select * from public.booking_requests where receipt=$1',[second.receipt]))[0];
+    assert.equal((await q("select * from storage.objects where bucket_id='booking-references'")).length,0);
+    await role('authenticated',owner);
+    assert.equal((await q("select * from storage.objects where bucket_id='booking-references'")).length,1);
+    assert.equal((await q("delete from storage.objects where bucket_id='booking-references' returning id")).length,0);
+    let b=(await q('select * from public.booking_requests where receipt=$1',[first.receipt]))[0];const b2=(await q('select * from public.booking_requests where receipt=$1',[second.receipt]))[0];
     await role('authenticated',crew);await assert.rejects(q("select public.review_booking($1,'approve')",[b.id]),/Akses ditolak/);
     await role('authenticated',owner);
     await assert.rejects(q("update public.booking_requests set status='confirmed' where id=$1",[b.id]),/permission denied/);
@@ -73,6 +92,47 @@ test('booking migration: anonymous submission, scope isolation, schedule recheck
     assert.equal((await q("select (public.review_booking($1,'confirm_dp')).status as status",[b.id]))[0].status,'confirmed');
     await role('anon');assert.ok((await q("select public.booking_status($1,$2) as r",[token,first.receipt]))[0].r.portal_token);
     assert.equal(await check(day),false);assert.equal(await check(day,day,'12:00','13:00'),true);
+    // Receipt request: wrong receipt, blocked dates and unchanged date fail.
+    const req=async (receipt,d,last=d,st='10:00',en='13:00')=>q("select public.request_booking_reschedule($1,$2,$3,$4,$5,$6)",[token,receipt,d,last,st,en]);
+    const review=async (action,expected)=>q("select (public.review_booking_reschedule($1,$2,$3)).*",[b.id,action,expected]);
+    await assert.rejects(req(randomUUID(),day3),/Booking tidak tersedia/);
+    await assert.rejects(req(first.receipt,day2),/Jadwal/);
+    await assert.rejects(req(first.receipt,day,day,'09:00','12:00'),/berbeda/);
+    await req(first.receipt,day,day,'10:00','13:00');
+    await req(first.receipt,day,day,'10:00','13:00'); // idempotent retry
+    await assert.rejects(req(first.receipt,day3),/masih menunggu/);
+    const current=(await q("select public.booking_status($1,$2) as r",[token,first.receipt]))[0].r;
+    assert.equal(current.reschedule_result,'pending');assert.equal(current.shoot_time,'09:00:00');assert.equal(current.reschedule_start,'10:00:00');
+    const portal=current.portal_token;
+    await role('authenticated',owner);
+    const expected=(await q("select reschedule_requested_at::text as ts from public.booking_requests where id=$1",[b.id]))[0].ts;
+    await role('authenticated',crew);await assert.rejects(review('approve',expected),/Akses ditolak/);
+    await role('authenticated',other);await assert.rejects(review('approve',expected),/Akses ditolak/);
+    await role('authenticated',owner);await assert.rejects(review('approve','2020-01-01'),/diperbarui/);
+    // Conflict can appear after the client requests it; recheck at approval.
+    await db.exec('reset role');
+    const conflict=(await q("insert into public.projects(team_id,shoot_date,shoot_time,shoot_end) values($1,$2,'12:00','14:00') returning id",[team,day]))[0].id;
+    await role('authenticated',owner);await assert.rejects(review('approve',expected),/bentrok/);
+    await db.exec('reset role');await q("delete from public.projects where id=$1",[conflict]);
+    await role('authenticated',owner);const moved=(await review('approve',expected))[0];
+    assert.equal(moved.project_id,b.project_id);assert.equal(moved.invoice_id,b.invoice_id);assert.equal(moved.status,'confirmed');
+    assert.equal((await review('approve',expected))[0].project_id,b.project_id);
+    await db.exec('reset role');
+    const job=(await q("select shoot_time::text as st,shoot_end::text as en,portal_token from public.projects where id=$1",[b.project_id]))[0];
+    assert.deepEqual(job,{st:'10:00:00',en:'13:00:00',portal_token:portal});
+    assert.equal(Number((await q("select paid_amount from public.invoices where id=$1",[b.invoice_id]))[0].paid_amount),30001);
+    await role('anon');
+    const updated=(await q("select public.booking_status($1,$2) as r",[token,first.receipt]))[0].r;
+    assert.equal(updated.reschedule_result,'approved');assert.equal(updated.shoot_time,'10:00:00');assert.equal(updated.portal_token,portal);
+    assert.equal(updated.reference_allowed,false);
+    await assert.rejects(q("insert into storage.objects(bucket_id,name) values('booking-references',$1)",[photo]),/row-level security|duplicate key/);
+    await assert.rejects(req(first.receipt,day3),/10 menit/);
+    await db.exec('reset role');await q("update public.booking_requests set reschedule_requested_at=now()-interval '11 minutes' where id=$1",[b.id]);
+    await role('anon');await req(first.receipt,day3);
+    await role('authenticated',owner);
+    const expected2=(await q("select reschedule_requested_at::text as ts from public.booking_requests where id=$1",[b.id]))[0].ts;
+    await assert.rejects(review('reject',expected),/diperbarui/);
+    assert.equal((await review('reject',expected2))[0].reschedule_result,'rejected');
     // Overnight and no-time existing jobs also block requested ranges.
     await db.exec('reset role');await q("insert into public.projects(team_id,shoot_date,shoot_time,shoot_end) values($1,$2,'23:00','02:00'),($1,$3,null,null)",[team,day3,day4]);
     await role('anon');assert.equal(await check(day4,day4,'01:00','02:00'),false);assert.equal(await check(day4,day4,'10:00','11:00'),false);

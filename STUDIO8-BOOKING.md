@@ -25,3 +25,10 @@ Migrasi `supabase/019_client_booking.sql` dijalankan satu kali setelah migrasi 0
 - `PGLITE_MODULE=/path/to/pglite/dist/index.js node --experimental-strip-types --test tests/booking-sql.test.mjs`
 - Export web dengan Supabase dummy, serve SPA localhost 4173, jalankan `python tests/booking-web.py` dengan Playwright Chromium.
 - SQL tests menggunakan database terisolasi; UI tests menggunakan fixture dengan data sintetis. Uji ulang production tanpa pembuatan job/transaksi contoh.
+
+### QR, foto referensi, dan reschedule (020)
+
+- Pemilik studio dapat membuka QR dan mengunduh SVG dari halaman Booking klien. QR memuat tautan form publik saja, bukan tautan status privat.
+- Klien boleh memilih satu foto JPG, PNG atau WebP (maksimum 4 MB). Dibuat setelah booking berhasil; kegagalan foto tidak menggandakan booking. Klien dapat mencoba kembali dari halaman status saat permintaan masih pending, hingga tujuh hari. Bucket privat, unggah ke path receipt yang unik, tanpa overwrite; akses baca hanya owner studio melalui signed URL 5 menit. Klien tidak boleh mengirim foto sensitif. Foto dapat mengandung metadata perangkat: pilih foto referensi yang aman dibagikan.
+- Klien mengajukan jadwal baru lewat tautan status privat. Owner meninjau di filter Reschedule; jadwal lama berlaku hingga disetujui. Pemeriksaan bentrok dilakukan pada pengajuan dan persetujuan, mengecualikan job yang sedang dipindah. Job, invoice, portal dan pembayaran mempertahankan identitasnya; perubahan job manual terdeteksi dan harus ditinjau sebelum persetujuan. Booking lama tetap tersedia. Pengingat harian mencakup pengajuan reschedule aktif.
+- Jalankan migration 020 setelah 019. Tidak menghapus atau menulis ulang tabel bisnis; gunakan rollback transaksi hanya untuk dry-run.

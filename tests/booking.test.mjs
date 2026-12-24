@@ -18,3 +18,12 @@ test('invoice deposit rounds up and submission keys are cryptographic UUIDs',()=
   assert.equal(dpAmount(100001,30),30001);
   const a=newSubmissionId(),b=newSubmissionId();assert.ok(isUuid(a));assert.notEqual(a,b);
 });
+
+import { imageReferenceMime,MAX_REFERENCE_BYTES } from '../src/lib/booking-photo-validation.ts';
+test('reference image types and 4 MB limit',()=>{
+  assert.equal(imageReferenceMime(Uint8Array.from([255,216,255,0])),'image/jpeg');
+  assert.equal(imageReferenceMime(Uint8Array.from([137,80,78,71,13,10,26,10])),'image/png');
+  assert.equal(imageReferenceMime(Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80])),'image/webp');
+  assert.throws(()=>imageReferenceMime(new TextEncoder().encode('<svg/>')),/JPG/);
+  assert.throws(()=>imageReferenceMime(new Uint8Array(MAX_REFERENCE_BYTES+1)),/4 MB/);
+});
