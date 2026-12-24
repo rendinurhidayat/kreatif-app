@@ -6,7 +6,7 @@ import { Logo } from '../components/brand';
 import { Button, Card, DateField, ErrorText, Field, FormSection, LoadingCards, Pill, Row, SafeTop, T, TimeField, Chips } from '../components/ui';
 import { bookingError, bookingUrl, checkSlot, getContext, getReceipt, statusLabel, statusTone, submitBooking, type BookingContext, type Receipt } from '../lib/booking';
 import { contactError, dpAmount, isUuid, newSubmissionId, scheduleError } from '../lib/booking-validation';
-import { rupiah } from '../lib/keuangan';
+import { formatDate, rupiah } from '../lib/keuangan';
 import { portalUrl } from '../lib/portal';
 import { jobTypes, kinds, type Kind } from '../lib/proyek';
 import { fonts, useAppearance, useColors, useIsDark } from '../lib/theme';
@@ -31,6 +31,7 @@ function BookingForm({token,receiptId}:{token:string;receiptId:string}) {
   const [location,setLocation]=useState(''), [notes,setNotes]=useState(''), [answer,setAnswer]=useState(''), [reference,setReference]=useState('');
   const [consent,setConsent]=useState(false), [website,setWebsite]=useState('');
   const [busy,setBusy]=useState(false), [checking,setChecking]=useState(false), [slot,setSlot]=useState<{key:string;free:boolean}|null>(null);
+  const [checkIssue,setCheckIssue]=useState<{key:string;text:string}|null>(null);
   const submission=useRef(''), locked=useRef(false);
   const load=useCallback(async()=>{
     setLoading(true);setError('');setNotice('');
@@ -49,9 +50,9 @@ function BookingForm({token,receiptId}:{token:string;receiptId:string}) {
   const estimate=selected&&context?dpAmount(selected.price,context.dp_percent):0;
   function changeService(value:string){setService(value);setPackageId('');}
   async function check(){
-    const problem=scheduleError(day,dateEnd,start,end);setError(problem);if(problem)return;
+    const problem=scheduleError(day,dateEnd,start,end);setCheckIssue(problem?{key:slotKey,text:problem}:null);if(problem)return;
     setChecking(true);setSlot(null);
-    try{setSlot({key:slotKey,free:await checkSlot(token,day,dateEnd,start,end)});}catch(e){setError(bookingError(e));}finally{setChecking(false);}
+    try{setSlot({key:slotKey,free:await checkSlot(token,day,dateEnd,start,end)});}catch(e){setCheckIssue({key:slotKey,text:bookingError(e)});}finally{setChecking(false);}
   }
   async function submit(){
     if(locked.current||!context)return;
@@ -102,6 +103,7 @@ function BookingForm({token,receiptId}:{token:string;receiptId:string}) {
             <DateField label="Tanggal akhir (opsional, jika lebih dari satu hari)" value={last} onChange={setLast} optional/>
             <Row style={{alignItems:'flex-start'}}><View style={{flex:1,minWidth:0}}><TimeField label="Jam mulai" value={start} onChange={setStart}/></View><View style={{flex:1,minWidth:0}}><TimeField label="Jam selesai" value={end} onChange={setEnd}/></View></Row>
             <Button title="Cek ketersediaan jadwal" icon="calendar-outline" variant="secondary" loading={checking} onPress={check}/>
+            {checkIssue?.key===slotKey&&<ErrorText>{checkIssue.text}</ErrorText>}
             {slot?.key===slotKey&&<T color={slot.free?c.income:c.expense}>{slot.free?'Jadwal tersedia untuk diajukan. Belum merupakan reservasi.':'Jadwal tidak tersedia. Pilih waktu lain.'}</T>}
             <Field label="Lokasi acara" accessibilityLabel="Lokasi acara" placeholder="Nama venue, kota, alamat" value={location} onChangeText={setLocation} maxLength={250}/>
           </FormSection>
@@ -119,12 +121,12 @@ function BookingForm({token,receiptId}:{token:string;receiptId:string}) {
           <Card style={{gap:13,padding:18}}><T variant="heading">Ringkasan booking</T>
             <T variant="small">Layanan</T><T>{serviceName||'Belum dipilih'}</T>
             <T variant="small">Paket</T><T>{selected?.name??'Penawaran khusus'}</T>
-            <T variant="small">Jadwal</T><T>{day?day+(last&&last!==day?' – '+last:''):'Belum dipilih'}{start&&end?' · '+start+'–'+end+' WIB':''}</T>
+            <T variant="small">Jadwal</T><T>{day?formatDate(day)+(last&&last!==day?' – '+formatDate(last):''):'Belum dipilih'}{start&&end?' · '+start+'–'+end+' WIB':''}</T>
             <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:13,gap:7}}><T variant="small">Estimasi harga</T><T variant="title">{selected?rupiah(selected.price):'Diskusi dengan studio'}</T>{selected&&<><T variant="small">Target DP ({context.dp_percent}%)</T><T color={c.accent}>{rupiah(estimate)}</T></>}</View>
             <T variant="small">Tidak ada pembayaran online di form ini. Tunggu persetujuan dan instruksi studio.</T>
           </Card>
           <Card style={{gap:13,padding:18}}><T variant="heading">Persetujuan</T>{!!context.terms&&<T variant="small">{context.terms}</T>}
-            <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent}} onPress={()=>setConsent(v=>!v)} style={{flexDirection:'row',alignItems:'flex-start',gap:10,minHeight:44}}><Ionicons name={consent?'checkbox':'square-outline'} size={24} color={consent?c.accent:c.muted}/><View style={{flex:1}}><T variant="small">Saya setuju data di atas digunakan oleh studio untuk memproses booking dan menghubungi saya.</T></View></Pressable>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent}} onPress={()=>{setConsent(v=>!v);if(error==='Setujui pengiriman data booking terlebih dahulu.')setError('');}} style={{flexDirection:'row',alignItems:'flex-start',gap:10,minHeight:44}}><Ionicons name={consent?'checkbox':'square-outline'} size={24} color={consent?c.accent:c.muted}/><View style={{flex:1}}><T variant="small">Saya setuju data di atas digunakan oleh studio untuk memproses booking dan menghubungi saya.</T></View></Pressable>
             <ErrorText>{error}</ErrorText><Button title="Kirim permintaan booking" icon="send-outline" loading={busy} onPress={submit}/>
             {error.includes('Muat ulang')&&<Button title="Muat ulang form" variant="secondary" onPress={load}/>}
           </Card>

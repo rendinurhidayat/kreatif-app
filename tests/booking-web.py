@@ -74,6 +74,7 @@ def run():
             exact(page,'Kirim permintaan booking').click();visible(page,'Setujui pengiriman data booking')
             assert state['submits']==0
             page.get_by_role('checkbox').click()
+            assert not page.get_by_text('Setujui pengiriman data booking terlebih dahulu.',exact=True).is_visible()
             page.screenshot(path=f'/tmp/booking-form-{width}.png',full_page=True)
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             exact(page,'Kirim permintaan booking').click();visible(page,'Status booking');visible(page,'Menunggu review')
