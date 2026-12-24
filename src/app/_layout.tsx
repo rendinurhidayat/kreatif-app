@@ -26,13 +26,13 @@ export default function RootLayout() {
 function WorkspaceShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   const { session } = useAuth();
-  const { ready, isPkl } = useRole();
+  const { ready, isPkl, isOwner } = useRole();
   const pathname = usePathname();
   const c = useColors();
-  const publicPage = pathname === '/login' || pathname === '/sandi' || pathname.startsWith('/portal/');
+  const publicPage = pathname === '/login' || pathname === '/sandi' || pathname.startsWith('/portal/') || pathname === '/booking';
   const desktop = Platform.OS === 'web' && width >= 1000 && !!session && ready && !publicPage;
   return <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
-    {desktop && <DesktopSidebar isPkl={isPkl} />}
+    {desktop && <DesktopSidebar isPkl={isPkl} isOwner={isOwner} />}
     <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
   </View>;
 }
@@ -90,6 +90,8 @@ function AppRoot() {
             <Stack.Screen name="paket" options={sub} />
             <Stack.Screen name="akun/absensi" options={sub} />
             <Stack.Screen name="asisten" options={sub} />
+            <Stack.Screen name="booking" options={{ headerShown: false, title: 'Booking klien' }} />
+            <Stack.Screen name="booking-admin" options={sub} />
             <Stack.Screen name="portal/[token]" options={{ headerShown: false, title: 'Progres job' }} />
           </Stack></WorkspaceShell>
           <DialogHost />

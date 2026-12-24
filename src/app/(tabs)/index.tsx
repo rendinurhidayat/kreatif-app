@@ -30,6 +30,7 @@ import { formatDay, formatLongDate, monthShort, rupiah, today } from '../../lib/
 import { totals } from '../../lib/invoice';
 import { formatTime, invoiceReminderText, openWhatsAppTo, shootReminderText } from '../../lib/kontak';
 import { fonts, radius, space, useColors } from '../../lib/theme';
+import { pendingBookings } from '../../lib/booking';
 import { useRole } from '../../lib/peran';
 
 export default function Beranda() {
@@ -40,7 +41,8 @@ export default function Beranda() {
   const { session } = useAuth();
   const name = displayName(session?.user);
 
-  const { ready, isPkl, failure, retry } = useRole();
+  const { ready, isPkl, isOwner, team, failure, retry } = useRole();
+  const [pending,setPending] = useState<{team:string,count:number}|null>(null);
   const [data, setData] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +69,16 @@ export default function Beranda() {
     }, [load, ready, isPkl]),
   );
 
+  useFocusEffect(useCallback(() => {
+    let active=true;
+    if(ready && isOwner && team) {
+      const load=()=>pendingBookings(team.id).then(count=>{if(active)setPending({team:team.id,count});}).catch(()=>{if(active)setPending(null);});
+      void load();
+      const timer=setInterval(load,30000);
+      return ()=>{active=false;clearInterval(timer);};
+    }
+    return ()=>{active=false;};
+  },[ready,isOwner,team]));
   if (failure && !ready) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
     <Pressable onPress={retry}><T>Peran belum dimuat. Ketuk untuk mencoba lagi.</T></Pressable>
   </View>;
@@ -110,6 +122,9 @@ export default function Beranda() {
             <T color="#101614" style={{ fontFamily: fonts.numBold, fontSize: 13 }}>Job baru</T>
           </Pressable>
         </View>
+        {isOwner && <Pressable accessibilityRole="button" accessibilityLabel="Booking klien" onPress={()=>router.push('/booking-admin')}>
+          <Card style={{padding:15,gap:5}}><Row><View style={{width:42,height:42,borderRadius:12,backgroundColor:c.pastelBlue,alignItems:'center',justifyContent:'center'}}><Ionicons name="calendar-clear-outline" size={22} color={c.accent}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Booking klien</T><T variant="small">{pending && pending.team===team?.id && pending.count>0 ? pending.count+' permintaan menunggu review' : 'Kelola permintaan dan tautan booking'}</T></View><Ionicons name="chevron-forward" color={c.muted} size={20}/></Row></Card>
+        </Pressable>}
         <ErrorText>{error}</ErrorText>
         {!data && loading && <LoadingCards label="Memuat ringkasan studio…" />}
         {data && <View style={{ flexDirection: wide ? 'row' : 'column', gap: space.lg }}>

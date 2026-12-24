@@ -14,6 +14,7 @@ import { isEnabled, remindersSupported, setEnabled, syncReminders } from '../../
 import { disablePush, enablePush, pushHint, pushState, type PushState } from '../../lib/push';
 import { supabase } from '../../lib/supabase';
 import { fonts, radius, space, useColors, useAppearance, type Colors } from '../../lib/theme';
+import { useRole } from '../../lib/peran';
 import { showAlert } from '../../lib/dialog';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -21,6 +22,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export default function Akun() {
   const { session } = useAuth();
   const user = session?.user;
+  const { ready, isOwner } = useRole();
   const c = useColors();
   const { mode, setMode } = useAppearance();
   const { width } = useWindowDimensions();
@@ -218,6 +220,8 @@ export default function Akun() {
               onPress={() => router.push('/paket')}
               c={c}
             />
+            {ready && isOwner && <MenuRow icon="calendar-clear-outline" tone={c.pastelBlue} color={c.accent}
+              title="Booking Klien" subtitle="Form publik dan permintaan masuk" onPress={() => router.push('/booking-admin')} c={c} />}
             <MenuRow
               icon="people-outline"
               tone={c.pastelIndigo}

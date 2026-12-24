@@ -6,7 +6,7 @@ import { Avatar, Row, T, type IconName } from './ui';
 import { useAuth, displayName, avatarOf } from '../lib/auth';
 import { space, radius, useColors, useAppearance, useIsDark } from '../lib/theme';
 
-export function DesktopSidebar({ isPkl }: { isPkl: boolean }) {
+export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: boolean }) {
   const c = useColors();
   const pathname = usePathname();
   const { setMode } = useAppearance();
@@ -19,6 +19,7 @@ export function DesktopSidebar({ isPkl }: { isPkl: boolean }) {
       { title: 'Studio', path: '/', icon: 'home-outline' },
       { title: 'Produksi', path: '/proyek', icon: 'calendar-outline' },
       { title: 'Klien', path: '/klien', icon: 'people-outline' },
+      ...(isOwner ? [{ title: 'Booking', path: '/booking-admin' as Href, icon: 'calendar-clear-outline' as IconName }] : []),
       { title: 'Keuangan', path: '/keuangan', icon: 'wallet-outline' },
       { title: 'Tagihan', path: '/invoice', icon: 'receipt-outline' },
       { title: 'Tim & PKL', path: '/tim', icon: 'id-card-outline' },
