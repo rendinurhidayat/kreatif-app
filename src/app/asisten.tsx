@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,6 +13,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAuth } from '../lib/auth';
+import { getMyTeam } from '../lib/proyek';
+import { stageAssistantDraft, validateAssistantDraft, type AssistantDraft } from '../lib/assistant-draft';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,11 +31,14 @@ type Msg = {
   content: string;
   imageUri?: string;
   time: string;
-  isScheduleSaved?: boolean;
+  draft?: AssistantDraft;
 };
 
 export default function Asisten() {
   const c = useColors();
+  const uid = useAuth().session?.user.id;
+  const sending = useRef(false);
+  const openingDraft = useRef(false);
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList<Msg>>(null);
 
@@ -102,8 +108,20 @@ export default function Asisten() {
     },
   ];
 
+  async function openDraft(draft: AssistantDraft) {
+    if (!uid || openingDraft.current) return;
+    openingDraft.current = true;
+    try {
+      const team = await getMyTeam();
+      if (!team) throw new Error('Buat atau gabung tim sebelum membuat job.');
+      router.push({ pathname: '/proyek/form', params: { team: team.id, draft: stageAssistantDraft(uid, draft) } });
+    } catch (e) { setError((e as Error).message); }
+    finally { openingDraft.current = false; }
+  }
+
   async function pickImage() {
     tap();
+    try {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: false,
@@ -113,21 +131,25 @@ export default function Asisten() {
 
     if (!result.canceled && result.assets[0]) {
       const asset = result.assets[0];
-      setSelectedImage({
-        uri: asset.uri,
-        base64: asset.base64 || '',
-        mimeType: asset.mimeType || 'image/jpeg',
-      });
+      if (!asset.base64 || asset.base64.length > 5_500_000) throw new Error('Gambar terlalu besar atau tidak dapat dibaca. Pilih gambar maksimal 4 MB.');
+      const base64 = asset.base64;
+      const mimeType = base64.startsWith('/9j/') ? 'image/jpeg' : base64.startsWith('iVBORw0KGgo') ? 'image/png' : base64.startsWith('UklGR') ? 'image/webp' : null;
+      if (!mimeType) throw new Error('Format gambar belum didukung. Pilih JPG, PNG, atau WebP.');
+      setSelectedImage({ uri: asset.uri, base64, mimeType });
+      setError(null);
     }
+    } catch (e) { setError((e as Error).message); }
   }
 
   async function send(content: string) {
     const question = content.trim();
-    if ((!question && !selectedImage) || busy) return;
+    if ((!question && !selectedImage) || sending.current) return;
+    if (question.length > 4000) { setError('Pesan terlalu panjang (maksimal 4.000 karakter).'); return; }
+    sending.current = true;
     tap();
 
     const userMessageContent =
-      question || 'Tolong baca screenshot chat WhatsApp ini dan masukkan ke jadwal proyek.';
+      question || 'Tolong baca screenshot chat WhatsApp ini dan buat draf jadwal proyek untuk saya tinjau.';
 
     const userMsg: Msg = {
       id: `${Date.now()}-u`,
@@ -149,13 +171,13 @@ export default function Asisten() {
     setError(null);
     setBusy(true);
 
-    let data: { reply?: string; error?: string } | null = null;
+    let data: { reply?: string; error?: string; draft?: unknown } | null = null;
     let reason: string | undefined;
 
     try {
-      const res = await supabase.functions.invoke<{ reply?: string; error?: string }>('asisten', {
+      const res = await supabase.functions.invoke<{ reply?: string; error?: string; draft?: unknown }>('asisten', {
         body: {
-          messages: next.map((m) => ({ role: m.role, content: m.content })),
+          messages: next.slice(-19).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) })),
           image: imgPayload,
         },
         timeout: 60000,
@@ -174,6 +196,7 @@ export default function Asisten() {
     } catch (e) {
       reason = `Tidak ada respons dari asisten (${(e as Error).message}). Cek koneksi internetmu.`;
     } finally {
+      sending.current = false;
       setBusy(false);
     }
 
@@ -181,19 +204,19 @@ export default function Asisten() {
       setError(reason ?? 'Tidak ada jawaban.');
       setMessages(messages);
       setText(question);
+      setSelectedImage(selectedImage);
       return;
     }
 
     const cleanText = data.reply.replace(/\*\*/g, '').trim();
-    const isSaved =
-      cleanText.includes('✓ Berhasil!') || cleanText.includes('otomatis tersimpan');
+    const draft = validateAssistantDraft(data.draft);
 
     const botMsg: Msg = {
       id: `${Date.now()}-a`,
       role: 'assistant',
       content: cleanText,
       time: getNowTime(),
-      isScheduleSaved: isSaved,
+      draft: draft ?? undefined,
     };
 
     setMessages([...next, botMsg]);
@@ -235,7 +258,7 @@ export default function Asisten() {
             </View>
           </Row>
           <T variant="small" numberOfLines={1}>
-            Auto-schedule chat WA, cek proyek & laporan kas
+            Draf jadwal dari chat WA, proyek & laporan kas
           </T>
         </View>
         {messages.length > 0 && (
@@ -243,8 +266,11 @@ export default function Asisten() {
             icon="refresh"
             label="Baru"
             onPress={() => {
+              if (sending.current) return;
               tap();
               setMessages([]);
+              setSelectedImage(null);
+              setText('');
               setError(null);
             }}
           />
@@ -279,9 +305,12 @@ export default function Asisten() {
                 {quickCards.map((item, idx) => (
                   <Pressable
                     key={idx}
+                    accessibilityRole="button"
+                    disabled={busy}
                     onPress={item.action}
                     style={({ pressed }) => ({
-                      width: '48.2%',
+                      flexBasis: '46%',
+                      flexGrow: 1,
                       backgroundColor: c.surface,
                       borderRadius: radius.md,
                       padding: space.md,
@@ -312,6 +341,8 @@ export default function Asisten() {
               ].map((q) => (
                 <Pressable
                   key={q}
+                  accessibilityRole="button"
+                  disabled={busy}
                   onPress={() => send(q)}
                   style={({ pressed }) => ({
                     backgroundColor: c.surface,
@@ -377,7 +408,9 @@ export default function Asisten() {
                   <Image
                     source={{ uri: item.imageUri }}
                     style={{
-                      width: 220,
+                      width: '100%',
+                      minWidth: 140,
+                      maxWidth: 220,
                       height: 165,
                       borderRadius: radius.sm,
                       resizeMode: 'cover',
@@ -389,30 +422,16 @@ export default function Asisten() {
                   {item.content}
                 </T>
 
-                {/* Badge Konfirmasi Sukses Simpan Proyek */}
-                {item.isScheduleSaved && (
-                  <View
-                    style={{
-                      backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                      borderRadius: radius.sm,
-                      paddingHorizontal: 10,
-                      paddingVertical: 7,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <Ionicons name="checkmark-circle" size={16} color="#10B981" />
-                    <T
-                      style={{
-                        fontSize: 12,
-                        fontWeight: '600',
-                        color: '#10B981',
-                        flex: 1,
-                      }}
-                    >
-                      Tersimpan Otomatis ke Jadwal Proyek
-                    </T>
+                {item.draft && (
+                  <View style={{ gap: 8, padding: 10, borderRadius: radius.sm, backgroundColor: c.bg }}>
+                    <T style={{ fontWeight: '700' }}>Draf job · belum disimpan</T>
+                    <T>{item.draft.title}</T>
+                    {item.draft.shoot_date && <T variant="small">Shooting: {item.draft.shoot_date} {item.draft.shoot_time ?? ''}</T>}
+                    {item.draft.client && <T variant="small">Klien: {item.draft.client}</T>}
+                    <Pressable accessibilityRole="button" disabled={busy} onPress={() => openDraft(item.draft!)}
+                      style={{ padding: 12, borderRadius: radius.sm, backgroundColor: c.accent, alignItems: 'center' }}>
+                      <T color="#FFFFFF" style={{ fontWeight: '700' }}>Tinjau formulir job</T>
+                    </Pressable>
                   </View>
                 )}
 
@@ -491,7 +510,7 @@ export default function Asisten() {
             />
             <View style={{ flex: 1 }}>
               <T style={{ fontWeight: '600', fontSize: 13 }}>Screenshot Chat Siap Dikirim</T>
-              <T variant="small">Ketuk tombol kirim untuk auto-schedule</T>
+              <T variant="small">Kirim untuk menyusun draf. Periksa sebelum simpan.</T>
             </View>
             <Pressable
               onPress={() => {
@@ -529,6 +548,8 @@ export default function Asisten() {
         >
           {/* Tombol Pilih Gambar / Screenshot */}
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lampirkan gambar"
             onPress={pickImage}
             disabled={busy}
             style={({ pressed }) => ({
@@ -551,6 +572,8 @@ export default function Asisten() {
             placeholder="Tulis pertanyaan atau tempel chat WA..."
             placeholderTextColor={c.muted}
             multiline
+            maxLength={4000}
+            editable={!busy}
             style={{
               flex: 1,
               maxHeight: 110,
@@ -565,6 +588,8 @@ export default function Asisten() {
 
           {/* Tombol Kirim */}
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kirim pesan"
             onPress={() => send(text)}
             disabled={busy || (!text.trim() && !selectedImage)}
             style={({ pressed }) => {

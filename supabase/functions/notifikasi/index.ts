@@ -7,7 +7,19 @@ import webpush from 'npm:web-push@3.6.7';
 type Reminder = { user_id: string; title: string; body: string; url: string };
 type Subscription = { endpoint: string; user_id: string; p256dh: string; auth: string };
 
+// Only established web-push providers; subscriptions are user-controlled input.
+function allowedEndpoint(endpoint: string) {
+  try {
+    const u = new URL(endpoint);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash) return false;
+    const host = u.hostname.toLowerCase();
+    return host === 'fcm.googleapis.com' || host === 'updates.push.services.mozilla.com' ||
+      host === 'web.push.apple.com' || host.endsWith('.push.apple.com') || host.endsWith('.notify.windows.com');
+  } catch { return false; }
+}
+
 Deno.serve(async (req) => {
+  if (req.method !== 'POST') return new Response('Metode tidak didukung', { status: 405 });
   // Hanya Cron yang tahu kata rahasia ini
   const secret = Deno.env.get('CRON_SECRET');
   if (!secret || req.headers.get('x-cron-secret') !== secret) {
@@ -24,7 +36,7 @@ Deno.serve(async (req) => {
     db.rpc('due_reminders'),
     db.from('push_subscriptions').select('*'),
   ]);
-  if (error || subError) return new Response((error ?? subError)!.message, { status: 500 });
+  if (error || subError) return new Response('Gagal memuat pengingat', { status: 500 });
 
   // Gabungkan per orang supaya HP tidak penuh notifikasi
   const byUser = new Map<string, Reminder[]>();
@@ -33,16 +45,11 @@ Deno.serve(async (req) => {
   let sent = 0;
   const dead: string[] = [];
   for (const sub of (subs ?? []) as Subscription[]) {
+    if (!allowedEndpoint(sub.endpoint)) continue;
     const list = byUser.get(sub.user_id);
     if (!list?.length) continue;
-    const payload =
-      list.length === 1
-        ? { title: list[0].title, body: list[0].body, url: list[0].url }
-        : {
-            title: `${list.length} pengingat hari ini`,
-            body: list.map((r) => `${r.title}: ${r.body}`).join('\n'),
-            url: '/',
-          };
+    // Keep financial or client details off the lock screen and shared devices.
+    const payload = { title: 'STUDIO 8', body: `Ada ${list.length} pengingat hari ini. Buka STUDIO 8 untuk melihat detail.`, url: '/' };
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
@@ -54,7 +61,7 @@ Deno.serve(async (req) => {
       const status = (e as { statusCode?: number }).statusCode;
       // HP sudah mencabut izin atau langganan kedaluwarsa
       if (status === 404 || status === 410) dead.push(sub.endpoint);
-      else console.error('push gagal', status, (e as Error).message);
+      else console.error('push gagal', status);
     }
   }
   if (dead.length) await db.from('push_subscriptions').delete().in('endpoint', dead);

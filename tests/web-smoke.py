@@ -50,6 +50,8 @@ def mock(route, pkl=False):
         data = {"role": "pkl"} if single else [{"role": "pkl"}]
     elif "/rest/v1/projects?" in url:
         data = PROJECT if single else [PROJECT]
+    elif "/functions/v1/asisten" in url:
+        data = {"reply": "Berikut draf job. Tinjau dulu.", "draft": {"title": "Job Draf QA", "client": "Klien Uji", "shoot_date": "2027-01-10", "kind": "foto"}}
     elif "/rest/v1/rpc/client_portal" in url:
         data = {**PROJECT, "team": "STUDIO 8 QA"} if req.post_data_json.get("token") == PORTAL_TOKEN else None
     elif "/rest/v1/rpc/" in url:
@@ -114,6 +116,18 @@ def run():
                 if path == "/":
                     page.screenshot(path=f"/tmp/studio8-final-dashboard-{width}.png")
                 print("PASS", width, path, flush=True)
+            # AI UI flow uses fixture only: a suggestion must not write to projects before Save.
+            writes = []
+            page.on("request", lambda req: writes.append(req.url) if req.method == "POST" and "/rest/v1/projects" in req.url else None)
+            page.goto(HOST + "/asisten")
+            page.get_by_placeholder("Tulis pertanyaan atau tempel chat WA...").fill("Buat draf job QA")
+            page.get_by_label("Kirim pesan").click()
+            visible(page, "Draf job · belum disimpan")
+            page.get_by_text("Tinjau formulir job", exact=True).click()
+            page.get_by_placeholder("Misal: Prewedding Andi dan Sari").wait_for()
+            assert page.get_by_placeholder("Misal: Prewedding Andi dan Sari").input_value() == "Job Draf QA"
+            assert not writes, writes
+            print("PASS AI draft review without insert", width, flush=True)
             context.close()
         # Fresh context: public links can render without a session, and finance
         # routes redirect PKL users to their own portal instead of loading finance.
@@ -132,6 +146,8 @@ def run():
         visible(page, "Portal magang")
         assert page.url == HOST + "/absensi-pkl", page.url
         print("PASS PKL finance route guard and attendance render", flush=True)
+        assert page.get_by_label("Periksa lokasi GPS").is_visible()
+        print("PASS explicit GPS control", flush=True)
         trainee.close()
         browser.close()
 if __name__ == "__main__":

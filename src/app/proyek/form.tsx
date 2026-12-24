@@ -1,3 +1,4 @@
+import { readAssistantDraft, clearAssistantDraft } from '../../lib/assistant-draft';
 import { refreshLater } from '../../lib/pengingat';
 import { nearbyDates, overlaps, describeShoot } from '../../lib/jadwal';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -51,7 +52,7 @@ const lengths: { value: Length; label: string }[] = [
 ];
 
 export default function ProyekForm() {
-  const params = useLocalSearchParams<{ id?: string; team?: string; source?: string }>();
+  const params = useLocalSearchParams<{ id?: string; team?: string; source?: string; draft?: string }>();
   const editing = !!params.id;
   const [teamId, setTeamId] = useState(params.team ?? '');
   const [title, setTitle] = useState('');
@@ -80,6 +81,27 @@ export default function ProyekForm() {
   const [createdBy, setCreatedBy] = useState<string | null>(null);
   const me = useAuth().session?.user.id;
   const c = useColors();
+
+  // An AI suggestion is only a pre-filled form; the normal validation and Save action still apply.
+  useEffect(() => {
+    if (!params.draft || params.id || !me) return;
+    let live = true;
+    const draft = readAssistantDraft(me, params.draft);
+    void Promise.resolve().then(() => {
+    if (!live) return;
+    if (!draft) { setError('Draf Asisten sudah tidak tersedia. Isi formulir secara manual.'); return; }
+    setTitle(draft.title);
+    setClient(draft.client ?? '');
+    setKind(draft.kind ?? 'video');
+    setJobType(draft.job_type ?? '');
+    setShootDate(draft.shoot_date ?? '');
+    setDeadline(draft.deadline ?? '');
+    setShootTime(draft.shoot_time ?? '');
+    setLocation(draft.location ?? '');
+    setNotes(draft.notes ?? '');
+    });
+    return () => { live = false; };
+  }, [me, params.draft, params.id]);
 
   const [warning, setWarning] = useState<{ schedule: string; matches: string; message: string } | null>(null);
 
@@ -232,6 +254,7 @@ export default function ProyekForm() {
         if (error) throw error;
         await saveCrew(data.id, crew);
         success();
+        if (params.draft) clearAssistantDraft();
         router.replace(`/proyek/${data.id}`);
         refreshLater();
       }

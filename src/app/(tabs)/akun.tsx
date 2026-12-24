@@ -41,6 +41,7 @@ export default function Akun() {
       await (on ? enablePush() : disablePush());
       setPush(await pushState());
     } catch (e) {
+      pushState().then(setPush, () => setPush(null));
       showAlert('Notifikasi', (e as Error).message);
     } finally {
       setPushBusy(false);
@@ -77,7 +78,14 @@ export default function Akun() {
   function signOut() {
     showAlert('Keluar dari akun?', undefined, [
       { text: 'Batal', style: 'cancel' },
-      { text: 'Keluar', style: 'destructive', onPress: () => supabase.auth.signOut() },
+      { text: 'Keluar', style: 'destructive', onPress: async () => {
+        try { await disablePush(); } catch (e) {
+          showAlert('Notifikasi belum dinonaktifkan', (e as Error).message);
+          return;
+        }
+        const { error } = await supabase.auth.signOut();
+        if (error) showAlert('Gagal keluar', error.message);
+      } },
     ]);
   }
 

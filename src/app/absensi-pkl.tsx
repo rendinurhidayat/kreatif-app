@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -22,39 +22,16 @@ import {
 } from '../components/ui';
 import { PklTugas } from '../components/pkltugas';
 import { SelfieThumb } from '../components/selfie';
+import { disablePush } from '../lib/push';
 import { uploadSelfie } from '../lib/absenfoto';
+import { absenWindow, jakartaDate, validateGps, withDeadline } from '../lib/attendance-proof';
 import { useAuth, displayName, avatarOf } from '../lib/auth';
 import { changeAvatar } from '../lib/foto';
 import { success, tap } from '../lib/haptic';
-import { formatDay, formatLongDate, monthShort, today } from '../lib/keuangan';
+import { formatDay, formatLongDate, monthShort } from '../lib/keuangan';
 import { supabase } from '../lib/supabase';
 import { fonts, radius, space, useColors } from '../lib/theme';
 import { showAlert } from '../lib/dialog';
-
-// 📍 Koordinat Studio & Batasan Radius/Waktu
-const STUDIO_LOCATION = {
-  latitude: -7.376939,
-  longitude: 108.457123,
-  maxRadiusMeters: 150,
-};
-
-// Jam absen masuk: 09.00 – 10.30 WIB. Di luar jam ini tombol absen masuk terkunci.
-const ABSEN_START_HOUR = 9;
-const ABSEN_START_MINUTE = 0;
-const ABSEN_DEADLINE_HOUR = 10;
-const ABSEN_DEADLINE_MINUTE = 30;
-
-type AbsenWindow = 'belum-buka' | 'buka' | 'tutup';
-
-// Posisi jam sekarang terhadap jam absen, plus sisa menit sampai buka/tutup
-function absenWindow(now: Date): { state: AbsenWindow; minutes: number } {
-  const mins = now.getHours() * 60 + now.getMinutes();
-  const start = ABSEN_START_HOUR * 60 + ABSEN_START_MINUTE;
-  const end = ABSEN_DEADLINE_HOUR * 60 + ABSEN_DEADLINE_MINUTE;
-  if (mins < start) return { state: 'belum-buka', minutes: start - mins };
-  if (mins > end) return { state: 'tutup', minutes: 0 };
-  return { state: 'buka', minutes: end - mins };
-}
 
 const sisa = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} jam ${m % 60} mnt` : `${m} mnt`);
 
@@ -69,16 +46,6 @@ const jam = (ts: string | null | undefined) => {
   return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-function calculateDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371000;
-  const dLat = (lat2 - lat1) * (Math.PI / 180);
-  const dLon = (lon2 - lon1) * (Math.PI / 180);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
-
 export default function AbsensiPklScreen() {
   const c = useColors();
   const { session } = useAuth();
@@ -91,7 +58,7 @@ export default function AbsensiPklScreen() {
   const [tugasKey, setTugasKey] = useState(0);
   const [avatarBusy, setAvatarBusy] = useState(false);
   // Bulan yang dilihat di Riwayat, misal 2026-10
-  const [historyMonth, setHistoryMonth] = useState(today().slice(0, 7));
+  const [historyMonth, setHistoryMonth] = useState(jakartaDate().slice(0, 7));
 
   const [todayRecord, setTodayRecord] = useState<any>(null);
   const [historyList, setHistoryList] = useState<any[]>([]);
@@ -104,11 +71,11 @@ export default function AbsensiPklScreen() {
 
   // State GPS & Kamera
   const [locationValid, setLocationValid] = useState(false);
-  const [distanceText, setDistanceText] = useState('Memindai koordinat GPS...');
+  const [distanceText, setDistanceText] = useState('Ketuk untuk memeriksa lokasi GPS.');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
-  const [checkingGps, setCheckingGps] = useState(true);
-  // Posisi terakhir, ikut disimpan saat absen masuk supaya owner bisa cek
-  const [gpsPoint, setGpsPoint] = useState<{ lat: number; lng: number; distance: number } | null>(null);
+  const [checkingGps, setCheckingGps] = useState(false);
+  const checkInLock = useRef(false);
+  const gpsRequest = useRef(0);
 
   // Izin / sakit
   const [leaveKind, setLeaveKind] = useState<'izin' | 'sakit' | null>(null);
@@ -121,7 +88,7 @@ export default function AbsensiPklScreen() {
     return () => clearInterval(t);
   }, []);
 
-  const currentDate = today();
+  const currentDate = jakartaDate(clock);
 
   const loadAttendanceData = useCallback(async () => {
     const { data, error } = await supabase
@@ -152,45 +119,42 @@ export default function AbsensiPklScreen() {
   async function refreshAll() {
     setRefreshing(true);
     setTugasKey((k) => k + 1);
-    await Promise.all([loadAttendanceData(), loadAttendanceHistory(), verifyGpsLocation()]);
+    await Promise.all([loadAttendanceData(), loadAttendanceHistory()]);
     setRefreshing(false);
   }
 
-  // 🌍 Validasi Geofencing GPS
+  // Check GPS on explicit user action and repeat just before submitting attendance.
   const verifyGpsLocation = useCallback(async () => {
+    const request = ++gpsRequest.current;
     setCheckingGps(true);
+    setLocationValid(false);
     try {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setDistanceText('Izin akses GPS ditolak.');
-        setLocationValid(false);
-        setCheckingGps(false);
-        return;
-      }
-
-      let location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
-      const { latitude, longitude } = location.coords;
-
-      const distance = calculateDistanceInMeters(
-        latitude,
-        longitude,
-        STUDIO_LOCATION.latitude,
-        STUDIO_LOCATION.longitude,
-      );
-
-      setGpsPoint({ lat: latitude, lng: longitude, distance: Math.round(distance) });
-      if (distance <= STUDIO_LOCATION.maxRadiusMeters) {
-        setLocationValid(true);
-        setDistanceText(`Dalam radius studio (${Math.round(distance)}m)`);
+      let coords: { latitude: number; longitude: number; accuracy: number | null };
+      if (Platform.OS === 'web') {
+        // Expo SDK 58 web uses maximumAge: Infinity. Check-in needs a fresh fix.
+        if (typeof navigator === 'undefined' || !navigator.geolocation) throw new Error('GPS tidak didukung browser.');
+        const position = await new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: 0, timeout: 20000, enableHighAccuracy: true }));
+        coords = position.coords;
       } else {
-        setLocationValid(false);
-        setDistanceText(`Di luar radius studio (${Math.round(distance)}m). Maks ${STUDIO_LOCATION.maxRadiusMeters}m.`);
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          if (request === gpsRequest.current) setDistanceText('Izin akses GPS ditolak. Buka pengaturan perangkat.');
+          return null;
+        }
+        coords = (await withDeadline(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }), 20000)).coords;
       }
-    } catch {
-      setDistanceText('Gagal mendeteksi sinyal GPS.');
-      setLocationValid(false);
+      if (request !== gpsRequest.current) return null;
+      const result = validateGps(coords.latitude, coords.longitude, coords.accuracy);
+      setLocationValid(!!result.point);
+      setDistanceText(result.message);
+      return result.point;
+    } catch (e) {
+      const denied = typeof e === 'object' && e !== null && 'code' in e && e.code === 1;
+      if (request === gpsRequest.current) setDistanceText(denied ? 'Izin akses GPS ditolak. Buka pengaturan perangkat.' : 'Gagal mendeteksi GPS. Periksa izin/lokasi lalu coba lagi.');
+      return null;
     } finally {
-      setCheckingGps(false);
+      if (request === gpsRequest.current) setCheckingGps(false);
     }
   }, []);
 
@@ -198,29 +162,29 @@ export default function AbsensiPklScreen() {
     if (!user?.id) return;
     let live = true;
     void Promise.resolve().then(() => {
-      if (live) void Promise.all([loadAttendanceData(), loadAttendanceHistory(), verifyGpsLocation()]);
+      if (live) void Promise.all([loadAttendanceData(), loadAttendanceHistory()]);
     });
     return () => { live = false; };
-  }, [user?.id, loadAttendanceData, loadAttendanceHistory, verifyGpsLocation]);
+  }, [user?.id, loadAttendanceData, loadAttendanceHistory]);
 
   // 📸 Kamera Selfie Wajah
   async function captureSelfiePhoto() {
     try {
-      let permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
+      const permission = Platform.OS === 'web' ? null : await ImagePicker.requestCameraPermissionsAsync();
+      if (permission && !permission.granted) {
         showAlert('Izin Kamera', 'Aplikasi memerlukan akses kamera untuk verifikasi wajah.');
         return;
       }
 
       let result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.7,
         cameraType: ImagePicker.CameraType.front,
       });
 
-      if (!result.canceled && result.assets[0].uri) {
+      if (!result.canceled && result.assets[0]?.uri) {
         setPhotoUri(result.assets[0].uri);
       }
     } catch {
@@ -230,7 +194,7 @@ export default function AbsensiPklScreen() {
 
   // ⏰ Proses Check-In
   async function handleCheckInProcess() {
-    if (!user) return;
+    if (!user || checkInLock.current || todayRecord || loading) return;
     if (!photoUri) {
       showAlert('Foto Wajib', 'Wajib mengambil foto selfie wajah sebelum melakukan Check-In.');
       return;
@@ -250,43 +214,42 @@ export default function AbsensiPklScreen() {
       return;
     }
 
-    // Di dalam jam absen selalu tercatat hadir
-    const attendanceStatus = 'hadir';
-
+    checkInLock.current = true;
     setLoading(true);
-    const base = {
-      user_id: user.id,
-      date: currentDate,
-      check_in: now.toISOString(),
-      status: attendanceStatus,
-    };
-    // Selfie dan titik GPS ikut disimpan sebagai bukti (butuh SQL 011)
-    const photoPath = await uploadSelfie(user.id, currentDate, photoUri);
-    const proof = {
-      photo_path: photoPath,
-      lat: gpsPoint?.lat ?? null,
-      lng: gpsPoint?.lng ?? null,
-      distance_m: gpsPoint?.distance ?? null,
-    };
-    let { error } = await supabase.from('attendance').insert({ ...base, ...proof });
-    // Kolom bukti belum ada di database: tetap absen tanpa bukti
-    if (error && /photo_path|distance_m|column/i.test(error.message)) {
-      ({ error } = await supabase.from('attendance').insert(base));
-    }
-
-    setLoading(false);
-    if (error) setError(error.message);
-    else {
+    setError(null);
+    try {
+      const gps = await verifyGpsLocation();
+      if (!gps) throw new Error('Lokasi belum valid. Periksa GPS dan coba lagi.');
+      const confirmedAt = new Date();
+      if (absenWindow(confirmedAt).state !== 'buka') throw new Error('Jam absen masuk sudah ditutup.');
+      const photoPath = await uploadSelfie(user.id, jakartaDate(confirmedAt), photoUri);
+      if (!photoPath) throw new Error('Foto gagal diunggah. Absen belum dicatat; coba lagi.');
+      const { error } = await supabase.from('attendance').insert({
+        user_id: user.id,
+        date: jakartaDate(confirmedAt),
+        check_in: confirmedAt.toISOString(),
+        status: 'hadir',
+        photo_path: photoPath,
+        lat: gps.lat,
+        lng: gps.lng,
+        distance_m: gps.distance,
+      });
+      if (error) throw error;
       success();
-      loadAttendanceData();
-      loadAttendanceHistory();
+      setPhotoUri(null);
+      await Promise.all([loadAttendanceData(), loadAttendanceHistory()]);
       showAlert('Sukses', 'Absen masuk berhasil divalidasi.');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      checkInLock.current = false;
+      setLoading(false);
     }
   }
 
   // 🤒 Izin / Sakit: bisa dikirim kapan saja hari itu selama belum absen, wajib ada alasan
   async function handleLeaveRequest() {
-    if (!user || !leaveKind) return;
+    if (!user || !leaveKind || loading || checkInLock.current) return;
     if (todayRecord) {
       showAlert('Sudah tercatat', 'Kehadiran hari ini sudah tercatat.');
       return;
@@ -404,7 +367,12 @@ export default function AbsensiPklScreen() {
         text: 'Keluar',
         style: 'destructive',
         onPress: async () => {
-          await supabase.auth.signOut();
+          try { await disablePush(); } catch (e) {
+            showAlert('Notifikasi belum dinonaktifkan', (e as Error).message);
+            return;
+          }
+          const { error } = await supabase.auth.signOut();
+          if (error) { showAlert('Gagal keluar', error.message); return; }
           router.replace('/');
         },
       },
@@ -415,7 +383,7 @@ export default function AbsensiPklScreen() {
   const totalTelat = historyList.filter((i) => i.status === 'terlambat').length;
 
   // Riwayat per bulan: bulan yang punya catatan, terbaru dulu
-  const historyMonths = [...new Set([today().slice(0, 7), ...historyList.map((i) => String(i.date).slice(0, 7))])]
+  const historyMonths = [...new Set([jakartaDate().slice(0, 7), ...historyList.map((i) => String(i.date).slice(0, 7))])]
     .sort()
     .reverse();
   const monthList = historyList.filter((i) => String(i.date).startsWith(historyMonth));
@@ -462,17 +430,14 @@ export default function AbsensiPklScreen() {
   };
 
   // Langkah sebelum absen masuk: lokasi lalu foto
-  const step = (doneStep: boolean, n: number, title: string, hint: string, onPress?: () => void) => (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => ({
+  const step = (doneStep: boolean, n: number, title: string, hint: string, actionable = false) => (
+    <View
+      style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.md,
         paddingVertical: 10,
-        opacity: pressed ? 0.6 : 1,
-      })}
+      }}
     >
       <View
         style={{
@@ -498,8 +463,8 @@ export default function AbsensiPklScreen() {
           {hint}
         </T>
       </View>
-      {onPress && <Ionicons name="chevron-forward" size={16} color={c.muted} />}
-    </Pressable>
+      {actionable && <Ionicons name="chevron-forward" size={16} color={c.muted} />}
+    </View>
   );
 
   return (
@@ -741,13 +706,11 @@ export default function AbsensiPklScreen() {
                         : 'Sudah ditutup untuk hari ini',
                   )}
                   <View style={{ height: 0.5, backgroundColor: c.border, marginLeft: 42 }} />
-                  {step(
-                    locationValid,
-                    2,
-                    'Berada di area studio',
-                    checkingGps ? 'Memindai posisi GPS...' : distanceText,
-                    locationValid ? undefined : verifyGpsLocation,
-                  )}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Periksa lokasi GPS"
+                    disabled={checkingGps || loading} onPress={() => { void verifyGpsLocation(); }}>
+                    {step(locationValid, 2, 'Berada di area studio',
+                      checkingGps ? 'Memindai posisi GPS...' : distanceText, !checkingGps && !loading)}
+                  </Pressable>
                   <View style={{ height: 0.5, backgroundColor: c.border, marginLeft: 42 }} />
                   {step(
                     !!photoUri,
@@ -761,6 +724,9 @@ export default function AbsensiPklScreen() {
 
                 {slot.state !== 'tutup' && (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Ambil foto selfie"
+                    disabled={loading}
                     onPress={captureSelfiePhoto}
                     style={({ pressed }) => ({
                       alignSelf: 'center',
@@ -814,7 +780,7 @@ export default function AbsensiPklScreen() {
                   variant="accent"
                   onPress={handleCheckInProcess}
                   loading={loading}
-                  disabled={slot.state !== 'buka' || !locationValid || !photoUri}
+                  disabled={slot.state !== 'buka' || checkingGps || !locationValid || !photoUri || loading}
                 />
 
                 {/* Berhalangan hadir: izin atau sakit dengan alasan */}

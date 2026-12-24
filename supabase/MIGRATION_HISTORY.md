@@ -14,3 +14,7 @@ This repository uses manually ordered SQL in `supabase/`. The production databas
 012–016 were recovered from hosted migration history and 017 was applied after a rollback-only authorization regression test. A second rollback-only run passed after application. Apply only missing migrations after validating the target schema and policies, including the independently provisioned post-production tables.
 
 `tests/security-hardening.sql` uses generated synthetic users and rows. Execute within an explicitly rolled-back transaction; never commit test data.
+
+## Pending (not applied to production)
+
+- `018_attendance_proof.sql`: requires existing user-owned selfie, server-calculated in-radius coordinates for new check-ins, and immutable evidence. Validate in a separate staging database before applying. Deploy the compatible frontend first. Existing historical rows are unchanged. Device location and images remain client-supplied; this is not anti-spoof attestation.
