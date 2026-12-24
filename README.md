@@ -80,16 +80,7 @@ Fitur: pengingat WhatsApp ke klien, checklist alat, paket harga, link portal kli
 
 **2. Alamat web untuk link klien (wajib).** Di Vercel: Project > Settings > Environment Variables, tambahkan `EXPO_PUBLIC_WEB_URL` berisi alamat app kamu, misal `https://jobsly.vercel.app`. Tambahkan juga di file `.env` di laptop. Lalu deploy ulang.
 
-**3. Notifikasi push (opsional).**
-1. Di terminal VS Code: `npx web-push generate-vapid-keys`. Keluar dua kunci: Public Key dan Private Key.
-2. Public Key: tambahkan sebagai `EXPO_PUBLIC_VAPID_KEY` di Vercel (Environment Variables) dan di `.env`, lalu deploy ulang.
-3. Supabase > Edge Functions > Secrets, tambahkan:
-   - `VAPID_PUBLIC_KEY` = Public Key
-   - `VAPID_PRIVATE_KEY` = Private Key (jangan taruh di app, `.env`, atau GitHub)
-   - `CRON_SECRET` = kata rahasia bebas, misal 30 huruf acak
-4. Edge Functions > Deploy a new function > Via Editor. Nama `notifikasi`, tempel isi `supabase/functions/notifikasi/index.ts`, Deploy. Di pengaturan fungsinya, matikan **Verify JWT** (fungsi ini dijaga oleh `CRON_SECRET`).
-5. Supabase > Integrations > Cron > Create job. Nama `pengingat-pagi`, jadwal `0 2 * * *` (jam 09.00 WIB), tipe **Supabase Edge Function**, method POST, fungsi `notifikasi`, lalu tambahkan header `x-cron-secret` berisi `CRON_SECRET` tadi.
-6. Di iPhone: buka app dari layar utama (bukan dari Safari biasa), Akun > Notifikasi di HP ini > nyalakan. Butuh iOS 16.4 atau lebih baru.
+**3. Notifikasi push.** Production STUDIO 8 sudah memakai Web Push melalui Supabase Edge Function `notifikasi` dan jadwal `pengingat-pagi` pukul 09.00 WIB. Untuk menyiapkan lingkungan lain, ikuti [panduan konfigurasi notifikasi](supabase/NOTIFICATIONS.md). Jangan gunakan kredensial production pada lingkungan uji. Pengguna perlu memberikan izin notifikasi di browser; di iPhone gunakan iOS 16.4+ dan pasang web app pada layar utama.
 
 Cara pakai singkat:
 - **Pengingat WhatsApp**: di Beranda bagian "Perlu diingatkan", di halaman job (kartu klien), dan di invoice. Pesan sudah terisi, tinggal kirim di WhatsApp.
