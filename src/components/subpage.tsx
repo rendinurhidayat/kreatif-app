@@ -12,7 +12,7 @@ import { Row, SafeTop, T, useScrolled, type IconName } from './ui';
 // Kerangka semua sub-menu Akun: tombol kembali bulat, judul besar, isi bisa digulir.
 // Tampilannya sama dengan Beranda dan Akun supaya pindah halaman terasa satu app.
 
-export const brandGradient = ['#101614', '#26332D', '#943714'] as const;
+export const brandGradient = ['#171D1B', '#1C2722', '#202B25'] as const;
 
 const back = (fallback: string) => {
   tap();
@@ -34,10 +34,11 @@ export function BackButton({
     <Pressable
       onPress={onPress ? () => (tap(), onPress()) : () => back(fallback)}
       hitSlop={8}
+      accessibilityRole="button"
       accessibilityLabel={close ? 'Tutup' : 'Kembali'}
       style={({ pressed }) => ({
-        width: 40,
-        height: 40,
+        width: 44,
+        height: 44,
         borderRadius: 20,
         backgroundColor: c.surface,
         alignItems: 'center',
@@ -70,10 +71,11 @@ export function RoundButton({
         onPress();
       }}
       hitSlop={8}
+      accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({
-        height: 40,
-        minWidth: 40,
+        height: 44,
+        minWidth: 44,
         paddingHorizontal: label ? 14 : 0,
         borderRadius: 20,
         flexDirection: 'row',
@@ -85,9 +87,9 @@ export function RoundButton({
         transform: [{ scale: pressed ? 0.96 : 1 }],
       })}
     >
-      <Ionicons name={icon} size={20} color={accent ? '#FFFFFF' : c.text} />
+      <Ionicons name={icon} size={20} color={accent ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : c.text} />
       {label ? (
-        <T style={{ fontWeight: '700', fontSize: 14 }} color={accent ? '#FFFFFF' : c.text}>
+        <T style={{ fontWeight: '700', fontSize: 14 }} color={accent ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : c.text}>
           {label}
         </T>
       ) : null}

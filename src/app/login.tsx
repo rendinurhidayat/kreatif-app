@@ -27,7 +27,7 @@ import { type Colors, fonts, useColors } from '../lib/theme';
 type Mode = 'masuk' | 'daftar' | 'lupa';
 
 const copy: Record<Mode, { title: string; sub: string }> = {
-  masuk: { title: 'Masuk ke studio.', sub: 'Kelola proyek, klien, dan keuangan dalam satu ruang kerja.' },
+  masuk: { title: 'Masuk ke STUDIO 8', sub: 'Kelola proyek, klien, dan keuangan dalam satu ruang kerja.' },
   daftar: { title: 'Mulai berkarya.', sub: 'Buat akun untuk ruang kerja STUDIO 8 Anda.' },
   lupa: { title: 'Reset kata sandi.', sub: 'Kami akan mengirim tautan pemulihan ke email Anda.' },
 };
@@ -42,6 +42,7 @@ export default function Login() {
   const compact = height < 720;
 
   const [mode, setMode] = useState<Mode>('masuk');
+  const [showEmail, setShowEmail] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,6 +57,7 @@ export default function Login() {
     setError(null);
     setInfo(null);
     setMode(next);
+    setShowEmail(true);
   }
 
   async function run(key: string, fn: () => Promise<void>) {
@@ -94,6 +96,9 @@ export default function Login() {
       }
     });
   }
+
+  const googleButton = <SocialButton c={c} label="Lanjutkan dengan Google" loading={busy === 'google'} disabled={busy !== null} onPress={() => run('google', signInWithGoogle)} icon={<GoogleIcon />} />;
+  const emailVisible = !wide || showEmail || mode !== 'masuk';
 
   const emailDisabled =
     busy !== null ||
@@ -135,10 +140,16 @@ export default function Login() {
             <View style={{ width: '100%', maxWidth: 400, gap: compact ? 16 : 22 }}>
               <View style={{ gap: 8 }}>
                 <View style={{ width: 32, height: 4, backgroundColor: c.accent, borderRadius: 2 }} />
-                <Text accessibilityRole="header" style={{ color: c.text, fontFamily: fonts.numHeavy, fontSize: wide ? 40 : 34, letterSpacing: -1.5, lineHeight: wide ? 48 : 42 }}>{copy[mode].title}</Text>
+                <Text accessibilityRole="header" style={{ color: c.text, fontFamily: fonts.numHeavy, fontSize: wide ? 36 : 31, letterSpacing: -1.5, lineHeight: wide ? 44 : 38 }}>{copy[mode].title}</Text>
                 <Text style={{ color: c.muted, fontSize: 15, lineHeight: 22 }}>{copy[mode].sub}</Text>
               </View>
-              <View style={{ gap: 16 }}>
+              {wide && mode !== 'lupa' && <View style={{ gap: 12 }}>
+                {googleButton}
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: emailVisible }} disabled={busy !== null} onPress={() => setShowEmail(v => !v)} style={{ minHeight: 44, borderWidth: 1, borderColor: c.border, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+                  <Ionicons name="mail-outline" size={18} color={c.text}/><Text style={{ color: c.text, fontFamily: fonts.text }}>{emailVisible ? 'Sembunyikan formulir email' : 'Masuk dengan email'}</Text>
+                </Pressable>
+              </View>}
+              {emailVisible && <View style={{ gap: 16 }}>
                 <Input c={c} label="Alamat email" value={email} onChangeText={setEmail} placeholder="nama@email.com" keyboardType="email-address" autoCapitalize="none" />
                 {mode === 'daftar' && <Input c={c} label="Nama Anda / usaha" value={name} onChangeText={setName} placeholder="Nama studio" />}
                 {mode !== 'lupa' && <PasswordInput key={mode} c={c} label="Kata sandi" value={password} onChangeText={setPassword} showStrength={mode === 'daftar'} />}
@@ -150,15 +161,17 @@ export default function Login() {
                 {!!error && <Banner text={error} kind="error" />}
                 {!!info && <Banner text={info} kind="info" />}
                 <GradientButton label={mode === 'masuk' ? 'Masuk' : mode === 'daftar' ? 'Buat akun' : 'Kirim tautan reset'} loading={busy === 'email'} disabled={emailDisabled} onPress={submitEmail} />
-              </View>
-              {mode !== 'lupa' && (
+              </View>}
+              {!emailVisible && !!error && <Banner text={error} kind="error" />}
+              {!emailVisible && !!info && <Banner text={info} kind="info" />}
+              {!wide && mode !== 'lupa' && (
                 <View style={{ gap: 14 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
                     <Text style={{ color: c.muted, fontSize: 12 }}>atau</Text>
                     <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
                   </View>
-                  <SocialButton c={c} label="Lanjutkan dengan Google" loading={busy === 'google'} disabled={busy !== null} onPress={() => run('google', signInWithGoogle)} icon={<GoogleIcon />} />
+                  {googleButton}
                 </View>
               )}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 7 }}>
@@ -335,16 +348,16 @@ function SocialButton({
         borderRadius: 14,
         borderWidth: 1,
         borderColor: c.border,
-        backgroundColor: pressed ? c.border : c.bg,
+        backgroundColor: pressed ? '#DDE3DF' : '#FAF8F2',
         opacity: disabled ? 0.5 : 1,
       })}
     >
       {loading ? (
-        <ActivityIndicator color={c.text} />
+        <ActivityIndicator color="#101614" />
       ) : (
         <>
           {icon}
-          <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+          <Text style={{ color: '#101614', fontFamily: fonts.numBold, fontSize: 14 }}>{label}</Text>
         </>
       )}
     </Pressable>

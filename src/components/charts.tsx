@@ -28,7 +28,7 @@ function niceTicks(min: number, max: number, count = 4) {
   if (max === min) max = min + 1;
   const raw = (max - min) / count;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+  const step = Math.max(1, [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw);
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const ticks: number[] = [];
@@ -101,6 +101,11 @@ export function BarChart({ labels, series, height = 200 }: { labels: string[]; s
   const groupW = labels.length ? plotW / labels.length : 0;
   const barW = Math.min(14, (groupW * 0.62) / series.length);
   const y = (v: number) => 8 + plotH - (v / top) * plotH;
+
+  if (!series.some(s => s.values.some(v => v !== 0))) return <View style={{ padding: space.lg, gap: space.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, borderRadius: 13 }}>
+    <Legend series={series} />
+    <View style={{ minHeight: 72, alignItems: 'center', justifyContent: 'center' }}><T variant='small'>Belum ada nilai untuk periode ini.</T></View>
+  </View>;
 
   return (
     <View style={{ gap: space.md }}>

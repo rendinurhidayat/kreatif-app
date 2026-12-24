@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 const light = {
@@ -31,11 +32,11 @@ export type Colors = typeof light;
 
 const dark: Colors = {
   bg: '#0A0E0E',
-  surface: '#191F1C',
-  field: '#202523',
+  surface: '#171D1B',
+  field: '#202725',
   text: '#FAF8F2',
   muted: '#A7B1AA',
-  border: '#303A35',
+  border: '#2C3530',
   primary: '#FAF8F2',
   onPrimary: '#0A0E0E',
   accent: '#FF5E23',
@@ -55,12 +56,41 @@ const dark: Colors = {
   tabInactive: '#B3BDB6',
 };
 
-export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+type ThemeMode = 'dark' | 'light' | 'system';
+const themeKey = 'studio8:appearance';
+const AppearanceContext = createContext<{ mode: ThemeMode; setMode: (mode: ThemeMode) => void }>({ mode: 'dark', setMode: () => {} });
+
+// UX Pilot establishes a dark-first visual identity; users can override it on this device.
+export function AppearanceProvider({ children }: { children: ReactNode }) {
+  const [storedMode, update] = useState<ThemeMode | null>(null);
+  const mode = storedMode ?? 'dark';
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(themeKey).then(value => {
+      if (active && (value === 'dark' || value === 'light' || value === 'system')) update(previous => previous ?? value);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const value = useMemo(() => ({
+    mode,
+    setMode: (next: ThemeMode) => {
+      update(next);
+      AsyncStorage.setItem(themeKey, next).catch(() => {});
+    },
+  }), [mode]);
+  return createElement(AppearanceContext.Provider, { value }, children);
 }
 
+export function useAppearance() { return useContext(AppearanceContext); }
+
 export function useIsDark() {
-  return useColorScheme() === 'dark';
+  const { mode } = useAppearance();
+  const system = useColorScheme();
+  return mode === 'system' ? system !== 'light' : mode === 'dark';
+}
+
+export function useColors(): Colors {
+  return useIsDark() ? dark : light;
 }
 
 type Named<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
@@ -82,7 +112,7 @@ export const fonts = {
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 };
+export const radius = { sm: 10, md: 13, lg: 17, pill: 999 };
 
 // Warna kategori untuk grafik dan label
 export function palette(c: Colors) {

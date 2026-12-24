@@ -31,13 +31,13 @@ function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; c
   return (
     <Animated.View style={{ width: 48, height: 30, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
-        style={[{ position: 'absolute', width: 48, height: 30, borderRadius: 12, backgroundColor: '#FF6A2C' }, pill]}
+        style={[{ position: 'absolute', width: 48, height: 30, borderRadius: 12, backgroundColor: '#FF5E2330' }, pill]}
       />
       <Animated.View style={iconStyle}>
         <Ionicons
           name={focused ? (name.replace('-outline', '') as IconName) : name}
           size={21}
-          color={focused ? '#101614' : color as string}
+          color={color as string}
         />
       </Animated.View>
     </Animated.View>
@@ -55,10 +55,10 @@ export function useTabBarOptions() {
   const c = useColors();
   return {
     headerShown: false,
-    tabBarActiveTintColor: '#FF8B56',
-    tabBarInactiveTintColor: c.tabInactive,
+    tabBarActiveTintColor: '#FF763D',
+    tabBarInactiveTintColor: c.muted,
     tabBarStyle: {
-      backgroundColor: c.tabBar,
+      backgroundColor: c.bg,
       borderTopWidth: 0.5,
       borderTopColor: c.border,
       paddingTop: 8,

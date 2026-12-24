@@ -347,15 +347,17 @@ export function Button({
   const s = useStyles();
   const c = useColors();
   const bg =
-    variant === 'primary' ? c.primary : variant === 'accent' ? c.accent : variant === 'danger' ? c.expenseSoft : c.surface;
+    variant === 'primary' || variant === 'accent' ? c.accent : variant === 'danger' ? c.expenseSoft : c.surface;
   const fg =
-    variant === 'primary' ? c.onPrimary : variant === 'accent' ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : variant === 'danger' ? c.expense : c.text;
+    variant === 'primary' || variant === 'accent' ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : variant === 'danger' ? c.expense : c.text;
   return (
     <Pressable
       onPress={() => {
         tap();
         onPress();
       }}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
       disabled={disabled || loading}
       style={({ pressed }) => [
         s.button,
@@ -727,7 +729,7 @@ export function FormSection({
   return (
     <Animated.View
       entering={FadeInDown.duration(300)}
-      style={{ borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, padding: space.lg, gap: space.md }}
+      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, padding: space.lg, gap: space.md }}
     >
       <Row>
         <View
@@ -806,6 +808,8 @@ export function Chips<V extends string>({
     return (
       <Pressable
         key={o.value}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
         onPress={() => {
           tap();
           onChange(o.value);
@@ -1005,8 +1009,8 @@ const useStyles = makeStyles((c) => ({
     gap: space.sm,
   },
   pageBody: { paddingHorizontal: space.lg, gap: space.md },
-  card: { backgroundColor: c.surface, borderRadius: 18, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
-  button: { borderRadius: radius.md, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
+  button: { minHeight: 48, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600' },
   iconButton: {
     flexDirection: 'row',
@@ -1042,6 +1046,7 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   input: {
+    minHeight: 48,
     fontFamily: fonts.text,
     backgroundColor: c.field,
     borderRadius: radius.sm,
@@ -1065,7 +1070,7 @@ const useStyles = makeStyles((c) => ({
   segmentText: { fontFamily: fonts.text, color: c.muted, fontWeight: '500', fontSize: 14 },
   segmentTextActive: { color: c.accent, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  chip: { minHeight: 44, justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   chipActive: { backgroundColor: c.primary },
   chipText: { fontFamily: fonts.text, color: c.text, fontSize: 14 },
   chipTextActive: { color: c.onPrimary, fontWeight: '600' },

@@ -44,7 +44,7 @@ export function HeroCard({
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
       <LinearGradient
-        colors={['#101614', '#26332D', '#943714']}
+        colors={['#171D1B', '#1B2922', '#22372C']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: radius.lg + 6, overflow: 'hidden' }}
@@ -86,7 +86,7 @@ export function HeroCard({
               </View>
             )}
           </View>
-          <Money value={profit} size={34} color="#FFFFFF" />
+          <Money value={profit} size={34} color={profit < 0 ? '#FF8187' : '#63E6BE'} />
           <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: fonts.text, fontSize: 12.5 }}>
             {change === null ? 'Tren 6 bulan terakhir' : `Bulan lalu ${rupiah(lastProfit)}`}
           </Text>
@@ -164,13 +164,13 @@ function Sparkline({ values, width, height }: { values: number[]; width: number;
     <Svg width={width} height={height}>
       <Defs>
         <SvgGradient id="heroFill" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="0" stopColor="#63E6BE" stopOpacity={0.30} />
+          <Stop offset="1" stopColor="#63E6BE" stopOpacity={0} />
         </SvgGradient>
       </Defs>
       <Path d={area} fill="url(#heroFill)" />
-      <Path d={line} stroke="#FFFFFF" strokeWidth={2.5} fill="none" strokeLinecap="round" />
-      <Path d={`M ${lx} ${ly} m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`} fill="#FFFFFF" />
+      <Path d={line} stroke="#63E6BE" strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      <Path d={`M ${lx} ${ly} m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`} fill="#63E6BE" />
     </Svg>
   );
 }

@@ -146,9 +146,14 @@ export default function Proyek() {
   }
 
   async function move(p: Project, status: Status) {
-    setProjects(projects.map((x) => (x.id === p.id ? { ...x, status } : x)));
+    setProjects(previous => previous.map(x => x.id === p.id ? { ...x, status } : x));
+    const { error } = await supabase.from('projects').update({ status }).eq('id', p.id);
+    if (error) {
+      setProjects(previous => previous.map(x => x.id === p.id && x.status === status ? { ...x, status: p.status } : x));
+      setError(error.message);
+      return;
+    }
     success();
-    await supabase.from('projects').update({ status }).eq('id', p.id);
     refreshLater();
   }
 
@@ -478,7 +483,7 @@ export default function Proyek() {
   return (
     <Page
       title="Produksi"
-      subtitle={team.name}
+      subtitle={team.name + ' · ' + projects.filter(p => isActiveProject(p.status)).length + ' job aktif'}
       scroll={false}
       action={
         <Row style={{ gap: 4 }}>
@@ -514,6 +519,7 @@ export default function Proyek() {
             <TextInput
               value={query}
               onChangeText={setQuery}
+              accessibilityLabel="Cari job, klien, atau kru"
               placeholder="Cari job, klien, atau kru"
               placeholderTextColor={c.muted}
               style={{
@@ -537,8 +543,8 @@ export default function Proyek() {
               setShowFilter(!showFilter);
             }}
             style={{
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               borderRadius: 21,
               alignItems: 'center',
               justifyContent: 'center',
