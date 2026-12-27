@@ -1,12 +1,44 @@
-# STUDIO 8 Academy — branch preview only
+# STUDIO 8 Academy — review-only branch (2027 PKL DKV)
 
-Base: deployed source revision 6dabc675b5e5f0c5f822a594b35f86a0e26d1810 (booking v2 QA).
-This is a separate, review-only build. Do not promote to production or merge the hardcoded preview-only flag.
+**Audit:** The initial prototype had 18 titles, topic labels and assignment briefs, but no teaching explanations, concrete evidence requirements, or consistent scoring criteria. A mentor could enter any number and declare a student passed. It was not adequate as a teaching and assessment system.
 
-- 18 dated curriculum modules (4 January–4 May 2027), based on the agreed photography/editing and DKV project scope.
-- Student dashboard, module detail, demo submission/revision and journal; mentor can review, score, request revision, or approve. Local temporary memory only (reset on page reload), no uploads, login, real names, or live records.
-- Existing attendance, GPS, selfie, check-in/out, leave, logbook, history and job tasks remain unchanged. The existing student portal now has a curriculum tab and the mentor attendance page has a link; the root preview renders the simulated student/mentor experience rather than mounting live routes.
-- Preview mode hardcodes a reserved .invalid URL and a rejecting Supabase fetch, disables session persistence/refresh, and skips the real auth/workspace shell. Do not disable this safeguard in an unverified preview.
-- Production completion requires an isolated staging database, team-scoped RLS and storage policies, real authentication and upload/review persistence, curriculum/holiday validation, and real attendance regression tests. Neither production nor staging migrations are applied here.
+## Learning design now implemented
 
-Try: select student, open week 4, enter a demo task note, submit; switch to mentor, review the task, enter feedback and score, approve; switch to student to see progress move from 17% to 22%. Test theme and journal. Demo data is not saved after reload.
+- Dates: 4 January – 4 May 2027, 18 week ranges. The school/mentor should confirm working days. 5 January is a national holiday; the 8–12 March window is flexible. Do not turn holidays into attendance obligations.
+- 54 original reading sections; each module has outcomes, 3 topic explanations, a practical exercise with ordered instructions, three kinds of evidence, a formative multiple-choice check with explanation, and 12 observable rubric indicators.
+- Students work on actual training objects and projects: exposure comparison, composition, lighting, portraits, products, file backup, editing/retouch/grading, content design, supervised job, final DKV project, portfolio and practical assessment. Images showing clients or private records must not be used in the preview.
+- Week 1 orientation/SOP, weeks 2–6 photography, 7 file workflow, 8–11 editing/reflection, 12–16 communication visual/production, 17 portfolio/report, 18 practical evaluation and presentation.
+- The student starts at zero. The progress percentage is the count of distinct competent modules divided by 18, not time spent reading, attendance, or quiz clicks. Formative checks give immediate explanations and may be retried; they do not contribute to the internal grade.
+- Actual JPG/PNG selection is supported only within the current local demo session; no upload, cloud storage or live grade submission. Use non-sensitive training images/screenshots/contact sheets. Up to 20 files, each <=10 MiB, total <=50 MiB per attempt. A student checklist is self-report, not validation that the evidence is sufficient. Mentor should inspect actual evidence and observe safety/professionalism.
+
+## Proposed internal scoring standard (confirm with school)
+
+For **each** week, the app shows four criteria and three task-specific observations per criterion:
+
+| Criterion | Weight |
+| --- | ---: |
+| Technically correct, quality results | 35% |
+| Meets brief and communicates visually | 30% |
+| Process, documentation and revision | 20% |
+| Professionalism, SOP and ethics | 15% |
+
+Every criterion uses a level 0–4: 0 no evidence; 1 one of three observations; 2 two of three; 3 all three accomplished with minor guidance; 4 all three accomplished independently and consistently. A mentor chooses each level and adds fact-based feedback (strengths, gaps, specific next action). The application computes sum(weight * level / 4). For example 4, 3, 3, 3 = 83.75/100.
+
+Competent requires score >=75 AND technical and brief levels >=3 AND process and professionalism levels >=2 AND safety/permission/privacy verified. Unknown or failed safety/ethics always requires revision. Revision can also be requested at mentor discretion; a new submission has an incremented version and retains the earlier scoring record. The instructor should calibrate borderline examples together before applying these proposed criteria to actual students.
+
+A final internal score appears only once all 18 modules are competent: mean of weeks 1–15 ×50% + week 16 independent project ×30% + week 17 portfolio/report ×10% + week 18 practical/defense ×10%. Missing modules are pending, not zero or silently dropped from the denominator. Attendance and work logbook remain separate; do not equate presence or this internal score with official school grades. School and industry supervisor agree competency targets, report format, remedial opportunities, and grade conversion.
+
+## Safety and rollout status
+
+- Base: deployed source revision 6dabc675b5e5f0c5f822a594b35f86a0e26d1810 (booking v2 QA). UI uses native STUDIO 8 theme, shared cards/buttons/tabs and original portal navigation: Belajar, Absen, Tugas, Logbook, Riwayat.
+- Preview is deliberately isolated: hardcoded ACADEMY_PREVIEW_ONLY, reserved .invalid Supabase URL and rejecting fetch; no login or real DB writes. Local exercise results and selected images reset on refresh. The role switch is only for demo; **never use it to grant mentor access in live app**.
+- For real deployment: separate staging backend, assign student/mentor by team and cohort, database migrations and RLS, versioned module and rubric, attempt + evidence + mentor review records, private object storage with validation and scoped URLs, audit trail, policy for consent/retention, report export and school sign-off. Test cross-student access, mentor authorization, file content/size/type, revision history, concurrent edits, backup and actual device behavior. Never enable live writes or promote this preview build without approval. Existing GPS/selfie/leave/attendance histories remain unchanged.
+- Preview test: open week 1 or any module, read, answer quiz, select Practical, check delivered evidence and use locally created PNG/JPEG exercise screenshots; send task; switch to mentor, open Penilaian, choose all rubric ratings, safety and feedback. Try a below-threshold or unverified safety score; approval stays disabled. Request revision, switch back, submit revised version; valid competency updates progress. Reload resets demo.
+
+## Reference sources
+
+These are alignment and technical references, not a claim of school accreditation or official weighting. Explanations and rubrics are internally authored.
+- BSKAP, Capaian Pembelajaran DKV Fase F: https://kurikulum.kemdikbud.go.id/file/cp/smk/164.%20CP%20Mata%20Pelajaran%20Desain%20Komunikasi%20Visual.pdf
+- Nikon, A Basic Look at the Basics of Exposure: https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/a-basic-look-at-the-basics-of-exposure
+- Adobe, Lightroom Classic tone and color: https://helpx.adobe.com/id_id/lightroom-classic/desktop/process-and-develop-photos/image-tone-color.html
+- Setneg, SKB 3 Menteri libur nasional dan cuti bersama 2027: https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027
