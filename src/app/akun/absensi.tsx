@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, View, Pressable, RefreshControl, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -131,6 +131,7 @@ export default function RekapAbsensiScreen() {
           badge={{ icon: 'school-outline', label: 'Laporan PKL', color: c.indigo, tone: c.pastelIndigo }}
         />
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/academy-mentor')} style={{backgroundColor:c.surface,borderRadius:radius.lg,padding:space.lg,borderWidth:1,borderColor:c.border}}><T variant="heading">STUDIO 8 Academy</T><T variant="small">Kurikulum, penugasan, dan progres pembelajaran PKL</T></Pressable>
         <ErrorText>{error}</ErrorText>
 
         {/* Kartu utama bergradasi seperti Beranda */}

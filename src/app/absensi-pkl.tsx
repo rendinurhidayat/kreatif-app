@@ -20,6 +20,7 @@ import {
   T,
   useScrolled,
 } from '../components/ui';
+import { AcademyCurriculum } from '../components/academy';
 import { PklTugas } from '../components/pkltugas';
 import { SelfieThumb } from '../components/selfie';
 import { disablePush } from '../lib/push';
@@ -53,7 +54,7 @@ export default function AbsensiPklScreen() {
   const { scrolled, ...scrollProps } = useScrolled();
 
   // Navigasi menu utama: 'absen' (Absensi), 'tugas' (Tugas & jadwal), 'logbook' (Logbook Harian), 'history' (Riwayat)
-  const [activeTab, setActiveTab] = useState<'absen' | 'tugas' | 'logbook' | 'history'>('absen');
+  const [activeTab, setActiveTab] = useState<'academy' | 'absen' | 'tugas' | 'logbook' | 'history'>('academy');
   const [openTasks, setOpenTasks] = useState(0);
   const [tugasKey, setTugasKey] = useState(0);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -486,7 +487,7 @@ export default function AbsensiPklScreen() {
               <T variant="title" numberOfLines={1}>
                 Halo, {name.split(' ')[0] || 'teman'}
               </T>
-              <T variant="small">Portal magang</T>
+              <T variant="small">STUDIO 8 Academy · Portal PKL</T>
             </View>
             <Row style={{ gap: space.sm }}>
               <Pressable
@@ -649,6 +650,7 @@ export default function AbsensiPklScreen() {
             value={activeTab}
             onChange={setActiveTab}
             options={[
+              { value: 'academy', label: 'Belajar' },
               { value: 'absen', label: 'Absen' },
               { value: 'tugas', label: openTasks > 0 ? `Tugas · ${openTasks}` : 'Tugas' },
               { value: 'logbook', label: 'Logbook' },
@@ -656,6 +658,8 @@ export default function AbsensiPklScreen() {
             ]}
           />
         </Animated.View>
+
+        {activeTab === 'academy' && <AcademyCurriculum mode="student" onLegacyTab={setActiveTab} />}
 
         {/* TAB 1: ABSENSI & GPS */}
         {activeTab === 'absen' && (

@@ -10,6 +10,8 @@ import { useEffect, type ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AcademyPreview } from '../components/academy';
+import { ACADEMY_PREVIEW_ONLY } from '../lib/academy-preview-mode';
 import { BrandSplash } from '../components/brand';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { DesktopSidebar } from '../components/desktop-sidebar';
@@ -47,6 +49,8 @@ function AppRoot() {
   }, [loaded]);
 
   if (!loaded) return <BrandSplash />;
+
+  if (ACADEMY_PREVIEW_ONLY) return <GestureHandlerRootView style={{ flex: 1 }}><StatusBar style={dark ? 'light' : 'dark'} /><AcademyPreview /></GestureHandlerRootView>;
 
   const base = dark ? DarkTheme : DefaultTheme;
   const theme = {
