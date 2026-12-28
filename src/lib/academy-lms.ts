@@ -3,10 +3,10 @@ import { ACADEMY_LESSONS, calculateRubric, finalAcademyGrade, type Attachment, t
 import { MATERIALS, type Material } from './academy-materials.ts';
 export type SourceKind='youtube'|'drive'|'classroom'|'reference';
 export type Source={id:string;kind:SourceKind;title:string;url:string;provider:string};
-export type Module={id:string;lesson:Lesson;material:Material;published:boolean;sources:Source[]};
-export type Program={id:string;name:string;description:string;sequential:boolean;modules:Module[]};
+export type Module={id:string;lesson:Lesson;material:Material;published:boolean;sources:Source[];revision?:number;available?:boolean};
+export type Program={id:string;name:string;description:string;sequential:boolean;modules:Module[];templateKey?:string};
 export type Learner={id:string;programId:string;label:string;cohort:string};
-export type Proof=Attachment & {category:number;mime:string};
+export type Proof=Attachment & {category:number;mime:string;path?:string};
 export type Attempt={version:number;note:string;proof:Proof[];status:'menunggu'|'revisi'|'lulus';review?:{levels:Levels;safety:Safety;score:number;feedback:string};createdAt:string};
 export type ModuleWork={attempts:Attempt[];quiz?:number;watched:string[]};
 export type DemoWork=Record<string,Record<string,ModuleWork>>;
@@ -83,7 +83,7 @@ export function moduleReady(m:Module){
 export const latest=(work:ModuleWork|undefined)=>work?.attempts.at(-1);
 export function canAccess(program:Program,moduleId:string,learner:Record<string,ModuleWork>={}){
  const modules=program.modules.filter(m=>m.published),i=modules.findIndex(m=>m.id===moduleId);
- return i>=0&&(!program.sequential||modules.slice(0,i).every(m=>latest(learner[m.id])?.status==='lulus'));
+ return i>=0&&modules[i].available!==false&&(!program.sequential||modules.slice(0,i).every(m=>latest(learner[m.id])?.status==='lulus'));
 }
 export function programProgress(program:Program,learner:Record<string,ModuleWork>={}){
  const modules=program.modules.filter(m=>m.published),done=modules.filter(m=>latest(learner[m.id])?.status==='lulus').length;
@@ -92,7 +92,7 @@ export function programProgress(program:Program,learner:Record<string,ModuleWork
 }
 export function overallGrade(program:Program,learner:Record<string,ModuleWork>={}){
  const stats=programProgress(program,learner);
- if(program.id!=='dkv'||program.modules.length!==18||!program.modules.every((m,i)=>m.id==='dkv-'+(i+1)&&m.published))return stats.score;
+ if((program.id!=='dkv'&&program.templateKey!=='dkv')||program.modules.length!==18||!program.modules.every((m,i)=>m.lesson.week===i+1&&m.published))return stats.score;
  if(stats.score===null)return null;
  return finalAcademyGrade({quiz:{},journal:[],submissions:program.modules.map(m=>{const a=latest(learner[m.id])!;return {week:m.lesson.week,note:a.note,evidence:a.proof,checklist:[true,true,true],version:a.version,status:'lulus',score:a.review!.score,feedback:a.review!.feedback,reviews:[]};})}).score;
 }

@@ -190,6 +190,7 @@ export default function Tim() {
         </T>
       )}
 
+      {isOwner && <Button title="Kelola STUDIO 8 Academy" icon="school-outline" variant="secondary" onPress={()=>router.push('/academy-mentor')} />}
       {/* Daftar anggota */}
       <View style={{ gap: space.sm }}>
         <GroupLabel text={`Anggota (${members.length})`} />
@@ -281,7 +282,7 @@ export default function Tim() {
           <Row style={{ gap: 6, paddingHorizontal: 4 }}>
             <Ionicons name="information-circle-outline" size={14} color={c.muted} />
             <T variant="small" style={{ flex: 1 }}>
-              Anak PKL hanya melihat portal absensi, logbook, dan tugasnya sendiri.
+              Anak PKL hanya melihat Academy dan portal absensi, logbook, serta tugasnya sendiri.
             </T>
           </Row>
         )}
@@ -314,3 +315,4 @@ function HeroStat({ label, value }: { label: string; value: string }) {
     </View>
   );
 }
+

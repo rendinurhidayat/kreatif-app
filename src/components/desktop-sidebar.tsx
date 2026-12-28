@@ -14,7 +14,7 @@ export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: bo
   const { session } = useAuth();
   const name = displayName(session?.user);
   const links: { title: string; path: Href; icon: IconName }[] = isPkl
-    ? [{ title: 'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
+    ? [{ title: 'Academy', path: '/academy-live', icon: 'school-outline' }, { title: 'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
     : [
       { title: 'Studio', path: '/', icon: 'home-outline' },
       { title: 'Produksi', path: '/proyek', icon: 'calendar-outline' },
@@ -23,6 +23,7 @@ export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: bo
       { title: 'Keuangan', path: '/keuangan', icon: 'wallet-outline' },
       { title: 'Tagihan', path: '/invoice', icon: 'receipt-outline' },
       { title: 'Tim & PKL', path: '/tim', icon: 'id-card-outline' },
+      ...(isOwner ? [{ title: 'Academy', path: '/academy-mentor' as Href, icon: 'school-outline' as IconName }] : []),
       { title: 'Pengaturan', path: '/akun', icon: 'settings-outline' },
     ];
   return <View style={{ width: 224, backgroundColor: c.bg, padding: space.lg, borderRightWidth: 1, borderRightColor: c.border, gap: 24 }}>
@@ -42,3 +43,4 @@ export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: bo
     <Row><Avatar name={name} uri={avatarOf(session?.user)} size={40}/><View style={{ flex: 1 }}><T color={c.text} numberOfLines={1}>{name}</T><T variant="small" color={c.muted}>{isPkl ? 'PKL' : 'Akun studio'}</T></View></Row>
   </View>;
 }
+

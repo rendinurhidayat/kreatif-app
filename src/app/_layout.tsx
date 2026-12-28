@@ -31,7 +31,7 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
   const { ready, isPkl, isOwner } = useRole();
   const pathname = usePathname();
   const c = useColors();
-  const publicPage = pathname === '/login' || pathname === '/sandi' || pathname.startsWith('/portal/') || pathname === '/booking';
+  const publicPage = pathname === '/login' || pathname === '/sandi' || pathname.startsWith('/portal/') || pathname === '/booking' || pathname === '/academy-live' || pathname === '/academy-mentor';
   const desktop = Platform.OS === 'web' && width >= 1000 && !!session && ready && !publicPage;
   return <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
     {desktop && <DesktopSidebar isPkl={isPkl} isOwner={isOwner} />}

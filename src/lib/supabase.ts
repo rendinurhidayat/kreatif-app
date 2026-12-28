@@ -3,13 +3,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-import { ACADEMY_PREVIEW_ONLY } from './academy-preview-mode';
+import { ACADEMY_PREVIEW_ONLY, ACADEMY_STAGING } from './academy-preview-mode';
 
-const url = ACADEMY_PREVIEW_ONLY ? 'https://academy-preview.invalid' : process.env.EXPO_PUBLIC_SUPABASE_URL;
-const key = ACADEMY_PREVIEW_ONLY ? 'preview-only-no-network' : process.env.EXPO_PUBLIC_SUPABASE_KEY;
+const url = ACADEMY_PREVIEW_ONLY ? 'https://academy-preview.invalid' : (ACADEMY_STAGING ? process.env.EXPO_PUBLIC_ACADEMY_STAGING_URL : process.env.EXPO_PUBLIC_SUPABASE_URL);
+const key = ACADEMY_PREVIEW_ONLY ? 'preview-only-no-network' : (ACADEMY_STAGING ? process.env.EXPO_PUBLIC_ACADEMY_STAGING_KEY : process.env.EXPO_PUBLIC_SUPABASE_KEY);
 
 if (!url || !key) {
-  throw new Error('EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_KEY belum diisi di file .env');
+  throw new Error(ACADEMY_STAGING?'Konfigurasi Supabase staging belum diisi. Tidak menggunakan database production.':'EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_KEY belum diisi di file .env');
 }
 
 export const supabase = createClient(url, key, {

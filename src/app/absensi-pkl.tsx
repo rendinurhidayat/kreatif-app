@@ -20,7 +20,6 @@ import {
   T,
   useScrolled,
 } from '../components/ui';
-import { AcademyCurriculum } from '../components/academy';
 import { PklTugas } from '../components/pkltugas';
 import { SelfieThumb } from '../components/selfie';
 import { disablePush } from '../lib/push';
@@ -659,7 +658,7 @@ export default function AbsensiPklScreen() {
           />
         </Animated.View>
 
-        {activeTab === 'academy' && <AcademyCurriculum mode="student" onLegacyTab={setActiveTab} />}
+        {activeTab === 'academy' && <View style={{borderWidth:1,borderColor:c.border,borderRadius:radius.lg,padding:space.lg,gap:space.md}}><T variant="heading">STUDIO 8 Academy</T><T variant="small">Belajar sesuai jurusan, kumpulkan karya, lihat feedback mentor dan gunakan AI Tutor. Absensi GPS, tugas dan logbook tetap bisa dibuka di tab portal ini.</T><Button title="Buka Academy" icon="school-outline" onPress={()=>router.push('/academy-live')}/></View>}
 
         {/* TAB 1: ABSENSI & GPS */}
         {activeTab === 'absen' && (
@@ -1254,3 +1253,4 @@ function TimelineItem({
     </Row>
   );
 }
+
