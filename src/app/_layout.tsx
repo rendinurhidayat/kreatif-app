@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { AcademyLmsPreview } from '../components/academy-lms';
+import { PklAcademyPreview } from '../components/pkl-academy-preview';
 import { Button, Card, T } from '../components/ui';
 import { ACADEMY_PREVIEW_ONLY } from '../lib/academy-preview-mode';
 import { BrandSplash, Logo } from '../components/brand';
@@ -112,14 +112,13 @@ function PreviewHub(){
   const c=useColors();
   const [open,setOpen]=useState(()=>Platform.OS==='web'&&typeof window!=='undefined'&&window.location.pathname.replace(/\/$/,'')==='/academy-preview');
   if(open)return <View style={{flex:1,backgroundColor:c.bg}}>
-    <View style={{padding:12}}><Button title="Kembali ke pusat preview" variant="secondary" onPress={()=>{if(Platform.OS==='web')window.location.assign('/');else setOpen(false);}}/></View>
-    <AcademyLmsPreview/>
+    <PklAcademyPreview onBack={()=>{if(Platform.OS==='web')window.location.assign('/');else setOpen(false);}}/>
   </View>;
   return <View style={{flex:1,backgroundColor:c.bg,justifyContent:'center',padding:20}}><View style={{width:'100%',maxWidth:540,alignSelf:'center'}}>
     <Card style={{gap:16}}><Logo size={44}/><T variant="title">STUDIO 8 · QA Integration</T>
       <T>Ini build offline khusus peninjauan. Login, booking, absensi, keuangan dan data produksi tidak terhubung.</T>
       <Button title="Buka demo Academy" onPress={()=>{if(Platform.OS==='web')window.location.assign('/academy-preview');else setOpen(true);}}/>
-      <T variant="small">Mode siswa/mentor menggunakan data rekaan. Kanae dan layanan AI live hanya tersedia pada staging terotorisasi.</T>
+      <T variant="small">Portal PKL terpadu dengan LMS demo siswa/mentor. Layanan operasional tidak terhubung. Kanae dan layanan AI live hanya tersedia pada staging terotorisasi.</T>
     </Card>
   </View></View>;
 }

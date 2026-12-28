@@ -54,22 +54,25 @@ def run():
         click(mentor,'Kurikulum');click(mentor,'Editing video: alur Premiere');mentor.get_by_text(re.compile('Modul ini telah dikunci')).wait_for(timeout=20000)
         studentctx,student,se=page(browser,uid(3),390,844);wait(student,'Siswa · PKL')
         assert student.get_by_role('tab',name='Mode mentor').count()==0
+        student.wait_for_url('**/absensi-pkl?view=academy'); tab(student,'Absen'); student.get_by_label('Periksa lokasi GPS').wait_for()
+        tab(student,'Belajar'); wait(student,'Siswa · PKL'); click(student,'Pengaturan Academy')
         click(student,'Desain Komunikasi Visual');click(student,'Materi');assert student.get_by_role('button',name=re.compile('terkunci')).count()==17
         click(student,'AI Tutor');fill(student,'Pertanyaan untuk AI Tutor','Jelaskan prinsip belajar');click(student,'Tanya AI Tutor');student.get_by_text(re.compile(r'\[Simulasi provider\] Materi:')).wait_for(timeout=20000)
         click(student,'Broadcasting & Multimedia');click(student,'Materi');click(student,'Editing video: alur Premiere');tab(student,'Sumber');wait(student,'Materi Classroom Demo')
         tab(student,'Praktik');fill(student,'Catatan pengerjaan','Bukti latihan integrasi SQL')
+        tab(student,'Logbook'); tab(student,'Belajar'); assert student.get_by_role('textbox',name='Catatan pengerjaan',exact=True).input_value()=='Bukti latihan integrasi SQL'
         with TemporaryDirectory() as tmp:
             for i in range(3):
                 f=Path(tmp)/('file'+str(i)+'.png');f.write_bytes(png(i))
                 with student.expect_file_chooser(timeout=15000) as fc:click(student,'Pilih bukti '+str(i+1))
                 fc.value.set_files(str(f));wait(student,f.name)
             click(student,'Kirim tugas');wait(student,'Tugas tersimpan untuk dinilai mentor.')
-        student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL')
+        student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL');click(student,'Pengaturan Academy')
         click(student,'Broadcasting & Multimedia');click(student,'Materi');click(student,'Editing video: alur Premiere');tab(student,'Praktik');wait(student,'Bukti latihan integrasi SQL')
         mentor.reload(wait_until='domcontentloaded');wait(mentor,'Mentor · pemilik tim');click(mentor,'Broadcasting & Multimedia');click(mentor,'Penilaian');click(mentor,'Editing video: alur Premiere')
         for item in mentor.get_by_role('button',name='4',exact=True).all():item.click()
         click(mentor,'Terverifikasi');fill(mentor,'Feedback mentor','Kompeten di staging lokal');click(mentor,'Setujui kompetensi');wait(mentor,'Penilaian tersimpan.')
-        student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL');click(student,'Broadcasting & Multimedia');click(student,'Portofolio');wait(student,'Kompeten di staging lokal')
+        student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL');click(student,'Pengaturan Academy');click(student,'Broadcasting & Multimedia');click(student,'Portofolio');wait(student,'Kompeten di staging lokal')
         click(student,'Ringkasan');student.get_by_text('Nilai akhir internal: 100.00',exact=True).wait_for(timeout=20000)
         assert student.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2')
         assert not me and not se,(me,se)

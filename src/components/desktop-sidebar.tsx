@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Logo } from './brand';
 import { Avatar, Row, T, type IconName } from './ui';
 import { useAuth, displayName, avatarOf } from '../lib/auth';
-import { KANAE_ENABLED } from '../lib/academy-preview-mode';
+import { ACADEMY_ENABLED, KANAE_ENABLED } from '../lib/academy-preview-mode';
 import { space, radius, useColors, useAppearance, useIsDark } from '../lib/theme';
 
 export function DesktopSidebar({ isPkl, isOwner, actualOwner }: { isPkl: boolean; isOwner: boolean; actualOwner:boolean }) {
@@ -15,7 +15,7 @@ export function DesktopSidebar({ isPkl, isOwner, actualOwner }: { isPkl: boolean
   const { session } = useAuth();
   const name = displayName(session?.user);
   const links: { title: string; path: Href; icon: IconName }[] = isPkl
-    ? [{ title: 'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
+    ? [{ title: ACADEMY_ENABLED?'Portal PKL':'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
     : [
       { title: 'Studio', path: '/', icon: 'home-outline' },
       { title: 'Produksi', path: '/proyek', icon: 'calendar-outline' },

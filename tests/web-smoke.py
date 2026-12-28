@@ -149,8 +149,9 @@ def run():
         print("PASS PKL finance route guard and attendance render", flush=True)
         page.get_by_label("Periksa lokasi GPS").wait_for(state="visible")
         if os.environ.get("QA_ACADEMY_ENABLED","true")=="true":
-            page.get_by_text("Belajar",exact=True).first.click(); visible(page,"Buka Academy")
-            page.get_by_text("Absen",exact=True).first.click(); page.get_by_label("Periksa lokasi GPS").wait_for(state="visible")
+            page.get_by_role("tab",name="Belajar",exact=True).click(); visible(page,"STUDIO 8 Academy")
+            assert page.url == HOST+"/absensi-pkl?view=academy", page.url
+            page.get_by_role("tab",name="Absen",exact=True).click(); page.get_by_label("Periksa lokasi GPS").wait_for(state="visible")
         else:
             assert page.get_by_text("Belajar",exact=True).count()==0
         print("PASS explicit GPS control", flush=True)

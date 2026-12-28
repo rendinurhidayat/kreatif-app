@@ -1,5 +1,5 @@
 import { ACADEMY_ENABLED } from '../lib/academy-preview-mode';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +21,8 @@ import {
   T,
   useScrolled,
 } from '../components/ui';
+import { AcademyLive } from '../components/academy-live';
+import { PklNavigation, type PklTab } from '../components/pkl-navigation';
 import { PklTugas } from '../components/pkltugas';
 import { SelfieThumb } from '../components/selfie';
 import { disablePush } from '../lib/push';
@@ -54,7 +56,14 @@ export default function AbsensiPklScreen() {
   const { scrolled, ...scrollProps } = useScrolled();
 
   // Navigasi menu utama: 'absen' (Absensi), 'tugas' (Tugas & jadwal), 'logbook' (Logbook Harian), 'history' (Riwayat)
-  const [activeTab, setActiveTab] = useState<'academy' | 'absen' | 'tugas' | 'logbook' | 'history'>('absen');
+  const { view }=useLocalSearchParams<{view?:string}>();
+  const [legacyTab, setLegacyTab] = useState<PklTab>('absen');
+  const activeTab:PklTab=ACADEMY_ENABLED?(view==='academy'||view==='tugas'||view==='logbook'||view==='history'?view:'absen'):legacyTab;
+  const [academyOpened,setAcademyOpened]=useState(ACADEMY_ENABLED&&view==='academy');
+  const changeTab=(tab:PklTab)=>{
+    if(ACADEMY_ENABLED){if(tab==='academy'||activeTab==='academy')setAcademyOpened(true);router.setParams({view:tab});}
+    else if(tab!=='academy')setLegacyTab(tab);
+  };
   const [openTasks, setOpenTasks] = useState(0);
   const [tugasKey, setTugasKey] = useState(0);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -472,8 +481,10 @@ export default function AbsensiPklScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
       <SafeTop line={scrolled} />
+      {ACADEMY_ENABLED&&<View style={{paddingHorizontal:space.lg,paddingTop:space.sm,paddingBottom:space.xs,gap:6}}><T variant="label">STUDIO 8 · Portal PKL</T><PklNavigation value={activeTab} onChange={changeTab} openTasks={openTasks}/></View>}
+      {ACADEMY_ENABLED&&(academyOpened||activeTab==='academy')&&<View style={{flex:1,display:activeTab==='academy'?'flex':'none'}}><AcademyLive onExit={()=>changeTab('absen')}/></View>}
       <ScrollView
-        style={{ flex: 1, backgroundColor: c.bg }}
+        style={{ flex: 1, backgroundColor: c.bg, display:ACADEMY_ENABLED&&activeTab==='academy'?'none':'flex' }}
         {...scrollProps}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: 140, gap: space.md }}
@@ -487,7 +498,7 @@ export default function AbsensiPklScreen() {
               <T variant="title" numberOfLines={1}>
                 Halo, {name.split(' ')[0] || 'teman'}
               </T>
-              <T variant="small">{ACADEMY_ENABLED?'STUDIO 8 · Portal PKL':'Portal magang'}</T>
+              <T variant="small">{ACADEMY_ENABLED?'Kehadiran dan kegiatan harian':'Portal magang'}</T>
             </View>
             <Row style={{ gap: space.sm }}>
               <Pressable
@@ -645,21 +656,18 @@ export default function AbsensiPklScreen() {
         </Animated.View>
 
         {/* Menu Absen, Logbook, Riwayat */}
-        <Animated.View entering={block(2)}>
+        {!ACADEMY_ENABLED&&<Animated.View entering={block(2)}>
           <Segmented
             value={activeTab}
-            onChange={setActiveTab}
+            onChange={changeTab}
             options={[
-              ...(ACADEMY_ENABLED?[{value:'academy' as const,label:'Belajar'}]:[]),
               { value: 'absen', label: 'Absen' },
               { value: 'tugas', label: openTasks > 0 ? `Tugas · ${openTasks}` : 'Tugas' },
               { value: 'logbook', label: 'Logbook' },
               { value: 'history', label: 'Riwayat' },
             ]}
           />
-        </Animated.View>
-
-        {ACADEMY_ENABLED && activeTab === 'academy' && <View style={{borderWidth:1,borderColor:c.border,borderRadius:radius.lg,padding:space.lg,gap:space.md}}><T variant="heading">STUDIO 8 Academy</T><T variant="small">Belajar sesuai jurusan, kumpulkan karya, lihat feedback mentor serta tinjau perkembangan belajar. Absensi GPS, tugas dan logbook tetap bisa dibuka di tab portal ini.</T><Button title="Buka Academy" icon="school-outline" onPress={()=>router.push('/academy-live')}/></View>}
+        </Animated.View>}
 
         {/* TAB 1: ABSENSI & GPS */}
         {activeTab === 'absen' && (
@@ -894,7 +902,7 @@ export default function AbsensiPklScreen() {
 
                 {!todayRecord.logbook && (
                   <Pressable
-                    onPress={() => setActiveTab('logbook')}
+                    onPress={() => changeTab('logbook')}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -914,7 +922,7 @@ export default function AbsensiPklScreen() {
 
                 {openTasks > 0 && (
                   <Pressable
-                    onPress={() => setActiveTab('tugas')}
+                    onPress={() => changeTab('tugas')}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
