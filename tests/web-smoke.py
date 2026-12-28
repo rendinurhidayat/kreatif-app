@@ -5,6 +5,7 @@ EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY=local-t
 import base64
 import json
 import os
+import re
 import time
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
@@ -143,12 +144,15 @@ def run():
         trainee.add_init_script(script="localStorage.setItem('sb-127-auth-token'," + json.dumps(json.dumps(SESSION)) + ");")
         page = trainee.new_page()
         page.goto(HOST + "/keuangan")
-        visible(page, "STUDIO 8 Academy · Portal PKL")
-        visible(page, "Buka Academy")
+        page.get_by_text(re.compile(r"Portal PKL|Portal magang")).first.wait_for(state="visible",timeout=12000)
         assert page.url == HOST + "/absensi-pkl", page.url
         print("PASS PKL finance route guard and attendance render", flush=True)
-        page.get_by_text("Absen", exact=True).first.click()
         page.get_by_label("Periksa lokasi GPS").wait_for(state="visible")
+        if os.environ.get("QA_ACADEMY_ENABLED","true")=="true":
+            page.get_by_text("Belajar",exact=True).first.click(); visible(page,"Buka Academy")
+            page.get_by_text("Absen",exact=True).first.click(); page.get_by_label("Periksa lokasi GPS").wait_for(state="visible")
+        else:
+            assert page.get_by_text("Belajar",exact=True).count()==0
         print("PASS explicit GPS control", flush=True)
         trainee.close()
         browser.close()

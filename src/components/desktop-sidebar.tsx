@@ -4,9 +4,10 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Logo } from './brand';
 import { Avatar, Row, T, type IconName } from './ui';
 import { useAuth, displayName, avatarOf } from '../lib/auth';
+import { KANAE_ENABLED } from '../lib/academy-preview-mode';
 import { space, radius, useColors, useAppearance, useIsDark } from '../lib/theme';
 
-export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: boolean }) {
+export function DesktopSidebar({ isPkl, isOwner, actualOwner }: { isPkl: boolean; isOwner: boolean; actualOwner:boolean }) {
   const c = useColors();
   const pathname = usePathname();
   const { setMode } = useAppearance();
@@ -14,17 +15,16 @@ export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: bo
   const { session } = useAuth();
   const name = displayName(session?.user);
   const links: { title: string; path: Href; icon: IconName }[] = isPkl
-    ? [{ title: 'Academy', path: '/academy-live', icon: 'school-outline' }, { title: 'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
+    ? [{ title: 'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
     : [
       { title: 'Studio', path: '/', icon: 'home-outline' },
       { title: 'Produksi', path: '/proyek', icon: 'calendar-outline' },
-      ...(isOwner ? [{ title: 'AI Command Center', path: '/command-center' as Href, icon: 'sparkles-outline' as IconName }] : []),
+      ...(actualOwner && KANAE_ENABLED ? [{ title: 'AI Command Center', path: '/command-center' as Href, icon: 'sparkles-outline' as IconName }] : []),
       { title: 'Klien', path: '/klien', icon: 'people-outline' },
       ...(isOwner ? [{ title: 'Booking', path: '/booking-admin' as Href, icon: 'calendar-clear-outline' as IconName }] : []),
       { title: 'Keuangan', path: '/keuangan', icon: 'wallet-outline' },
       { title: 'Tagihan', path: '/invoice', icon: 'receipt-outline' },
       { title: 'Tim & PKL', path: '/tim', icon: 'id-card-outline' },
-      ...(isOwner ? [{ title: 'Academy', path: '/academy-mentor' as Href, icon: 'school-outline' as IconName }] : []),
       { title: 'Pengaturan', path: '/akun', icon: 'settings-outline' },
     ];
   return <View style={{ width: 224, backgroundColor: c.bg, padding: space.lg, borderRightWidth: 1, borderRightColor: c.border, gap: 24 }}>
@@ -32,7 +32,7 @@ export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: bo
     <ScrollView contentContainerStyle={{ gap: 6 }}>
       {links.map(item => {
         const path = String(item.path);
-        const active = pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
+        const active = (pathname==='/academy-live' && path===(isPkl?'/absensi-pkl':'/tim')) || pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
         return <Pressable key={item.title} accessibilityRole="button" accessibilityState={{ selected: active }}
           onPress={() => router.navigate(item.path)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: active || pressed ? c.surface : 'transparent', borderLeftWidth: 3, borderLeftColor: active ? c.accent : 'transparent' })}>
           <Ionicons name={item.icon} color={active ? c.accent : c.muted} size={20}/>

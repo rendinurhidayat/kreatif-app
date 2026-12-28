@@ -5,6 +5,7 @@ const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Metode tidak didukung'},405);
+ if(Deno.env.get('ACADEMY_TUTOR_ENABLED')!=='true')return json({error:'AI Tutor belum diaktifkan oleh administrator'},503);
  const auth=req.headers.get('Authorization');
  if(!auth?.startsWith('Bearer '))return json({error:'Login diperlukan'},401);
  try{

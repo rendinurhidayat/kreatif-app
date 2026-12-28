@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, Redirect } from 'expo-router';
+import { ACADEMY_ENABLED } from '../lib/academy-preview-mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useAuth } from '../lib/auth';
@@ -19,6 +20,10 @@ function LiveContent({team,user,owner}:{team:string;user:string;owner:boolean}){
  return <View style={{flex:1,backgroundColor:c.bg,padding:16,gap:12}}><SafeTop/><Button title="Kembali ke portal STUDIO 8" onPress={exit} variant="secondary"/><Card style={{gap:12}}><T variant="title">STUDIO 8 Academy</T>{!!error?<><ErrorText>{error}</ErrorText><Button title="Muat ulang Academy" onPress={()=>{void refresh().catch(()=>{});}}/></>:!data?<T>Memuat Academy…</T>:data.mentor?<><T>Siapkan katalog awal berisi 18 modul DKV dan tiga jalur starter. Program hanya dibuat jika katalog tim masih kosong.</T><Button title="Siapkan kurikulum awal" onPress={()=>{void seed();}} loading={loading} disabled={loading}/></>:<T>Anda belum terdaftar pada program Academy. Hubungi pemilik tim; absensi, tugas dan logbook tetap tersedia di portal PKL.</T>}</Card></View>;
 }
 export function AcademyLive(){
+ if(!ACADEMY_ENABLED)return <Redirect href="/"/>;
+ return <EnabledAcademy/>;
+}
+function EnabledAcademy(){
  const {session,loading}=useAuth(),{ready,isOwner,isPkl,team,failure,retry}=useRole(),c=useColors();
  if(loading||(!ready&&session&&!failure))return <View style={{flex:1,backgroundColor:c.bg,padding:20}}><SafeTop/><T>Memuat akses…</T></View>;
  if(!session)return <View style={{flex:1,backgroundColor:c.bg,padding:20,gap:12}}><SafeTop/><T>Masuk terlebih dahulu untuk membuka Academy.</T><Button title="Login" onPress={()=>router.replace('/login')}/></View>;

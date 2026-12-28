@@ -143,9 +143,9 @@ export const MATERIALS: readonly Material[] = [
  reading:[
   'Review formatif bukan ujian menghukum. Pilih foto sebelumnya yang masih kurang dari brief, identifikasi gejala dan sebab: focus miss, blur gerak, exposure, distraksi atau error warna. Bedakan masalah yang perlu pemotretan ulang dari masalah yang cukup diedit.',
   'Bandingkan foto lama dengan target: apakah fokus pembaca, crop, tonalitas, dan warna mendukung pesan? Gunakan histogram dan zoom untuk bukti teknis, diskusi mentor untuk bukti komunikasi. Catat perubahan yang paling berdampak, bukan sekadar filter.',
-  'Refleksi memakai pola awal → masalah → tindakan → hasil → rencana. Tulis satu target terukur untuk latihan berikutnya. Pekan 8–12 Maret fleksibel mengikuti kalender resmi sekolah/studio; jangan menetapkan tugas wajib pada hari libur.'
+  'Refleksi memakai pola awal → masalah → tindakan → hasil → rencana. Tulis satu target terukur untuk latihan berikutnya. Pekan 8–12 Maret 2027 adalah buffer libur (Nyepi/Idulfitri dan cuti bersama bila diikuti sekolah); jangan menetapkan kewajiban atau absensi pada hari libur. Sepakati sesi pengganti dengan mentor.'
  ],
- practice:['Pada hari kerja yang disepakati, pilih 3 karya sebelumnya dan catat satu masalah utama masing-masing.','Tentukan pemotretan ulang atau edit; buat rencana perbaikan yang spesifik.','Kerjakan revisi, susun versi lama dan baru berdampingan.','Tulis refleksi dan diskusikan dengan mentor; jika pekan libur, jadwalkan ulang.'],
+ practice:['Pilih 3 karya dan masalah utama pada 1–5 Maret, atau hari kerja yang disepakati.','Tentukan pemotretan ulang atau edit; buat rencana perbaikan yang spesifik.','Kerjakan revisi pada sesi kerja yang disepakati setelah libur (jika cuti sampai 15 Maret, gunakan sesi setelah 15 Maret); susun versi lama dan baru berdampingan.','Tulis refleksi dan diskusikan dengan mentor; jika pekan libur, jadwalkan ulang.'],
  evidence:['3 pasang versi awal dan revisi','Catatan masalah, tindakan, hasil untuk tiap karya','Target peningkatan spesifik dan feedback mentor'],
  technique:['Masalah teknis diidentifikasi secara benar','Revisi menanggapi masalah yang ditemukan','Perbedaan sebelum/sesudah dapat ditunjukkan'],
  brief:['Tiga karya dipilih berdasarkan kebutuhan perbaikan','Perubahan mendukung brief awal','Refleksi berisi target terukur'],
@@ -240,13 +240,13 @@ export const MATERIALS: readonly Material[] = [
 {
  reading:[
   'Portofolio adalah seleksi bukti kompetensi, bukan semua file. Pilih 15–20 foto yang memperlihatkan variasi brief, teknik dan perkembangan. Hilangkan duplikat, prioritaskan karya yang bisa dijelaskan, dan pastikan izin publikasi berbeda dari izin pemotretan. Jika izin belum ada, gunakan portofolio internal atau objek latihan.',
-  'Studi kasus satu halaman memuat masalah, peran pribadi, konsep, proses (brief, sketsa, set, edit), hasil dan pembelajaran. Before/after memperlihatkan perbaikan, bukan membesar-besarkan kemampuan. Jelaskan kontribusi tim secara jujur dan sertakan kredit aset yang diperlukan.',
+  'Studi kasus satu halaman memuat masalah, peran pribadi, konsep, proses (brief, sketsa, set, edit), hasil dan pembelajaran. Before/after memperlihatkan perbaikan, bukan membesar-besarkan kemampuan. Jelaskan kontribusi tim secara jujur dan sertakan kredit aset yang diperlukan. Tambahkan analisis satu layanan studio: audiens, ruang lingkup, perkiraan waktu/alat, satu risiko serah terima dan satu pilihan kompromi. Gunakan angka latihan atau asumsi yang disetujui mentor.',
   'Laporan PKL merangkum tujuan, tempat/periode, tugas, kegiatan mingguan, keterampilan, kendala/solusi dan refleksi, mengikuti format sekolah jika berbeda. Logbook adalah sumber bukti kronologis. Jangan mengarang hadir atau pekerjaan; data klien disamarkan, lampiran hanya berizin.'
  ],
- practice:['Susun kandidat foto dari minggu sebelumnya dan cek izin.','Pilih 15–20 karya bervariasi; buat urutan yang menunjukkan perkembangan.','Tulis dua studi kasus ringkas termasuk satu proyek final, peran, proses dan hasil.','Gabungkan logbook, daftar kegiatan, refleksi; minta mentor cek kebenaran sebelum laporan sekolah.'],
- evidence:['Portofolio 15–20 karya dengan caption dan status izin','2 studi kasus (salah satunya proyek final)','Draft laporan PKL dan daftar bukti/logbook'],
+ practice:['Susun kandidat foto dari minggu sebelumnya dan cek izin.','Pilih 15–20 karya bervariasi; buat urutan yang menunjukkan perkembangan.','Tulis dua studi kasus ringkas termasuk proyek final; pada satu kasus analisis audiens, layanan, waktu/alat, risiko serah terima, dan komprominya memakai asumsi latihan.','Gabungkan logbook, daftar kegiatan, refleksi; minta mentor cek kebenaran sebelum laporan sekolah.'],
+ evidence:['Portofolio 15–20 karya dengan caption dan status izin','2 studi kasus (proyek final dan analisis layanan studio dengan asumsi latihan)','Draft laporan PKL dan daftar bukti/logbook'],
  technique:['Seleksi menunjukkan variasi kualitas dan kompetensi','Layout portofolio jelas dan konsisten','Caption/studi kasus menjelaskan keputusan visual'],
- brief:['Jumlah karya dan studi kasus sesuai','Laporan mencakup perkembangan dan kendala','Portofolio relevan untuk DKV fotografi/editing'],
+ brief:['Jumlah karya dan studi kasus sesuai, termasuk analisis layanan','Laporan mencakup perkembangan dan kendala','Portofolio relevan untuk DKV fotografi/editing'],
  process:['Nama, versi dan izin karya dicatat','Logbook menjadi dasar laporan','Mentor menerima draft untuk review'],
  professional:['Kredit dan kontribusi pribadi jujur','Tidak mencantumkan data/foto klien tanpa izin','Tidak memalsukan catatan atau kehadiran'],
  quiz:q('Foto pelanggan bagus tetapi izin hanya untuk dokumentasi internal. Boleh masuk portofolio publik?', ['Boleh karena hasil sendiri','Boleh asal hapus caption','Tidak tanpa izin publikasi yang sesuai'],2,'Izin pemotretan/dokumentasi bukan otomatis izin publikasi.')

@@ -14,6 +14,7 @@ export async function loadAcademy(team:string):Promise<LiveSnapshot>{return mapS
 export function academySeed(team:string){return rpc('seed',{p_team:team,p_catalog:initialPrograms()});}
 export function academyProgram(team:string,name:string,description:string,sequential:boolean){return rpc('create_program',{p_team:team,p_name:name,p_description:description,p_sequential:sequential});}
 export function academySaveModule(team:string,program:string,module:Module){return rpc('save_module',{p_team:team,p_program:program,p_module:module.revision?module.id:null,p_content:{lesson:module.lesson,material:module.material,sources:module.sources},p_published:module.published,p_version:module.revision??null});}
+export function academyLockGradePlan(team:string,enrollment:string){return rpc('lock_grade_plan',{p_team:team,p_enrollment:enrollment});}
 export function academyEnroll(team:string,program:string,user:string,cohort:string){return rpc('enroll',{p_team:team,p_program:program,p_user:user,p_cohort:cohort});}
 export function academyActivity(team:string,enrollment:string,module:string,quiz:number|null,source:string|null){return rpc('activity_save',{p_team:team,p_enrollment:enrollment,p_module:module,p_quiz:quiz,p_source:source});}
 export function academyReview(team:string,enrollment:string,module:string,version:number,levels:Levels,safety:Safety,feedback:string,decision:'lulus'|'revisi'){return rpc('review',{p_team:team,p_enrollment:enrollment,p_module:module,p_version:version,p_levels:levels,p_safety:safety,p_feedback:feedback,p_decision:decision});}

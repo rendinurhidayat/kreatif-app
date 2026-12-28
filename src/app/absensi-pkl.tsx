@@ -1,3 +1,4 @@
+import { ACADEMY_ENABLED } from '../lib/academy-preview-mode';
 import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View, Platform } from 'react-native';
@@ -53,7 +54,7 @@ export default function AbsensiPklScreen() {
   const { scrolled, ...scrollProps } = useScrolled();
 
   // Navigasi menu utama: 'absen' (Absensi), 'tugas' (Tugas & jadwal), 'logbook' (Logbook Harian), 'history' (Riwayat)
-  const [activeTab, setActiveTab] = useState<'academy' | 'absen' | 'tugas' | 'logbook' | 'history'>('academy');
+  const [activeTab, setActiveTab] = useState<'academy' | 'absen' | 'tugas' | 'logbook' | 'history'>('absen');
   const [openTasks, setOpenTasks] = useState(0);
   const [tugasKey, setTugasKey] = useState(0);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -486,7 +487,7 @@ export default function AbsensiPklScreen() {
               <T variant="title" numberOfLines={1}>
                 Halo, {name.split(' ')[0] || 'teman'}
               </T>
-              <T variant="small">STUDIO 8 Academy · Portal PKL</T>
+              <T variant="small">{ACADEMY_ENABLED?'STUDIO 8 · Portal PKL':'Portal magang'}</T>
             </View>
             <Row style={{ gap: space.sm }}>
               <Pressable
@@ -649,7 +650,7 @@ export default function AbsensiPklScreen() {
             value={activeTab}
             onChange={setActiveTab}
             options={[
-              { value: 'academy', label: 'Belajar' },
+              ...(ACADEMY_ENABLED?[{value:'academy' as const,label:'Belajar'}]:[]),
               { value: 'absen', label: 'Absen' },
               { value: 'tugas', label: openTasks > 0 ? `Tugas · ${openTasks}` : 'Tugas' },
               { value: 'logbook', label: 'Logbook' },
@@ -658,7 +659,7 @@ export default function AbsensiPklScreen() {
           />
         </Animated.View>
 
-        {activeTab === 'academy' && <View style={{borderWidth:1,borderColor:c.border,borderRadius:radius.lg,padding:space.lg,gap:space.md}}><T variant="heading">STUDIO 8 Academy</T><T variant="small">Belajar sesuai jurusan, kumpulkan karya, lihat feedback mentor dan gunakan AI Tutor. Absensi GPS, tugas dan logbook tetap bisa dibuka di tab portal ini.</T><Button title="Buka Academy" icon="school-outline" onPress={()=>router.push('/academy-live')}/></View>}
+        {ACADEMY_ENABLED && activeTab === 'academy' && <View style={{borderWidth:1,borderColor:c.border,borderRadius:radius.lg,padding:space.lg,gap:space.md}}><T variant="heading">STUDIO 8 Academy</T><T variant="small">Belajar sesuai jurusan, kumpulkan karya, lihat feedback mentor serta tinjau perkembangan belajar. Absensi GPS, tugas dan logbook tetap bisa dibuka di tab portal ini.</T><Button title="Buka Academy" icon="school-outline" onPress={()=>router.push('/academy-live')}/></View>}
 
         {/* TAB 1: ABSENSI & GPS */}
         {activeTab === 'absen' && (

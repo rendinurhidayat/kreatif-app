@@ -1,11 +1,11 @@
-import { moduleTemplate, normalizeSource, type DemoWork, type Learner, type Module, type Program, type Proof } from './academy-lms.ts';
+import { moduleTemplate, normalizeSource, type DemoWork, type Learner, type Module, type Program, type Proof, type GradePlan, type GradeSummary } from './academy-lms.ts';
 import type { Levels,Safety } from './academy.ts';
 export type AcademyMember={id:string;label:string};
 export type LiveSnapshot={mentor:boolean;programs:Program[];learners:Learner[];work:DemoWork;members:AcademyMember[]};
 export type RawSnapshot={
  mentor:boolean;programs:{id:string;name:string;description:string;sequential:boolean;template_key:string|null}[];
  modules:{id:string;program_id:string;position:number;title:string;published:boolean;version:number;content:Module|null}[];
- enrollments:{id:string;program_id:string;label:string;cohort:string;active:boolean}[];
+ enrollments:{id:string;program_id:string;label:string;cohort:string;active:boolean;grade_plan?:GradePlan|null;grade_summary?:GradeSummary|null}[];
  attempts:{module_id:string;enrollment_id:string;version:number;note:string;evidence:(Omit<Proof,'uri'> & {path:string})[];created_at:string;decision:'lulus'|'revisi'|null;score:number|null;rubric:{levels:Levels;safety:Safety}|null;feedback:string|null}[];
  activities:{enrollment_id:string;module_id:string;quiz:number|null;watched:string[]}[];members:AcademyMember[];
 };
@@ -16,7 +16,7 @@ export function mapSnapshot(raw:RawSnapshot):LiveSnapshot{
   const sources=content?.sources?.flatMap(s=>{const parsed=normalizeSource(s.kind,s.url);return parsed?[{...s,provider:parsed.provider,url:parsed.url}]:[];})??[];
   return {...base,id:m.id,lesson:{...base.lesson,title:m.title,week:m.position},published:m.published,revision:m.version,available:!!content,sources};
  })}));
- const learners=raw.enrollments.filter(e=>e.active||raw.mentor).map(e=>({id:e.id,programId:e.program_id,label:e.label+(e.active?'':' (nonaktif)'),cohort:e.cohort}));
+ const learners=raw.enrollments.filter(e=>e.active||raw.mentor).map(e=>({id:e.id,programId:e.program_id,label:e.label+(e.active?'':' (nonaktif)'),cohort:e.cohort,gradePlan:e.grade_plan??null,gradeSummary:e.grade_summary??null}));
  const work:DemoWork={};
  for(const a of raw.activities){const w=work[a.enrollment_id]??(work[a.enrollment_id]={});w[a.module_id]={attempts:[],quiz:a.quiz??undefined,watched:a.watched};}
  for(const a of raw.attempts){const w=work[a.enrollment_id]??(work[a.enrollment_id]={});const m=w[a.module_id]??(w[a.module_id]={attempts:[],watched:[]});m.attempts.push({version:a.version,note:a.note,proof:a.evidence.map(f=>({...f,uri:''})),status:a.decision??'menunggu',createdAt:a.created_at,...(a.decision&&a.rubric&&a.score!==null?{review:{levels:a.rubric.levels,safety:a.rubric.safety,score:Number(a.score),feedback:a.feedback??''}}:{})});}

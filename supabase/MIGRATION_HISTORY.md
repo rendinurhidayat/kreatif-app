@@ -19,3 +19,6 @@ This repository uses manually ordered SQL in `supabase/`. The production databas
 ## 018 deployment verification
 
 Applied after the compatible production frontend was READY. Validated first against the isolated SQL regression and with a rollback-only run on the hosted schema. The trigger is enabled, direct execution is denied to authenticated/anon roles, and the attendance row count was unchanged. The migration does not rewrite historical rows. Device location and photos remain client-supplied evidence, not anti-spoof attestation.
+
+## Reconciliation audit, 28 Dec 2026 (read-only)
+Production migration list still records 012–017; the database also contains active attendance proof trigger and Booking V2 objects (019–020, including reschedule columns and private reference bucket). Reconcile exact definitions and manual history rather than replaying filenames. The separate studio8-academy-staging project reports consolidated migrations through 022; 023 and 024 are QA proposals not applied by this integration. 024 requires 021/022 but not 023; review existing enrollments and attempts before activating it.

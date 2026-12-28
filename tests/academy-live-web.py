@@ -46,11 +46,12 @@ def run():
         wait(mentor,'Mentor · pemilik tim')
         assert mentor.get_by_role('tab',name='Mode siswa').count()==0
         click(mentor,'Desain Komunikasi Visual');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
-        click(mentor,'Broadcasting & Multimedia');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
-        click(mentor,'Kurikulum');click(mentor,'Editing video: alur Premiere');click(mentor,'Edit modul')
+        click(mentor,'Broadcasting & Multimedia');click(mentor,'Kurikulum');click(mentor,'Editing video: alur Premiere');click(mentor,'Edit modul')
         click(mentor,'Hubungkan Google Classroom');click(mentor,'Classroom Video Demo')
         click(mentor,'Tambahkan Materi Classroom Demo');wait(mentor,'Materi Classroom Demo · Google Classroom')
         click(mentor,'Publikasikan modul');wait(mentor,'Modul dipublikasikan.')
+        click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
+        click(mentor,'Kurikulum');click(mentor,'Editing video: alur Premiere');mentor.get_by_text(re.compile('Modul ini telah dikunci')).wait_for(timeout=20000)
         studentctx,student,se=page(browser,uid(3),390,844);wait(student,'Siswa · PKL')
         assert student.get_by_role('tab',name='Mode mentor').count()==0
         click(student,'Desain Komunikasi Visual');click(student,'Materi');assert student.get_by_role('button',name=re.compile('terkunci')).count()==17
@@ -69,6 +70,7 @@ def run():
         for item in mentor.get_by_role('button',name='4',exact=True).all():item.click()
         click(mentor,'Terverifikasi');fill(mentor,'Feedback mentor','Kompeten di staging lokal');click(mentor,'Setujui kompetensi');wait(mentor,'Penilaian tersimpan.')
         student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL');click(student,'Broadcasting & Multimedia');click(student,'Portofolio');wait(student,'Kompeten di staging lokal')
+        click(student,'Ringkasan');student.get_by_text('Nilai akhir internal: 100.00',exact=True).wait_for(timeout=20000)
         assert student.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2')
         assert not me and not se,(me,se)
         print('PASS: role-based owner/student, real SQL persistent catalog/enrollment/attempt/review, mocked Classroom OAuth and Tutor provider, mobile/desktop',flush=True)

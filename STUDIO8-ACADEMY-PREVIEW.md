@@ -1,5 +1,7 @@
 # STUDIO 8 Academy — review-only branch (2027 PKL DKV)
 
+> **Release Integration QA update (28 Dec):** see [STUDIO8-RELEASE-INTEGRATION-QA.md](STUDIO8-RELEASE-INTEGRATION-QA.md) for the superseding build guard, feature flags, canonical Academy route and proposed 024 grade-plan migration. Earlier steps and results below remain historical context, not a release authorization.
+
 **Audit:** The initial prototype had 18 titles, topic labels and assignment briefs, but no teaching explanations, concrete evidence requirements, or consistent scoring criteria. A mentor could enter any number and declare a student passed. It was not adequate as a teaching and assessment system.
 
 ## Learning design now implemented

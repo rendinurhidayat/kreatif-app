@@ -1,11 +1,13 @@
 // Pure Academy LMS catalogue and demo workflow; preview has no production access.
-import { ACADEMY_LESSONS, calculateRubric, finalAcademyGrade, type Attachment, type Levels, type Safety, type Lesson } from './academy.ts';
+import { ACADEMY_LESSONS, calculateRubric, type Attachment, type Levels, type Safety, type Lesson } from './academy.ts';
 import { MATERIALS, type Material } from './academy-materials.ts';
 export type SourceKind='youtube'|'drive'|'classroom'|'reference';
 export type Source={id:string;kind:SourceKind;title:string;url:string;provider:string};
 export type Module={id:string;lesson:Lesson;material:Material;published:boolean;sources:Source[];revision?:number;available?:boolean};
 export type Program={id:string;name:string;description:string;sequential:boolean;modules:Module[];templateKey?:string};
-export type Learner={id:string;programId:string;label:string;cohort:string};
+export type GradePlan={version:1;policy:'dkv-50-30-10-10'|'equal';modules:{id:string;position:number;version:number}[]};
+export type GradeSummary={completed:number;total:number;score:number|null};
+export type Learner={id:string;programId:string;label:string;cohort:string;gradePlan?:GradePlan|null;gradeSummary?:GradeSummary|null};
 export type Proof=Attachment & {category:number;mime:string;path?:string};
 export type Attempt={version:number;note:string;proof:Proof[];status:'menunggu'|'revisi'|'lulus';review?:{levels:Levels;safety:Safety;score:number;feedback:string};createdAt:string};
 export type ModuleWork={attempts:Attempt[];quiz?:number;watched:string[]};
@@ -75,7 +77,7 @@ export function initialPrograms():Program[]{
     ['Judul sesuai intent','Informasi tersusun jelas','CTA sesuai tujuan'],['Audiens terdefinisi','Konten menjawab kebutuhan','Klaim realistis'],['Riset dan sumber tercatat','Feedback ditindaklanjuti','Versi revisi tersedia'],['Privasi terjaga','Tidak menjanjikan hasil SEO pasti','Aset berizin'],'Apa prioritas konten halaman layanan?',['Memuat kata kunci sebanyak mungkin','Menjawab kebutuhan calon pelanggan dengan jelas','Menyembunyikan informasi penting'],1,'Konten yang berguna bagi pembaca lebih baik daripada sekadar menumpuk kata kunci.'),[seo])]},
   ];
 }
-export const initialLearners=():Learner[]=>[{id:'demo-dkv-a',programId:'dkv',label:'Siswa DKV A',cohort:'Angkatan demo 2027'},{id:'demo-dkv-b',programId:'dkv',label:'Siswa DKV B',cohort:'Angkatan demo 2027'},{id:'demo-multi',programId:'multimedia',label:'Siswa Multimedia',cohort:'Angkatan demo 2027'},{id:'demo-pplg',programId:'pplg',label:'Siswa PPLG',cohort:'Angkatan demo 2027'},{id:'demo-bisnis',programId:'bisnis',label:'Siswa Bisnis Digital',cohort:'Angkatan demo 2027'}];
+export const initialLearners=():Learner[]=>{const programs=initialPrograms();const learners:Learner[]=[{id:'demo-dkv-a',programId:'dkv',label:'Siswa DKV A',cohort:'Angkatan demo 2027'},{id:'demo-dkv-b',programId:'dkv',label:'Siswa DKV B',cohort:'Angkatan demo 2027'},{id:'demo-multi',programId:'multimedia',label:'Siswa Multimedia',cohort:'Angkatan demo 2027'},{id:'demo-pplg',programId:'pplg',label:'Siswa PPLG',cohort:'Angkatan demo 2027'},{id:'demo-bisnis',programId:'bisnis',label:'Siswa Bisnis Digital',cohort:'Angkatan demo 2027'}];return learners.map(l=>({...l,gradePlan:createGradePlan(programs.find(p=>p.id===l.programId)!)}));};
 export function moduleReady(m:Module){
  const value=(x:string)=>typeof x==='string'&&x.trim().length>1;
  return m.lesson.topics.length===3&&m.material.reading.length===3&&m.material.practice.length===4&&m.material.evidence.length===3&&m.material.quiz.choices.length===3&&[m.material.technique,m.material.brief,m.material.process,m.material.professional].every(x=>x.length===3)&&[m.lesson.title,m.lesson.category,m.lesson.goal,m.lesson.assignment,m.lesson.dates,...m.lesson.topics,...m.material.reading,...m.material.practice,...m.material.evidence,...m.material.technique,...m.material.brief,...m.material.process,...m.material.professional,m.material.quiz.question,...m.material.quiz.choices,m.material.quiz.explanation].every(value)&&m.material.quiz.correct>=0&&m.material.quiz.correct<=2&&Number.isInteger(m.material.quiz.correct)&&m.sources.length>0&&m.sources.every(s=>!!normalizeSource(s.kind,s.url));
@@ -85,16 +87,39 @@ export function canAccess(program:Program,moduleId:string,learner:Record<string,
  const modules=program.modules.filter(m=>m.published),i=modules.findIndex(m=>m.id===moduleId);
  return i>=0&&modules[i].available!==false&&(!program.sequential||modules.slice(0,i).every(m=>latest(learner[m.id])?.status==='lulus'));
 }
-export function programProgress(program:Program,learner:Record<string,ModuleWork>={}){
- const modules=program.modules.filter(m=>m.published),done=modules.filter(m=>latest(learner[m.id])?.status==='lulus').length;
- const score=done===modules.length&&done>0?Math.round(modules.reduce((n,m)=>n+(latest(learner[m.id])?.review?.score??0),0)/done*100)/100:null;
- return {done,total:modules.length,percent:modules.length?Math.round(done/modules.length*100):0,score,next:modules.find(m=>latest(learner[m.id])?.status!=='lulus')??null};
+export function isDkvCore(program:Program){return program.id==='dkv'||program.templateKey==='dkv';}
+export function createGradePlan(program:Program):GradePlan|null {
+ const fixed=isDkvCore(program);
+ const core=program.modules.filter(m=>m.published&&(!fixed||m.lesson.week>=1&&m.lesson.week<=18)).sort((a,b)=>a.lesson.week-b.lesson.week);
+ if(!core.length||(fixed&&(core.length!==18||!core.every((m,i)=>m.lesson.week===i+1))))return null;
+ return {version:1,policy:fixed?'dkv-50-30-10-10':'equal',modules:core.map(m=>({id:m.id,position:m.lesson.week,version:m.revision??1}))};
 }
-export function overallGrade(program:Program,learner:Record<string,ModuleWork>={}){
- const stats=programProgress(program,learner);
- if((program.id!=='dkv'&&program.templateKey!=='dkv')||program.modules.length!==18||!program.modules.every((m,i)=>m.lesson.week===i+1&&m.published))return stats.score;
- if(stats.score===null)return null;
- return finalAcademyGrade({quiz:{},journal:[],submissions:program.modules.map(m=>{const a=latest(learner[m.id])!;return {week:m.lesson.week,note:a.note,evidence:a.proof,checklist:[true,true,true],version:a.version,status:'lulus',score:a.review!.score,feedback:a.review!.feedback,reviews:[]};})}).score;
+export function summarizeGradePlan(plan:GradePlan|null,work:Record<string,ModuleWork>={}):GradeSummary {
+ if(!plan)return {completed:0,total:0,score:null};
+ const results=plan.modules.map(m=>({m,a:latest(work[m.id])}));
+ const done=results.filter(({a})=>a?.status==='lulus'&&a.review&&Number.isFinite(a.review.score));
+ if(!plan.modules.length||done.length!==plan.modules.length)return {completed:done.length,total:plan.modules.length,score:null};
+ const average=(numbers:number[])=>numbers.reduce((sum,n)=>sum+n,0)/numbers.length;
+ let score:number;
+ if(plan.policy==='dkv-50-30-10-10'){
+   const ordered=done.sort((a,b)=>a.m.position-b.m.position);
+   if(ordered.length!==18||!ordered.every((v,i)=>v.m.position===i+1))return {completed:done.length,total:plan.modules.length,score:null};
+   const values=ordered.map(({a})=>a!.review!.score);
+   score=average(values.slice(0,15))*0.5+values[15]*0.3+values[16]*0.1+values[17]*0.1;
+ }else score=average(done.map(({a})=>a!.review!.score));
+ return {completed:done.length,total:plan.modules.length,score:Math.round(score*100)/100};
+}
+export function programProgress(program:Program,learner:Record<string,ModuleWork>={},plan?:GradePlan|null){
+ const fixed=plan===undefined?createGradePlan(program):plan;
+ const stats=summarizeGradePlan(fixed,learner);
+ const modules=program.modules.filter(m=>m.published&&(!isDkvCore(program)||m.lesson.week<=18));
+ const done=fixed?stats.completed:modules.filter(m=>latest(learner[m.id])?.status==='lulus').length;
+ const total=fixed?stats.total:isDkvCore(program)?18:modules.length;
+ const required= fixed?new Set(fixed.modules.map(m=>m.id)):new Set(modules.map(m=>m.id));
+ return {done,total,percent:total?Math.round(done/total*100):0,score:stats.score,next:program.modules.find(m=>m.published&&required.has(m.id)&&latest(learner[m.id])?.status!=='lulus')??null};
+}
+export function overallGrade(program:Program,learner:Record<string,ModuleWork>={},plan?:GradePlan|null){
+ return summarizeGradePlan(plan===undefined?createGradePlan(program):plan,learner).score;
 }
 export function validProof(proof:Proof[],required:number){
  const seen=new Set<string>();let total=0;

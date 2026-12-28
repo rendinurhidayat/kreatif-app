@@ -1,3 +1,4 @@
+import { KANAE_ENABLED, KANAE_AI_ENABLED } from '../lib/academy-preview-mode';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
@@ -12,6 +13,10 @@ import { useRole } from '../lib/peran';
 import { useColors } from '../lib/theme';
 
 export default function CommandCenter() {
+  if(!KANAE_ENABLED)return <Redirect href="/"/>;
+  return <EnabledCommandCenter/>;
+}
+function EnabledCommandCenter() {
   const {session,loading}=useAuth();
   const {ready,isOwner,team,failure,retry}=useRole();
   if(loading)return <BrandSplash/>;
@@ -68,7 +73,7 @@ function Workspace({team,name}:{team:string;name:string}) {
         </View>
         <T>{briefing(m)}</T>
         <T variant="small">Invoice hanya milik pemilik dan terhubung dengan proyek tim. Tidak termasuk tagihan pribadi atau tanpa job.</T>
-        <Button title="Ringkas dengan AI (opsional)" variant="secondary" icon="sparkles-outline" disabled={busy} onPress={()=>showAlert('Kirim angka agregat ke OpenAI?','Hanya lima angka pemeriksaan; tidak ada nama, kontak, transaksi pribadi, judul proyek, atau nominal. Provider eksternal dapat mengenakan biaya. Aktif hanya bila administrator mengonfigurasinya.',[{text:'Batal',style:'cancel'},{text:'Setuju & ringkas',onPress:()=>void perform(async()=>{setSummary('');setSummary(await summarizeKanae(team,latest.id));},false)}])}/>
+        {KANAE_AI_ENABLED&&<Button title="Ringkas dengan AI (opsional)" variant="secondary" icon="sparkles-outline" disabled={busy} onPress={()=>showAlert('Kirim angka agregat ke OpenAI?','Hanya lima angka pemeriksaan; tidak ada nama, kontak, transaksi pribadi, judul proyek, atau nominal. Provider eksternal dapat mengenakan biaya. Aktif hanya bila administrator mengonfigurasinya.',[{text:'Batal',style:'cancel'},{text:'Setuju & ringkas',onPress:()=>void perform(async()=>{setSummary('');setSummary(await summarizeKanae(team,latest.id));},false)}])}/>}
         {!!summary&&<View style={{gap:6,backgroundColor:c.surface,padding:12,borderRadius:12}}><T variant="heading">Saran AI · belum terverifikasi</T><T>{summary}</T></View>}
       </Card>:<Empty icon="analytics-outline" text="Belum ada pemeriksaan. Jalankan Kanae untuk memperoleh briefing pertama."/>}
       <T variant="heading">Agent directory</T>

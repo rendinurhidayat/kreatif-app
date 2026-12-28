@@ -1,2 +1,3 @@
-import { AcademyLive } from '../components/academy-live';
-export default function AcademyMentor(){return <AcademyLive/>;}
+import { Redirect } from 'expo-router';
+// Legacy deep link; the canonical Academy route authorizes by the server role.
+export default function AcademyMentor(){return <Redirect href="/academy-live"/>;}

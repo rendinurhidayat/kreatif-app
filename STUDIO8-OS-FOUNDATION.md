@@ -1,4 +1,6 @@
 # STUDIO 8 OS — Powered by Kanae | Foundation 0.1 (QA)
+
+> **Release Integration QA update (28 Dec):** see [STUDIO8-RELEASE-INTEGRATION-QA.md](STUDIO8-RELEASE-INTEGRATION-QA.md) for the superseding build guard, feature flags, canonical Academy route and proposed 024 grade-plan migration. Earlier steps and results below remain historical context, not a release authorization.
 **28 Desember 2026 · Status: kandidat QA, jangan merge/deploy production.**
 
 ## Audit baseline

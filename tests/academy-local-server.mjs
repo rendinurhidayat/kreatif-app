@@ -18,9 +18,9 @@ await db.exec(`create role anon; create role authenticated; create role service_
  insert into public.profiles values (${q(owner)},'Mentor Demo'),(${q(student)},'Siswa Demo');
  insert into public.teams(id,owner_id,name) values (${q(team)},${q(owner)},'Studio Test');
  insert into public.team_members values (${q(team)},${q(student)},'pkl');`);
-for(const path of ['021_academy_lms_staging.sql','022_academy_lms_live.sql'])await db.exec(await readFile(new URL('../supabase/'+path,import.meta.url),'utf8'));
+for(const path of ['021_academy_lms_staging.sql','022_academy_lms_live.sql','024_academy_grade_plan_qa.sql'])await db.exec(await readFile(new URL('../supabase/'+path,import.meta.url),'utf8'));
 const role=async (user,role='authenticated')=>db.exec(`reset role; set role ${role}; select set_config('request.jwt.claim.sub',${q(user||'')},false)`);
-const allowed=new Set(['snapshot','seed','create_program','save_module','enroll','activity_save','check_submission','review','tutor_context','commit_submission']);
+const allowed=new Set(['snapshot','seed','create_program','save_module','enroll','activity_save','check_submission','review','tutor_context','commit_submission','lock_grade_plan']);
 async function rpc(name,body){
  if(!allowed.has(name)||(!body||typeof body!=='object')||Object.keys(body).some(key=>!/^p_[a-z_]+$/.test(key)))throw Error('Unsupported RPC');
  const entries=Object.entries(body),params=entries.map(([,v])=>v!==null&&typeof v==='object'?JSON.stringify(v):v);

@@ -1,3 +1,4 @@
+import { KANAE_ENABLED } from '../../lib/academy-preview-mode';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -22,7 +23,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export default function Akun() {
   const { session } = useAuth();
   const user = session?.user;
-  const { ready, isOwner } = useRole();
+  const { ready, team, isOwner } = useRole();
   const c = useColors();
   const { mode, setMode } = useAppearance();
   const { width } = useWindowDimensions();
@@ -220,7 +221,7 @@ export default function Akun() {
               onPress={() => router.push('/paket')}
               c={c}
             />
-            {ready && isOwner && <MenuRow icon="sparkles-outline" tone={c.pastelTeal} color={c.teal}
+            {ready && isOwner && KANAE_ENABLED && !!team && <MenuRow icon="sparkles-outline" tone={c.pastelTeal} color={c.teal}
               title="AI Command Center" subtitle="Kanae Core dan persetujuan" onPress={() => router.push('/command-center')} c={c} />}
             {ready && isOwner && <MenuRow icon="calendar-clear-outline" tone={c.pastelBlue} color={c.accent}
               title="Booking Klien" subtitle="Form publik dan permintaan masuk" onPress={() => router.push('/booking-admin')} c={c} />}

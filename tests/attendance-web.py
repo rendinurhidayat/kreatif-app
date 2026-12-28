@@ -36,7 +36,7 @@ def run():
         page = context.new_page()
         page.clock.set_fixed_time(datetime(2026,12,24,2,15,tzinfo=timezone.utc))
         page.goto(smoke.HOST + "/absensi-pkl")
-        smoke.visible(page,"Portal magang")
+        page.get_by_text(re.compile(r"Portal PKL|Portal magang")).first.wait_for(state="visible",timeout=12000)
         page.get_by_label("Periksa lokasi GPS").click()
         smoke.visible(page,"Di luar radius studio")
         print("PASS GPS fixture outside radius", flush=True)

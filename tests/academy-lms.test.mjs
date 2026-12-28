@@ -12,3 +12,13 @@ test('protects sequence and isolates learner progress',()=>{assert.equal(canAcce
 test('require three distinct categories and genuine size/mime metadata',()=>{assert.ok(validProof(files,3));assert.equal(validProof(files.slice(0,2),3),false);assert.equal(validProof([file(0),{...file(0),category:1},file(2)],3),false);assert.equal(validProof([{...file(0),size:0},file(1),file(2)],3),false);assert.equal(validProof([{...file(0),mime:'application/pdf'},file(1),file(2)],3),false);assert.equal(validProof([{...file(0),uri:'https://unsafe.test/x'},file(1),file(2)],3),false);});
 test('failed safety blocks approval, revision preserves original evidence, stale review rejected',()=>{const module=multi.modules[0];let w=submitWork(multi,module,{},'Pertama',files,stamp);assert.ok(w);assert.equal(submitWork(multi,module,w,'Duplicate',files,stamp),null);assert.equal(assessWork(w,module.id,1,levels,'fail','feedback','lulus'),null);w=assessWork(w,module.id,1,levels,'fail','Perbaiki SOP','revisi');assert.ok(w);w=submitWork(multi,module,w,'Kedua',files.map(f=>({...f,name:'revisi-'+f.name})),stamp);assert.equal(w[module.id].attempts.length,2);assert.equal(w[module.id].attempts[0].note,'Pertama');assert.equal(w[module.id].attempts[0].proof[0].name,'proof-0.png');assert.equal(w[module.id].attempts[0].review.feedback,'Perbaiki SOP');assert.equal(assessWork(w,module.id,1,levels,'pass','lama','lulus'),null);w=assessWork(w,module.id,2,levels,'pass','Bagus','lulus');assert.equal(latest(w[module.id]).status,'lulus');assert.equal(overallGrade(multi,w),100);assert.equal(programProgress(multi,w).next,null);});
 test('flexible course allows published modules but never draft modules',()=>{const flexible={...dkv,sequential:false,modules:[dkv.modules[0],dkv.modules[1],{...dkv.modules[2],published:false}]};assert.ok(canAccess(flexible,'dkv-2',{}));assert.ok(!canAccess(flexible,'dkv-3',{}));});
+
+test('DKV final grade stays 88 when a draft or enrichment module is appended',()=>{
+ const learner=Object.fromEntries(dkv.modules.map((m,i)=>[m.id,{watched:[],attempts:[{version:1,note:'fixture',proof:[],status:'lulus',createdAt:stamp,review:{levels,safety:'pass',score:i<15?80:i===15?100:90,feedback:'fixture'}}]}]));
+ assert.equal(overallGrade(dkv,learner),88);
+ const draft=moduleTemplate('dkv-extra',19);
+ assert.equal(overallGrade({...dkv,modules:[...dkv.modules,draft]},learner),88);
+ assert.equal(overallGrade({...dkv,modules:[...dkv.modules,{...draft,published:true}]},learner),88);
+ assert.equal(programProgress({...dkv,modules:[...dkv.modules,{...draft,published:true}]},learner).total,18);
+ assert.equal(overallGrade({...dkv,modules:dkv.modules.slice(0,17)},learner),null);
+});
