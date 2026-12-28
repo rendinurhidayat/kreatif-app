@@ -357,6 +357,7 @@ export function Button({
         onPress();
       }}
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
       disabled={disabled || loading}
       style={({ pressed }) => [
@@ -487,6 +488,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
     <View style={{ gap: space.xs }}>
       <T variant="label">{label}</T>
       <TextInput
+        accessibilityLabel={label}
         style={[
           s.input,
           focus && { borderColor: c.accent },

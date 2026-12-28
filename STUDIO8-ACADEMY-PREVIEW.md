@@ -42,3 +42,27 @@ These are alignment and technical references, not a claim of school accreditatio
 - Nikon, A Basic Look at the Basics of Exposure: https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/a-basic-look-at-the-basics-of-exposure
 - Adobe, Lightroom Classic tone and color: https://helpx.adobe.com/id_id/lightroom-classic/desktop/process-and-develop-photos/image-tone-color.html
 - Setneg, SKB 3 Menteri libur nasional dan cuti bersama 2027: https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027
+
+## LMS multi-program (QA 2026-12-28)
+
+Branch ini memakai root Academy preview yang sudah terisolasi, bukan root aplikasi production. Tidak ada reset database, perubahan akun, atau pemakaian kredensial production. 
+- DKV: pertahankan 18 modul, seluruh materi asli, kuis, rubrik, serta bobot nilai akhir semula. Prasyarat modul berurutan sekarang berlaku dalam demo.
+- Broadcasting & Multimedia, PPLG/RPL, Bisnis Digital: masing-masing satu modul awal khusus bidang dengan sumber resmi Adobe, React, Google Search Central. Ini **bukan** kurikulum lengkap; mentor harus menyusun/meninjau materi lanjutan dan izin sumber.
+- Mode mentor: buat program (urutan fleksibel/berurutan), peserta demo per angkatan, modul/draf, sumber, soal dan indikator rubrik. Modul dengan pengumpulan terkunci di UI agar nilai sebelumnya tidak berubah.
+- Mode siswa: pilih program/peserta demo, belajar, buka/tandai referensi, kuis formatif, kirim praktik dengan tiga kategori bukti berbeda (JPG/PNG/PDF), revisi versi baru, penilaian kompetensi, portofolio.
+- YouTube menggunakan URL kanonik dan pemutar privacy-enhanced pada web yang baru dimuat setelah persetujuan klik; fallback buka di penyedia. Tidak melakukan unduh video atau klaim riwayat tonton. Google Drive/Classroom membuka tautan valid langsung ke penyedia; akses tetap mengikuti izin Google. Tidak ada sinkronisasi Classroom/API atau OAuth tambahan.
+- Tutor referensi adalah pencarian katalog terkurasi (bukan model AI). Tidak ada pemanggilan provider AI. 
+- Seluruh perubahan/peserta/berkas di demo hanya selama sesi browser. Pergantian peran merupakan simulasi, bukan otorisasi yang siap production. Gunakan data dummy; upload baru bersifat pemilihan lokal, belum tersimpan server. 
+- supabase/021_academy_lms_staging.sql adalah migrasi **proposal staging**, belum diterapkan. RLS per team/enrollment; draf tersembunyi; tidak ada direct write attempt/review bagi authenticated; belum ada bucket storage atau RPC penilaian/submit. Sequential gating, pembekuan versi, permission mentor spesifik, validasi jenis/isi file server-side dan riwayat bukti wajib diimplementasikan pada RPC/backend sebelum integrasi data nyata. Jangan merilis root demo sebagai production.
+
+### Verifikasi
+```sh
+npm run typecheck
+npm run lint
+node --experimental-strip-types --test tests/academy.test.mjs tests/academy-lms.test.mjs
+# SQL: gunakan PostgreSQL lokal/disposable atau PGlite yang diinstal di direktori sementara
+PGLITE_MODULE=/path/to/pglite/dist/index.js node --test tests/academy-lms-rls.test.mjs
+# Export dan serve lokal di port 4191 (SPA fallback), gunakan dummy env:
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY=local-test-public-key npx expo export --platform web
+python tests/academy-lms-web.py
+```

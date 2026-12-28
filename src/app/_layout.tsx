@@ -10,7 +10,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { AcademyPreview } from '../components/academy';
+import { AcademyLmsPreview as AcademyPreview } from '../components/academy-lms';
 import { ACADEMY_PREVIEW_ONLY } from '../lib/academy-preview-mode';
 import { BrandSplash } from '../components/brand';
 import { AuthProvider, useAuth } from '../lib/auth';
