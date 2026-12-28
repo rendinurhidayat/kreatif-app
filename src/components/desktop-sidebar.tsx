@@ -18,6 +18,7 @@ export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: bo
     : [
       { title: 'Studio', path: '/', icon: 'home-outline' },
       { title: 'Produksi', path: '/proyek', icon: 'calendar-outline' },
+      ...(isOwner ? [{ title: 'AI Command Center', path: '/command-center' as Href, icon: 'sparkles-outline' as IconName }] : []),
       { title: 'Klien', path: '/klien', icon: 'people-outline' },
       ...(isOwner ? [{ title: 'Booking', path: '/booking-admin' as Href, icon: 'calendar-clear-outline' as IconName }] : []),
       { title: 'Keuangan', path: '/keuangan', icon: 'wallet-outline' },

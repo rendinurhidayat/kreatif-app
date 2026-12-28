@@ -220,6 +220,8 @@ export default function Akun() {
               onPress={() => router.push('/paket')}
               c={c}
             />
+            {ready && isOwner && <MenuRow icon="sparkles-outline" tone={c.pastelTeal} color={c.teal}
+              title="AI Command Center" subtitle="Kanae Core dan persetujuan" onPress={() => router.push('/command-center')} c={c} />}
             {ready && isOwner && <MenuRow icon="calendar-clear-outline" tone={c.pastelBlue} color={c.accent}
               title="Booking Klien" subtitle="Form publik dan permintaan masuk" onPress={() => router.push('/booking-admin')} c={c} />}
             <MenuRow

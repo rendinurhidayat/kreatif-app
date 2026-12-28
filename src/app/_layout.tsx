@@ -94,6 +94,7 @@ function AppRoot() {
             <Stack.Screen name="paket" options={sub} />
             <Stack.Screen name="akun/absensi" options={sub} />
             <Stack.Screen name="asisten" options={sub} />
+            <Stack.Screen name="command-center" options={sub} />
             <Stack.Screen name="booking" options={{ headerShown: false, title: 'Booking klien' }} />
             <Stack.Screen name="booking-admin" options={sub} />
             <Stack.Screen name="portal/[token]" options={{ headerShown: false, title: 'Progres job' }} />
