@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View, Pressable, TextInput } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons';
 
 import { Group, GroupLabel, Hero, SubPage } from '../components/subpage';
+import { AcademyAdmin } from '../components/academy';
 import { Avatar, Button, ErrorText, Field, FormSection, Row, T } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { success } from '../lib/haptic';
@@ -17,7 +18,7 @@ export default function Tim() {
   const me = session?.user.id;
   const c = useColors();
   const [team, setTeam] = useState<Team | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<(Member & { role: string })[]>([]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -281,11 +282,16 @@ export default function Tim() {
           <Row style={{ gap: 6, paddingHorizontal: 4 }}>
             <Ionicons name="information-circle-outline" size={14} color={c.muted} />
             <T variant="small" style={{ flex: 1 }}>
-              Anak PKL hanya melihat portal absensi, logbook, dan tugasnya sendiri.
+              Anak PKL hanya melihat portal absensi, Academy, logbook, dan tugasnya sendiri.
             </T>
           </Row>
         )}
       </View>
+
+      {isOwner && (
+        <AcademyAdmin key={team.id} teamId={team.id}
+          participants={members.filter((m) => m.role === 'pkl')} />
+      )}
 
       {/* Undang anggota */}
       {isOwner && (

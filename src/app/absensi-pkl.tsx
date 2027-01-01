@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,6 +21,8 @@ import {
   useScrolled,
 } from '../components/ui';
 import { PklTugas } from '../components/pkltugas';
+import { AcademyLearning } from '../components/academy';
+import { useRole } from '../lib/peran';
 import { SelfieThumb } from '../components/selfie';
 import { disablePush } from '../lib/push';
 import { uploadSelfie } from '../lib/absenfoto';
@@ -50,10 +52,16 @@ export default function AbsensiPklScreen() {
   const c = useColors();
   const { session } = useAuth();
   const user = session?.user;
+  const { ready: roleReady, isPkl, team } = useRole();
   const { scrolled, ...scrollProps } = useScrolled();
 
-  // Navigasi menu utama: 'absen' (Absensi), 'tugas' (Tugas & jadwal), 'logbook' (Logbook Harian), 'history' (Riwayat)
-  const [activeTab, setActiveTab] = useState<'absen' | 'tugas' | 'logbook' | 'history'>('absen');
+  // Navigasi menu utama: absen, Academy, tugas, logbook, riwayat.
+  const [activeTab, setActiveTabValue] = useState<'absen' | 'academy' | 'tugas' | 'logbook' | 'history'>('absen');
+  const portalScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  function setActiveTab(tab: typeof activeTab) {
+    setActiveTabValue(tab);
+    portalScroll.current?.scrollTo({ y: 0, animated: false });
+  }
   const [openTasks, setOpenTasks] = useState(0);
   const [tugasKey, setTugasKey] = useState(0);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -472,6 +480,7 @@ export default function AbsensiPklScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <SafeTop line={scrolled} />
       <ScrollView
+        ref={portalScroll}
         style={{ flex: 1, backgroundColor: c.bg }}
         {...scrollProps}
         keyboardShouldPersistTaps="handled"
@@ -531,7 +540,7 @@ export default function AbsensiPklScreen() {
         </Animated.View>
 
         {/* Kartu utama: status hari ini, GPS, dan ringkasan */}
-        <Animated.View entering={block(1)}>
+        {activeTab !== 'academy' && <Animated.View entering={block(1)}>
           <LinearGradient
             colors={heroColors}
             start={{ x: 0, y: 0 }}
@@ -641,15 +650,16 @@ export default function AbsensiPklScreen() {
               </View>
             </View>
           </LinearGradient>
-        </Animated.View>
+        </Animated.View>}
 
-        {/* Menu Absen, Logbook, Riwayat */}
+        {/* Menu Absen, Belajar, Tugas, Logbook, Riwayat */}
         <Animated.View entering={block(2)}>
           <Segmented
             value={activeTab}
             onChange={setActiveTab}
             options={[
               { value: 'absen', label: 'Absen' },
+              { value: 'academy', label: 'Belajar' },
               { value: 'tugas', label: openTasks > 0 ? `Tugas · ${openTasks}` : 'Tugas' },
               { value: 'logbook', label: 'Logbook' },
               { value: 'history', label: 'Riwayat' },
@@ -939,6 +949,14 @@ export default function AbsensiPklScreen() {
               </>
             )}
           </Animated.View>
+        )}
+
+        {activeTab === 'academy' && (
+          roleReady && isPkl && team && user
+            ? <AcademyLearning key={`${team.id}:${user.id}:${tugasKey}`} teamId={team.id} studentId={user.id}
+                onTasks={() => setActiveTab('tugas')} onLogbook={() => setActiveTab('logbook')} />
+            : roleReady ? <Empty icon="school-outline" text="Academy tersedia untuk peserta dengan peran PKL." />
+              : <ActivityIndicator color={c.muted} />
         )}
 
         {/* Tugas dan jadwal job (tetap dimuat supaya jumlah tugas di menu selalu benar) */}
