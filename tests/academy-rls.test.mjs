@@ -91,7 +91,7 @@ test('Academy RLS scopes enrollment, progress, edition, and historical access', 
     await assert.rejects(db.exec(mark(team1,student1,'videografi')));
     await auth(null,'anon');
     await assert.rejects(db.exec('select * from public.academy_progress'));
-    await assert.rejects(db.exec(`select public.academy_can_read('${team1}','${student1}')`));
+    await assert.rejects(db.exec(`select academy_private.academy_can_read('${team1}','${student1}')`));
 
     await db.exec('reset role');
     await db.exec(`update public.team_members set role='member' where user_id='${student1}'`);

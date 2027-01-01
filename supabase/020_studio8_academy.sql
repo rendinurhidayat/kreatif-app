@@ -23,16 +23,21 @@ create table if not exists public.academy_progress (
     references public.academy_enrollments(team_id, student_id, edition) on delete cascade
 );
 
+-- Keep security-definer helpers outside the exposed public schema.
+create schema if not exists academy_private;
+revoke all on schema academy_private from public, anon, authenticated;
+grant usage on schema academy_private to authenticated;
+
 -- Scoped helpers: current PKL may see own rows; owners retain historical team records.
 -- Removing membership or changing its role revokes student access without deleting the archive.
-create or replace function public.academy_can_learn(t uuid, s uuid)
+create or replace function academy_private.academy_can_learn(t uuid, s uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select auth.uid() is not null and s = auth.uid() and exists (
     select 1 from public.team_members m where m.team_id = t and m.user_id = s and m.role = 'pkl'
   )
 $$;
 
-create or replace function public.academy_can_read(t uuid, s uuid)
+create or replace function academy_private.academy_can_read(t uuid, s uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select auth.uid() is not null and (
     exists (select 1 from public.teams tm where tm.id = t and tm.owner_id = auth.uid())
@@ -43,7 +48,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
   )
 $$;
 
-create or replace function public.academy_can_manage(t uuid, s uuid)
+create or replace function academy_private.academy_can_manage(t uuid, s uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select auth.uid() is not null and exists (
     select 1 from public.team_members m
@@ -53,12 +58,12 @@ returns boolean language sql stable security definer set search_path = '' as $$
   )
 $$;
 
-revoke all on function public.academy_can_learn(uuid, uuid) from public, anon, authenticated;
-revoke all on function public.academy_can_read(uuid, uuid) from public, anon, authenticated;
-revoke all on function public.academy_can_manage(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.academy_can_learn(uuid, uuid) to authenticated;
-grant execute on function public.academy_can_read(uuid, uuid) to authenticated;
-grant execute on function public.academy_can_manage(uuid, uuid) to authenticated;
+revoke all on function academy_private.academy_can_learn(uuid, uuid) from public, anon, authenticated;
+revoke all on function academy_private.academy_can_read(uuid, uuid) from public, anon, authenticated;
+revoke all on function academy_private.academy_can_manage(uuid, uuid) from public, anon, authenticated;
+grant execute on function academy_private.academy_can_learn(uuid, uuid) to authenticated;
+grant execute on function academy_private.academy_can_read(uuid, uuid) to authenticated;
+grant execute on function academy_private.academy_can_manage(uuid, uuid) to authenticated;
 
 alter table public.academy_enrollments enable row level security;
 alter table public.academy_progress enable row level security;
@@ -73,25 +78,25 @@ grant delete on public.academy_progress to authenticated;
 
 drop policy if exists academy_enrollment_read on public.academy_enrollments;
 create policy academy_enrollment_read on public.academy_enrollments for select to authenticated
-  using (public.academy_can_read(team_id, student_id));
+  using (academy_private.academy_can_read(team_id, student_id));
 
 drop policy if exists academy_enrollment_assign on public.academy_enrollments;
 create policy academy_enrollment_assign on public.academy_enrollments for insert to authenticated
-  with check (public.academy_can_manage(team_id, student_id));
+  with check (academy_private.academy_can_manage(team_id, student_id));
 
 drop policy if exists academy_enrollment_change_track on public.academy_enrollments;
 create policy academy_enrollment_change_track on public.academy_enrollments for update to authenticated
-  using (public.academy_can_manage(team_id, student_id))
-  with check (public.academy_can_manage(team_id, student_id));
+  using (academy_private.academy_can_manage(team_id, student_id))
+  with check (academy_private.academy_can_manage(team_id, student_id));
 
 drop policy if exists academy_progress_read on public.academy_progress;
 create policy academy_progress_read on public.academy_progress for select to authenticated
-  using (public.academy_can_read(team_id, student_id));
+  using (academy_private.academy_can_read(team_id, student_id));
 
 drop policy if exists academy_progress_mark on public.academy_progress;
 create policy academy_progress_mark on public.academy_progress for insert to authenticated
   with check (
-    public.academy_can_learn(team_id, student_id)
+    academy_private.academy_can_learn(team_id, student_id)
     and exists (
       select 1 from public.academy_enrollments e
       where e.team_id = academy_progress.team_id and e.student_id = academy_progress.student_id
@@ -102,7 +107,7 @@ create policy academy_progress_mark on public.academy_progress for insert to aut
 drop policy if exists academy_progress_undo on public.academy_progress;
 create policy academy_progress_undo on public.academy_progress for delete to authenticated
   using (
-    public.academy_can_learn(team_id, student_id)
+    academy_private.academy_can_learn(team_id, student_id)
     and exists (
       select 1 from public.academy_enrollments e
       where e.team_id = academy_progress.team_id and e.student_id = academy_progress.student_id
