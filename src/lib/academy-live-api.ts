@@ -2,6 +2,7 @@ import { Platform, Linking } from 'react-native';
 import { File } from 'expo-file-system';
 import { supabase } from './supabase';
 import { initialPrograms, type Module, type Proof } from './academy-lms';
+import { editionPrograms } from './academy-edition';
 import { mapSnapshot, type LiveSnapshot, type RawSnapshot } from './academy-live-model';
 import type { Levels, Safety } from './academy';
 type Args=Record<string,unknown>;
@@ -12,6 +13,7 @@ async function rpc(name:string,args:Args){
 }
 export async function loadAcademy(team:string):Promise<LiveSnapshot>{return mapSnapshot(await rpc('snapshot',{p_team:team}) as RawSnapshot);}
 export function academySeed(team:string){return rpc('seed',{p_team:team,p_catalog:initialPrograms()});}
+export function academySeedEdition(team:string){return rpc('seed_edition',{p_team:team,p_catalog:editionPrograms()});}
 export function academyProgram(team:string,name:string,description:string,sequential:boolean){return rpc('create_program',{p_team:team,p_name:name,p_description:description,p_sequential:sequential});}
 export function academySaveModule(team:string,program:string,module:Module){return rpc('save_module',{p_team:team,p_program:program,p_module:module.revision?module.id:null,p_content:{lesson:module.lesson,material:module.material,sources:module.sources},p_published:module.published,p_version:module.revision??null});}
 export function academyEnroll(team:string,program:string,user:string,cohort:string){return rpc('enroll',{p_team:team,p_program:program,p_user:user,p_cohort:cohort});}
