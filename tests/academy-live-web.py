@@ -40,11 +40,15 @@ def page(browser,actor,width,height):
     return context,p,errors
 def run():
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True,args=['--no-sandbox'])
+        browser=pw.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
         ownerctx,mentor,me=page(browser,uid(2),1440,900)
         click(mentor,'Siapkan kurikulum awal')
         wait(mentor,'Mentor · pemilik tim')
         assert mentor.get_by_role('tab',name='Mode siswa').count()==0
+        click(mentor,'Program');click(mentor,'Tambahkan PKL 2027');wait(mentor,'Kurikulum PKL 2027 tersedia.')
+        for path in ['Desain Komunikasi Visual','Multimedia','Fotografi','Videografi']:
+            assert mentor.get_by_role('button',name=path+' · PKL 2027',exact=True).count()==1
+        click(mentor,'Videografi · PKL 2027');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL 2027');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
         click(mentor,'Desain Komunikasi Visual');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
         click(mentor,'Broadcasting & Multimedia');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
         click(mentor,'Kurikulum');click(mentor,'Editing video: alur Premiere');click(mentor,'Edit modul')
@@ -53,6 +57,14 @@ def run():
         click(mentor,'Publikasikan modul');wait(mentor,'Modul dipublikasikan.')
         studentctx,student,se=page(browser,uid(3),390,844);wait(student,'Siswa · PKL')
         assert student.get_by_role('tab',name='Mode mentor').count()==0
+        click(student,'Videografi · PKL 2027');click(student,'Materi');assert student.get_by_role('button',name=re.compile('terkunci')).count()==17
+        assert student.get_by_role('button',name='Buka buku kurikulum PDF').count()==1
+        student.evaluate("window.qaOpened=null; window.open=(url)=>{window.qaOpened=url; return {opener:null,focus:()=>{}};}")
+        click(student,'Buka buku kurikulum PDF')
+        assert student.evaluate("window.qaOpened").endswith('/academy-pkl-2027.pdf')
+        pdf=student.request.get(BASE+'/academy-pkl-2027.pdf')
+        assert pdf.ok and pdf.body().startswith(b'%PDF')
+        click(student,'Orientasi, SOP & K3');wait(student,'Target kompetensi: Alat kembali utuh, paham jalur bantuan dan batas akses; mentor mengesahkan kesiapan.')
         click(student,'Desain Komunikasi Visual');click(student,'Materi');assert student.get_by_role('button',name=re.compile('terkunci')).count()==17
         click(student,'AI Tutor');fill(student,'Pertanyaan untuk AI Tutor','Jelaskan prinsip belajar');click(student,'Tanya AI Tutor');student.get_by_text(re.compile(r'\[Simulasi provider\] Materi:')).wait_for(timeout=20000)
         click(student,'Broadcasting & Multimedia');click(student,'Materi');click(student,'Editing video: alur Premiere');tab(student,'Sumber');wait(student,'Materi Classroom Demo')
