@@ -1,18 +1,38 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { ACADEMY_STAGING } from '../lib/academy-preview-mode';
-import { signInWithGoogle,resetPassword } from '../lib/masuk';
-import { useColors } from '../lib/theme';
-import { StudyMotif } from '../components/academy-learning-ui';
-import { Logo } from '../components/brand';
-import { Button,Card,SafeTop,T,ErrorText } from '../components/ui';
-export default function AcademyLogin(){
- const c=useColors(),{session}=useAuth(),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- if(session)return <Redirect href="/"/>;
- async function run(fn:()=>Promise<void>){if(busy)return;setBusy(true);setMessage('');try{await fn();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}
- const input={color:c.text,borderWidth:1,borderColor:c.border,borderRadius:12,padding:14};
- return <ScrollView style={{flex:1,backgroundColor:c.bg}} contentContainerStyle={{width:'100%',maxWidth:460,alignSelf:'center',padding:24,gap:18}}><SafeTop/><View style={{flexDirection:"row",alignItems:"center",gap:9}}><Logo size={32}/><T variant="label">STUDIO 8 / ACADEMY</T></View><View style={{backgroundColor:"#FFC28F",borderRadius:30,padding:20,flexDirection:"row",alignItems:"center",gap:6}}><View style={{flex:1,gap:8}}><T variant="title" color="#201C2B">Belajar. Berkarya. Bertumbuh.</T><T variant="small" color="#201C2B">Ruang kreatif untuk peserta PKL.</T></View><StudyMotif tone="peach"/></View><T variant="small">{ACADEMY_STAGING?'Staging · hanya akun uji terdaftar.':'Masuk menggunakan akun STUDIO 8.'}</T><Card style={{gap:12}}><Button title="Lanjutkan dengan Google" disabled={busy} onPress={()=>void run(signInWithGoogle)}/><T variant="label">Email</T><TextInput accessibilityLabel="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} style={input}/><T variant="label">Kata sandi</T><TextInput accessibilityLabel="Kata sandi" secureTextEntry value={password} onChangeText={setPassword} style={input}/><Button title="Masuk" disabled={busy||!email||!password} onPress={()=>void run(async()=>{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;})}/><Button title="Reset kata sandi" variant="secondary" disabled={busy||!email} onPress={()=>void run(async()=>{await resetPassword(email);setMessage('Jika akun terdaftar, tautan pemulihan akan dikirim.');})}/>{message&&<ErrorText>{message}</ErrorText>}</Card></ScrollView>;
+import { signInWithGoogle, resetPassword } from '../lib/masuk';
+import { fonts, layout, useColors } from '../lib/theme';
+import { AuthDivider, AuthField, AuthGoogleButton, AuthNotice, AuthPasswordField, AuthPrimaryButton, AuthShell } from '../components/auth-ui';
+
+export default function AcademyLogin() {
+  const c = useColors(), { session } = useAuth();
+  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
+  const [busy, setBusy] = useState<'google' | 'email' | 'reset' | null>(null);
+  const [error, setError] = useState(''), [info, setInfo] = useState('');
+  if (session) return <Redirect href="/" />;
+  async function run(key: 'google' | 'email' | 'reset', fn: () => Promise<void>) {
+    if (busy) return;
+    setBusy(key); setError(''); setInfo('');
+    try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+  }
+
+  return <AuthShell title="Masuk ke Academy" subtitle="Belajar, berkarya, dan lanjutkan perjalanan kreatifmu dengan akun STUDIO 8.">
+    {ACADEMY_STAGING && <Text style={{ color: c.muted, fontFamily: fonts.text, fontSize: 12 }}>Staging · hanya akun uji terdaftar.</Text>}
+    <AuthGoogleButton c={c} onPress={() => void run('google', signInWithGoogle)} disabled={!!busy} loading={busy === 'google'} />
+    <AuthDivider c={c} />
+    <View style={{ gap: 14 }}>
+      <AuthField c={c} label="Email" value={email} onChangeText={setEmail} placeholder="nama@email.com" keyboardType="email-address" autoCapitalize="none" />
+      <AuthPasswordField c={c} label="Kata sandi" value={password} onChangeText={setPassword} />
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!busy || !email, busy: busy === 'reset' }} disabled={!!busy || !email} onPress={() => void run('reset', async () => { await resetPassword(email); setInfo('Jika akun terdaftar, tautan pemulihan akan dikirim.'); })} style={{ alignSelf: 'flex-end', minHeight: layout.touchTarget, justifyContent: 'center', marginTop: -4 }}>
+        <Text style={{ color: busy || !email ? c.muted : c.accent, fontFamily: fonts.numBold, fontSize: 13 }}>{busy === 'reset' ? 'Mengirim…' : 'Reset kata sandi'}</Text>
+      </Pressable>
+      {!!error && <AuthNotice c={c} kind="error" text={error} />}
+      {!!info && <AuthNotice c={c} kind="info" text={info} />}
+      <AuthPrimaryButton c={c} label="Masuk" disabled={!!busy || !email || !password} loading={busy === 'email'} onPress={() => void run('email', async () => { const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; })} />
+    </View>
+  </AuthShell>;
 }

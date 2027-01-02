@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text } from 'react-native';
 
-import { Button, ErrorText, Field, Form, T } from '../components/ui';
+import { AuthShell, AuthPasswordField, AuthPrimaryButton, AuthNotice } from '../components/auth-ui';
+import { fonts, useColors } from '../lib/theme';
 import { useAuth } from '../lib/auth';
 import { success } from '../lib/haptic';
 import { supabase } from '../lib/supabase';
 
 // Dibuka dari link "lupa password" di email
 export default function PasswordBaru() {
+  const c = useColors();
   const handledCode = useRef<string | null>(null);
   const { session, loading } = useAuth();
   const { code } = useLocalSearchParams<{ code?: string }>();
@@ -34,11 +36,12 @@ export default function PasswordBaru() {
   }
 
   return (
-    <Form title="Buat password baru">
-      <T variant="muted">Minimal 6 karakter. Setelah disimpan kamu langsung masuk.</T>
-      <Field label="Password baru" secureTextEntry autoComplete="new-password" value={password} onChangeText={setPassword} />
-      <ErrorText>{error}</ErrorText>
-      <Button title="Simpan password" onPress={save} loading={busy} disabled={!session || password.length < 6} />
-    </Form>
+    <AuthShell title="Buat password baru" subtitle="Minimal 6 karakter. Setelah disimpan kamu langsung masuk.">
+      <AuthPasswordField c={c} label="Password baru" value={password} onChangeText={setPassword} showStrength />
+      {loading && <Text style={{ color: c.muted, fontFamily: fonts.text }}>Memeriksa sesi pemulihan…</Text>}
+      {!loading && !session && <AuthNotice c={c} kind="info" text="Buka tautan pemulihan di email untuk mengaktifkan tombol simpan." />}
+      {!!error && <AuthNotice c={c} text={error} kind="error" />}
+      <AuthPrimaryButton c={c} label="Simpan password" onPress={save} loading={busy} disabled={!session || password.length < 6} />
+    </AuthShell>
   );
 }

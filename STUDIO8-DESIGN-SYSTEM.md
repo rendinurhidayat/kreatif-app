@@ -17,3 +17,9 @@ Regression commands:
 - Academy build/config check and both web exports using **local fixture only**.
 
 Next phases: authentication layout, navigation, then dashboard and feature screens. Keep changes in staging until user approves production. No database/Auth migrations required for phase 1.
+
+## Phase 2 — Authentication UI
+
+Both login routes and the shared password recovery route use `src/components/auth-ui.tsx`. The product theme, original desktop brand motifs, labeled inputs, Google control, password visibility/strength, notifications and responsive shell are shared; registration remains Work-only. Existing OAuth/email/reset callbacks and Academy access checks are unchanged. The shell reads and writes each product's existing independent appearance preference.
+
+Offline regression: build both exports against the loopback fixture, then run `CHROMIUM_PATH=/path/to/chromium python tests/auth-ui-web.py` (320, 390, 1000, 1440 px; theme, password, recovery request, responsive and disabled save without recovery session). Real Google and email delivery are not covered by the fixture.
