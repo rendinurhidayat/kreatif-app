@@ -371,7 +371,7 @@ export default function AbsensiPklScreen() {
             showAlert('Notifikasi belum dinonaktifkan', (e as Error).message);
             return;
           }
-          const { error } = await supabase.auth.signOut();
+          const { error } = await supabase.auth.signOut({scope:'local'});
           if (error) { showAlert('Gagal keluar', error.message); return; }
           router.replace('/');
         },

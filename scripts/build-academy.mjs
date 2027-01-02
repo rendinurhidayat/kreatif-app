@@ -1,17 +1,9 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';
-import {Buffer} from 'node:buffer';
+import {academyBuildConfig} from './academy-build-config.mjs';
 const root=resolve(import.meta.dirname,'..'), app=resolve(root,'apps/academy');
-const fixture=process.argv.includes('--local-test');
-const expected=fixture?'http://127.0.0.1:54321':'https://fneckwebimonaxwxzbfl.supabase.co';
-if(process.env.EXPO_PUBLIC_ACADEMY_STAGING_URL!==expected||!process.env.EXPO_PUBLIC_ACADEMY_STAGING_KEY)throw Error('Academy build refused: use explicit staging configuration only.');
-const env={...process.env,EXPO_PUBLIC_ACADEMY_MODE:'staging',EXPO_NO_TELEMETRY:'1',CI:'1'};
-delete env.EXPO_PUBLIC_SUPABASE_URL;delete env.EXPO_PUBLIC_SUPABASE_KEY;
-const key=env.EXPO_PUBLIC_ACADEMY_STAGING_KEY;
-if(key.startsWith('sb_secret_'))throw Error('Private key forbidden');
-if(key.split('.').length===3){const role=JSON.parse(Buffer.from(key.split('.')[1],'base64url')).role;if(role!=='anon')throw Error('Only anon key allowed');}
-else if(!fixture&&!key.startsWith('sb_publishable_'))throw Error('Only publishable key allowed');
+const {env,production}=academyBuildConfig(process.argv.slice(2),process.env);
 for(const dir of ['src/lib','src/components','assets','public'])rmSync(resolve(app,dir),{recursive:true,force:true});
 cpSync(resolve(root,'src/lib'),resolve(app,'src/lib'),{recursive:true});
 cpSync(resolve(root,'src/components'),resolve(app,'src/components'),{recursive:true});
@@ -19,7 +11,7 @@ cpSync(resolve(root,'assets'),resolve(app,'assets'),{recursive:true});
 mkdirSync(resolve(app,'public'),{recursive:true});
 for(const name of ['academy-pkl-2027.pdf','icon-180.png','icon-192.png','icon-512.png','index.html'])cpSync(resolve(root,'public',name),resolve(app,'public',name));
 let html=readFileSync(resolve(app,'public/index.html'),'utf8').replaceAll('STUDIO 8','STUDIO 8 Academy');writeFileSync(resolve(app,'public/index.html'),html);
-const manifest=JSON.parse(readFileSync(resolve(root,'public/manifest.json'),'utf8'));Object.assign(manifest,{name:'STUDIO 8 Academy – Staging',short_name:'S8 Academy',description:'Pembelajaran dan praktik',id:'/academy-staging'});writeFileSync(resolve(app,'public/manifest.json'),JSON.stringify(manifest));
+const manifest=JSON.parse(readFileSync(resolve(root,'public/manifest.json'),'utf8'));Object.assign(manifest,{name:production?'STUDIO 8 Academy':'STUDIO 8 Academy – Staging',short_name:'S8 Academy',description:'Pembelajaran dan praktik',id:production?'/academy':'/academy-staging'});writeFileSync(resolve(app,'public/manifest.json'),JSON.stringify(manifest));
 const portal=readFileSync(resolve(root,'src/app/absensi-pkl.tsx'),'utf8').replace("router.push('/academy-live')","router.replace('/')").replace("import { disablePush } from '../lib/push';","").replace(/try \{ await disablePush\(\); \} catch \(e\) \{[\s\S]*?return;\s*\}/,'').replace('supabase.auth.signOut()',"supabase.auth.signOut({scope:'local'})");
 writeFileSync(resolve(app,'src/components/academy-pkl-portal.tsx'),portal);
 cpSync(resolve(root,'src/app/sandi.tsx'),resolve(app,'src/app/sandi.tsx'));
