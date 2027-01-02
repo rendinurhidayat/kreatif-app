@@ -29,6 +29,7 @@ def run(p):
         page.goto(URL,wait_until='domcontentloaded')
         page.get_by_text('PREVIEW · Data demo',exact=True).wait_for(timeout=30000)
         checked(page)
+        click(page,'Ganti program atau peserta demo')
         click(page,'Broadcasting & Multimedia')
         click(page,'Lanjutkan belajar')
         tab(page,'Sumber')

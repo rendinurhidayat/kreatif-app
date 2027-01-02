@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { editionPrograms } from '../src/lib/academy-edition.ts';
+import { editionPrograms, editionLearners } from '../src/lib/academy-edition.ts';
 import { cohortSummary, DKV_2027_KEY, learningStatus, groupModules, preferredLearner, preferredProgram } from '../src/lib/academy-cohort.ts';
 import { mapSnapshot } from '../src/lib/academy-live-model.ts';
 const programs=editionPrograms();
@@ -40,3 +40,5 @@ test('snapshot exposes only schedule labels for locked annual modules; no locked
  assert.equal(snapshot.programs[0].modules[1].lesson.category,'Fondasi');
  assert.equal(groupModules(snapshot.programs[0].modules).length,4);
 });
+
+test('offline preview mirrors a four-person DKV 2027 cohort using synthetic participants',()=>{const demo=editionLearners().filter(l=>l.programId===dkv.id);assert.equal(demo.length,4);assert.equal(new Set(demo.map(l=>l.id)).size,4);assert.ok(demo.every(l=>l.cohort==='2027'&&l.label.startsWith('Demo DKV ')));});

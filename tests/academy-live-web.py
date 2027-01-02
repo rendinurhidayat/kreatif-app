@@ -49,8 +49,8 @@ def run():
         for path in ['Desain Komunikasi Visual','Multimedia','Fotografi','Videografi']:
             assert mentor.get_by_role('button',name=path+' · PKL 2027',exact=True).count()==1
         click(mentor,'Videografi · PKL 2027');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL 2027');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
-        click(mentor,'Desain Komunikasi Visual');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
-        click(mentor,'Broadcasting & Multimedia');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
+        click(mentor,'Program');click(mentor,'Desain Komunikasi Visual');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
+        click(mentor,'Program');click(mentor,'Broadcasting & Multimedia');click(mentor,'Peserta');click(mentor,'Siswa Demo');fill(mentor,'Angkatan','PKL Demo');click(mentor,'Tambah peserta');wait(mentor,'Peserta PKL terdaftar.')
         click(mentor,'Kurikulum');click(mentor,'Editing video: alur Premiere');click(mentor,'Edit modul')
         click(mentor,'Hubungkan Google Classroom');click(mentor,'Classroom Video Demo')
         click(mentor,'Tambahkan Materi Classroom Demo');wait(mentor,'Materi Classroom Demo · Google Classroom')
@@ -77,7 +77,7 @@ def run():
             click(student,'Kirim tugas');wait(student,'Tugas tersimpan untuk dinilai mentor.')
         student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL')
         click(student,'Broadcasting & Multimedia');click(student,'Materi');click(student,'Editing video: alur Premiere');tab(student,'Praktik');wait(student,'Bukti latihan integrasi SQL')
-        mentor.reload(wait_until='domcontentloaded');wait(mentor,'Mentor · pemilik tim');click(mentor,'Broadcasting & Multimedia');click(mentor,'Penilaian');click(mentor,'Editing video: alur Premiere')
+        mentor.reload(wait_until='domcontentloaded');wait(mentor,'Mentor · pemilik tim');click(mentor,'Program');click(mentor,'Broadcasting & Multimedia');click(mentor,'Penilaian');click(mentor,'Editing video: alur Premiere')
         for item in mentor.get_by_role('button',name='4',exact=True).all():item.click()
         click(mentor,'Terverifikasi');fill(mentor,'Feedback mentor','Kompeten di staging lokal');click(mentor,'Setujui kompetensi');wait(mentor,'Penilaian tersimpan.')
         student.reload(wait_until='domcontentloaded');wait(student,'Siswa · PKL');click(student,'Broadcasting & Multimedia');click(student,'Portofolio');wait(student,'Kompeten di staging lokal')

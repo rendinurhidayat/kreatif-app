@@ -76,9 +76,13 @@ export function editionPrograms(): Program[] {
   });
 }
 export function editionLearners(): Learner[] {
-  return editionPrograms().map(p => ({
-    id: 'demo-' + p.id, programId: p.id, label: 'Peserta demo ' + p.name,
-    cohort: curriculum.edition,
-  }));
+  return editionPrograms().flatMap(p => {
+    const isDkv=p.templateKey===prefix+'dkv';
+    const label=curriculum.tracks.find(t=>prefix+t.id===p.templateKey)?.id??'pkl';
+    return Array.from({length:isDkv?4:1},(_,i)=>({
+      id:'demo-'+p.id+(isDkv?'-'+(i+1):''),programId:p.id,
+      label:isDkv?'Demo DKV '+(i+1):'Demo '+label,
+      cohort:curriculum.edition,
+    }));
+  });
 }
-
