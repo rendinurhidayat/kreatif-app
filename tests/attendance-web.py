@@ -2,6 +2,7 @@
 import base64
 import importlib.util
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +19,7 @@ png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 
 def run():
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH'), args=["--no-sandbox"])
         context = browser.new_context(viewport={"width": 390, "height": 844}, geolocation={"latitude":lat + .005,"longitude":lng, "accuracy":15}, permissions=["geolocation"], service_workers="block")
         context.add_init_script(script="localStorage.setItem('sb-127-auth-token'," + json.dumps(json.dumps(smoke.SESSION)) + ");")
         writes = []
@@ -26,6 +27,8 @@ def run():
         headers = {"access-control-allow-origin":"*", "access-control-allow-headers":"*", "access-control-allow-methods":"GET, POST, PATCH, OPTIONS", "content-type":"application/json"}
         def route_request(route):
             req = route.request
+            if req.url.startswith(smoke.API + "/rest/v1/rpc/academy_app_contexts"):
+                return route.fulfill(status=200,headers=headers,body=json.dumps([{"team_id":smoke.TEAM,"team_name":"QA Studio","role":"pkl"}]))
             if req.url.startswith(smoke.API + "/storage/v1/object/absen/") and req.method == "POST":
                 return route.fulfill(status=400 if upload["fail"] else 200, headers=headers, body=json.dumps({"error":"QA intentional failure"} if upload["fail"] else {"Key":"absen/fixture"}))
             if req.url.startswith(smoke.API + "/rest/v1/attendance") and req.method == "POST":
@@ -36,7 +39,8 @@ def run():
         page = context.new_page()
         page.clock.set_fixed_time(datetime(2026,12,24,2,15,tzinfo=timezone.utc))
         page.goto(smoke.HOST + "/absensi-pkl")
-        smoke.visible(page,"Portal magang")
+        page.get_by_text("Absen",exact=True).wait_for(timeout=12000)
+        page.get_by_text("Absen",exact=True).click()
         page.get_by_label("Periksa lokasi GPS").click()
         smoke.visible(page,"Di luar radius studio")
         print("PASS GPS fixture outside radius", flush=True)
