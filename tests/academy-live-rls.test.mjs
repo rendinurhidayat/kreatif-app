@@ -92,6 +92,12 @@ test('live Academy: seed, membership, locked modules, immutable evidence, server
  await role(owner);await assert.rejects(call('review',[t1,e1,m1.id,1,levels,'pass','stale','lulus']),/berubah/);
  await call('review',[t1,e1,m1.id,2,levels,'pass','Kompeten','lulus']);
  await assert.rejects(call('save_module',[t1,prog.id,m1.id,JSON.stringify(mods[0].content),true,1]),/Modul tidak valid|pengumpulan/);
+ await db.exec('reset role');
+ await db.exec(await readFile(new URL('../supabase/025_academy_canonical_evidence_paths.sql',import.meta.url),'utf8'));
+ await role(s1);
+ assert.equal(await call('storage_upload',[t1.replaceAll('-','')+'/'+s1+'/'+e1+'/alternate-000.png']),false);
+ assert.equal(await call('storage_upload',[t1+'/'+s1+'/'+e1.replaceAll('-','')+'/alternate-001.png']),false);
+ assert.equal(await call('storage_upload',[null]),false);
  await role(s1);snap=await call('snapshot',[t1]);assert.equal(snap.attempts.length,2);assert.equal(snap.attempts[0].feedback,'Perbaiki SOP');assert.equal(snap.attempts[1].score,100);assert.ok(snap.modules[1].content);
  const ctx=await call('tutor_context',[t1,e1,m2.id]);assert.equal(ctx.title,m2.title);assert.ok(!('quiz' in ctx)&&!('attempts' in ctx));
  for(let i=0;i<9;i++)await call('tutor_context',[t1,e1,m2.id]);
