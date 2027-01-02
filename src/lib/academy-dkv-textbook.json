@@ -1,0 +1,1050 @@
+{
+  "edition": "2027",
+  "revision": "1.0",
+  "modules": [
+    {
+      "week": 1,
+      "title": "Orientasi, SOP & K3",
+      "sections": [
+        {
+          "heading": "Standar bekerja di studio",
+          "body": "Sebelum menyentuh alat atau membuka proyek, konfirmasi peran, izin, lokasi penyimpanan dan orang yang bertanggung jawab. Desainer PKL tidak mengambil keputusan publikasi sendiri. Laporkan alat rusak, kabel terkelupas atau akses tidak wajar kepada mentor; hentikan aktivitas berisiko."
+        },
+        {
+          "heading": "Ruang kerja dan jejak proses",
+          "body": "Atur kursi dan layar agar posisi nyaman, sisakan jalur lewat, jauhkan minuman dari perangkat, dan ambil jeda secara berkala. Gunakan folder latihan; jangan menyalin data atau foto klien tanpa persetujuan. Checklist sebelum dan sesudah bekerja membantu mendeteksi masalah."
+        }
+      ],
+      "example": "Simulasi: kabel charger melintang di jalur lewat. Jangan melanjutkan setup; laporkan dan tata kabel bersama mentor sebelum kerja dimulai.",
+      "visual": {
+        "kind": "flow",
+        "title": "Siklus kerja aman",
+        "items": [
+          {
+            "label": "01 Cek",
+            "detail": "Izin + ruang kerja"
+          },
+          {
+            "label": "02 Siapkan",
+            "detail": "Alat + folder"
+          },
+          {
+            "label": "03 Kerjakan",
+            "detail": "Sesuai arahan"
+          },
+          {
+            "label": "04 Tutup",
+            "detail": "Backup + serah alat"
+          }
+        ]
+      },
+      "steps": [
+        "Isi checklist ruang dan perangkat bersama mentor.",
+        "Buat satu desain diagnostik tanpa aset klien.",
+        "Catat kemampuan awal dan satu risiko beserta pencegahan."
+      ],
+      "check": {
+        "question": "Apa yang dilakukan saat menemukan kabel rusak?",
+        "answer": "Hentikan pemakaian, beri tahu mentor, dan gunakan perlengkapan pengganti yang disetujui."
+      },
+      "videos": [
+        {
+          "id": "87e1NlZF57E",
+          "title": "Ergonomics: How to Set Up a Computer Workstation",
+          "channel": "TucsonOrtho",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=87e1NlZF57E",
+          "focus": "Amati penataan layar, kursi, dan ruang kerja; ikuti SOP studio yang berlaku."
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "title": "Brief & literasi visual",
+      "sections": [
+        {
+          "heading": "Membaca brief",
+          "body": "Brief mengubah permintaan umum menjadi masalah komunikasi. Tanyakan siapa audiensnya, tindakan yang diinginkan, informasi wajib, batas waktu dan media. Bedakan tujuan (misalnya mendaftar) dari format (poster). Jika belum jelas, konfirmasikan sebelum produksi."
+        },
+        {
+          "heading": "Menganalisis, bukan menyalin",
+          "body": "Pecah referensi menjadi prinsip: fokus, ritme, kontras dan tone. Catat pembuat, sumber dan izin. Buat moodboard yang menjelaskan arah visual, lalu gambar konsep dari awal dengan aset milik sendiri atau berizin."
+        }
+      ],
+      "example": "Tema latihan: ajakan kunjungan pameran sekolah. Audiens siswa; tujuan mendaftar; informasi wajib tanggal, lokasi, dan QR yang telah diuji.",
+      "visual": {
+        "kind": "matrix",
+        "title": "Empat pertanyaan brief",
+        "items": [
+          {
+            "label": "Siapa?",
+            "detail": "Siswa sekolah"
+          },
+          {
+            "label": "Mengapa?",
+            "detail": "Mendaftar pameran"
+          },
+          {
+            "label": "Apa pesan?",
+            "detail": "Karya dan jadwal"
+          },
+          {
+            "label": "Di mana?",
+            "detail": "Poster / feed"
+          }
+        ]
+      },
+      "steps": [
+        "Tulis brief satu halaman dengan tujuan terukur dan batas format.",
+        "Catat dua referensi beserta alasan relevansi dan sumber.",
+        "Gambar sketsa sendiri, jelaskan prinsip yang diterapkan."
+      ],
+      "check": {
+        "question": "Apakah menyalin logo atau ilustrasi referensi lalu mengganti warna sudah orisinal?",
+        "answer": "Tidak. Ambil prinsip umum, bukan ekspresi khas atau aset; rancang dari awal dengan izin yang sesuai."
+      },
+      "videos": [
+        {
+          "id": "SP1pJZ1FCmE",
+          "title": "CLIENT : Terserah, Kamu-kan Desainernya",
+          "channel": "Rio Purba",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=SP1pJZ1FCmE",
+          "focus": "Catat pertanyaan klarifikasi ketika klien berkata “terserah”."
+        },
+        {
+          "id": "YqQx75OPRa0",
+          "title": "Beginning Graphic Design: Fundamentals",
+          "channel": "LearnFree",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=YqQx75OPRa0",
+          "focus": "Identifikasi bentuk, garis, warna dan tekstur dalam dua referensi."
+        }
+      ]
+    },
+    {
+      "week": 3,
+      "title": "Komposisi & layout",
+      "sections": [
+        {
+          "heading": "Membimbing mata",
+          "body": "Hierarki menentukan urutan baca: satu focal point, informasi pendukung, lalu tindakan. Gunakan skala, bobot, kontras dan posisi untuk prioritas. Grouping mendekatkan informasi terkait; ruang kosong memisah kelompok."
+        },
+        {
+          "heading": "Grid yang fleksibel",
+          "body": "Grid adalah kerangka posisi. Tentukan margin, kolom, dan gutter; sejajarkan tepi teks dan gambar. Jangan memaksakan semua elemen sama besar. Uji kecil dan dari jarak normal: jika judul atau CTA hilang, susun ulang."
+        }
+      ],
+      "example": "Satu poster acara: judul utama paling besar, gambar mendukung, waktu dan tempat dalam satu kelompok, CTA terpisah di bawah.",
+      "visual": {
+        "kind": "layout",
+        "title": "Contoh hierarki poster",
+        "items": [
+          {
+            "label": "JUDUL ACARA",
+            "detail": "Prioritas 1 / 36 pt"
+          },
+          {
+            "label": "Visual utama",
+            "detail": "Area terbesar"
+          },
+          {
+            "label": "Tanggal · Lokasi",
+            "detail": "Kelompok informasi"
+          },
+          {
+            "label": "DAFTAR",
+            "detail": "CTA / kontras tinggi"
+          }
+        ]
+      },
+      "steps": [
+        "Buat tiga thumbnail layout untuk brief yang sama.",
+        "Terapkan grid pada alternatif terpilih dan uji ukuran kecil.",
+        "Simpan sketsa, grid, dan layout akhir untuk mentor."
+      ],
+      "check": {
+        "question": "Jika semua teks sama besar, apa akibatnya?",
+        "answer": "Audiens kesulitan menentukan informasi utama; beri prioritas dan kelompok yang jelas."
+      },
+      "videos": [
+        {
+          "id": "a5KYlHNKQB8",
+          "title": "Beginning Graphic Design: Layout & Composition",
+          "channel": "LearnFree",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=a5KYlHNKQB8",
+          "focus": "Perhatikan alignment, proximity, whitespace dan visual hierarchy."
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "title": "Tipografi & warna",
+      "sections": [
+        {
+          "heading": "Tipe sebagai struktur",
+          "body": "Bedakan judul, subjudul dan isi dengan ukuran, ketebalan, dan jarak. Pilih font sesuai fungsi serta lisensi; hindari terlalu banyak keluarga font. Gunakan line spacing yang cukup dan hindari teks panjang di huruf kapital semua."
+        },
+        {
+          "heading": "Palet dengan fungsi",
+          "body": "Mulai dari warna dominan, warna pendukung, dan aksen. Pastikan teks kontras terhadap bidangnya, termasuk saat ditampilkan kecil dan dalam skala abu-abu. Gunakan label atau ikon selain warna untuk menyampaikan status."
+        }
+      ],
+      "example": "Palet latihan pameran: biru gelap untuk teks, putih hangat untuk latar, oranye gelap untuk aksen. Uji keterbacaan dan fungsi, bukan sekadar selera.",
+      "visual": {
+        "kind": "palette",
+        "title": "Palet contoh + peran warna",
+        "items": [
+          {
+            "label": "Ink",
+            "detail": "#172433 · teks",
+            "color": "#172433"
+          },
+          {
+            "label": "Paper",
+            "detail": "#F8F4EC · latar",
+            "color": "#F8F4EC"
+          },
+          {
+            "label": "Accent",
+            "detail": "#B94A17 · fokus",
+            "color": "#B94A17"
+          },
+          {
+            "label": "Support",
+            "detail": "#D6E5E5 · bidang",
+            "color": "#D6E5E5"
+          }
+        ]
+      },
+      "steps": [
+        "Buat dua versi poster dengan sistem judul/isi yang sama.",
+        "Buat swatch dengan kode warna dan uji teks kecil.",
+        "Catat nama dan lisensi font; pilih satu versi berikut alasan."
+      ],
+      "check": {
+        "question": "Mengapa memakai warna saja untuk status tidak cukup?",
+        "answer": "Tidak semua orang membedakan warna dengan cara sama; tambahkan teks, bentuk, atau ikon."
+      },
+      "videos": [
+        {
+          "id": "sByzHoiYFX0",
+          "title": "Beginning Graphic Design: Typography",
+          "channel": "LearnFree",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=sByzHoiYFX0",
+          "focus": "Amati perbedaan fungsi font, ukuran, spacing dan hierarki."
+        },
+        {
+          "id": "J5kCqu6IfhY",
+          "title": "Tips Mudah Kombinasi Warna Dalam Desain Grafis",
+          "channel": "Rio Purba",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=J5kCqu6IfhY",
+          "focus": "Bandingkan pemilihan hue, tint, shade dan kombinasi warna."
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "title": "Identitas visual",
+      "sections": [
+        {
+          "heading": "Sistem, bukan hanya logo",
+          "body": "Identitas visual mencakup mark, wordmark, warna, tipografi, gaya gambar dan aturan penggunaan. Mulai dari karakter merek dan audiens, bukan tren. Ide awal diuji pada ukuran kecil, satu warna, dan latar berbeda."
+        },
+        {
+          "heading": "Brand guide mini",
+          "body": "Tetapkan ruang bebas, versi utama dan alternatif, palet dengan kode, tipografi serta contoh aplikasi. Jaga konsistensi tanpa menjadikan semua media identik. Jangan memakai aset atau tanda merek yang menyerupai milik pihak lain."
+        }
+      ],
+      "example": "Merek latihan “Ruang Tumbuh” untuk pameran: konsep pertumbuhan melalui bentuk modular; buat sketsa orisinal, mark satu warna, dan contoh poster.",
+      "visual": {
+        "kind": "matrix",
+        "title": "Komponen identitas visual",
+        "items": [
+          {
+            "label": "Mark",
+            "detail": "Simbol orisinal"
+          },
+          {
+            "label": "Wordmark",
+            "detail": "Nama + proporsi"
+          },
+          {
+            "label": "Palet",
+            "detail": "Warna & peran"
+          },
+          {
+            "label": "Aplikasi",
+            "detail": "Aturan + contoh"
+          }
+        ]
+      },
+      "steps": [
+        "Tuliskan 3 atribut merek dan buat 6 sketsa kecil.",
+        "Uji mark kecil, satu warna, dan dua latar.",
+        "Susun mini brand guide dengan aplikasi pada media."
+      ],
+      "check": {
+        "question": "Mengapa logo perlu diuji satu warna?",
+        "answer": "Untuk memastikan bentuk dan identitas tetap terbaca tanpa bergantung pada palet."
+      },
+      "videos": [
+        {
+          "id": "0heQibNmoGY",
+          "title": "Steps to Designing a Logo",
+          "channel": "Rio Purba",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=0heQibNmoGY",
+          "focus": "Catat tahapan riset, ide, sketsa, dan finalisasi."
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "title": "Desain promosi",
+      "sections": [
+        {
+          "heading": "Pesan dan tindakan",
+          "body": "Pilih satu pesan utama. Buat headline yang menyatakan manfaat; sisipkan informasi wajib dan CTA yang spesifik. Jangan membuat klaim tak terverifikasi. Pastikan tujuan jelas dan tautan atau QR sungguh menuju target."
+        },
+        {
+          "heading": "Cetak versus digital",
+          "body": "A4 berukuran 210 × 297 mm; konfirmasi bleed, profil warna, dan format PDF kepada percetakan. Untuk digital, ukuran piksel dan rasio mengikuti kontrak brief; re-layout elemen, jangan sekadar potong desain cetak."
+        }
+      ],
+      "example": "Satu kampanye latihan: “Pameran Karya”, manfaat “Lihat 20 karya siswa” (angka simulasi), CTA “Daftar melalui panitia” dengan jadwal.",
+      "visual": {
+        "kind": "compare",
+        "title": "Dua tujuan, satu pesan",
+        "items": [
+          {
+            "label": "Cetak A4",
+            "detail": "210 × 297 mm · bleed sesuai vendor"
+          },
+          {
+            "label": "Feed contoh",
+            "detail": "1080 × 1350 px · 4:5"
+          },
+          {
+            "label": "Story contoh",
+            "detail": "1080 × 1920 px · 9:16"
+          }
+        ]
+      },
+      "steps": [
+        "Rancang headline, informasi inti dan CTA.",
+        "Buat poster cetak dan dua versi sosial.",
+        "Periksa ejaan, QR/tautan, ukuran, izin aset dan keterbacaan."
+      ],
+      "check": {
+        "question": "Mengapa feed bukan sekadar crop poster cetak?",
+        "answer": "Rasio, jarak baca dan antarmuka berbeda; hierarki perlu ditata kembali."
+      },
+      "videos": [
+        {
+          "id": "yjKmY7FkS70",
+          "title": "Cara Membuat Poster di Canva dengan Smartphone",
+          "channel": "Satoeasa",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=yjKmY7FkS70",
+          "focus": "Amati alur pembuatan poster; gunakan brief dan aset sendiri."
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "title": "Aset & file kerja",
+      "sections": [
+        {
+          "heading": "Vector, raster dan warna",
+          "body": "Vector memakai bentuk matematis yang dapat diperbesar tanpa kehilangan ketajaman; raster terdiri dari piksel, cocok untuk foto. Resolusi efektif ditentukan jumlah piksel dan ukuran output; jangan menganggap mengubah angka DPI memperbaiki foto. RGB lazim untuk layar; profil cetak dikonfirmasi vendor."
+        },
+        {
+          "heading": "Folder dan revisi",
+          "body": "Pisahkan brief, aset, sumber editable, ekspor, dan administrasi izin. Pakai nama konsisten: proyek_media_v01, v02. Simpan versi sebelum revisi dan backup di lokasi yang disetujui, jangan menimpa satu-satunya file asli."
+        }
+      ],
+      "example": "Contoh nama: pameran_poster_v02.ai, pameran_feed_v02.png. Catatan v02: kontras judul diperbaiki setelah review.",
+      "visual": {
+        "kind": "tree",
+        "title": "Struktur folder proyek",
+        "items": [
+          {
+            "label": "01_Brief",
+            "detail": "Tujuan + persetujuan"
+          },
+          {
+            "label": "02_Assets",
+            "detail": "Sumber + lisensi"
+          },
+          {
+            "label": "03_Work",
+            "detail": "File editable v01/v02"
+          },
+          {
+            "label": "04_Export",
+            "detail": "Final sesuai brief"
+          },
+          {
+            "label": "05_QC",
+            "detail": "Log + backup"
+          }
+        ]
+      },
+      "steps": [
+        "Buat struktur folder proyek dengan versi file editable.",
+        "Catat daftar sumber aset, pemilik, lisensi dan batas pakai.",
+        "Buka kembali file dan backup untuk memastikan dapat diedit."
+      ],
+      "check": {
+        "question": "Apakah JPG bisa dibuat vector dengan mengganti ekstensi menjadi SVG?",
+        "answer": "Tidak. JPG tetap raster; vector perlu dibuat sebagai bentuk atau ditelusuri secara tepat."
+      },
+      "videos": [
+        {
+          "id": "BbOXHjEbQVU",
+          "title": "Illustrator for Beginners",
+          "channel": "Adobe Creative Cloud",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=BbOXHjEbQVU",
+          "focus": "Fokus bagian 02:15 tentang vector dan raster."
+        },
+        {
+          "id": "D5xoyH7ISxQ",
+          "title": "Graphic Design Folder Structure and File Naming Organization",
+          "channel": "Graphic Design How To",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=D5xoyH7ISxQ",
+          "focus": "Bandingkan struktur dan penamaan folder dengan contoh studio."
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "title": "Desain digital & ekspor",
+      "sections": [
+        {
+          "heading": "Adaptasi berdasarkan rasio",
+          "body": "Komposisi adaptif mempertahankan prioritas, bukan posisi absolut. Tentukan ukuran dan rasio dari brief; sisakan ruang untuk elemen antarmuka, khususnya story. Jangan tempatkan CTA dekat area yang dapat tertutup tombol aplikasi."
+        },
+        {
+          "heading": "Ekspor dan uji hasil",
+          "body": "PNG cocok untuk elemen tajam atau transparansi; JPEG untuk foto dengan kompresi terkendali; PDF untuk kebutuhan dokumen atau cetak sesuai vendor. Lihat file ekspor asli pada layar tujuan, periksa dimensi, warna, crop, artefak dan ukuran file."
+        }
+      ],
+      "example": "Adaptasi desain pameran ke 1:1, 4:5, 9:16. Geser posisi judul dan CTA agar tetap aman, bukan memperkecil semua elemen.",
+      "visual": {
+        "kind": "ratios",
+        "title": "Perbandingan rasio bidang (proporsional)",
+        "items": [
+          {
+            "label": "1:1",
+            "detail": "1080 × 1080"
+          },
+          {
+            "label": "4:5",
+            "detail": "1080 × 1350"
+          },
+          {
+            "label": "9:16",
+            "detail": "1080 × 1920"
+          }
+        ]
+      },
+      "steps": [
+        "Buat artboard tiga ukuran contoh yang sudah dikonfirmasi.",
+        "Atur ulang hierarki dan ekspor sesuai format.",
+        "Buka ekspor di perangkat tujuan; lampirkan screenshot QC."
+      ],
+      "check": {
+        "question": "Apa yang harus dicek setelah ekspor selain ukuran piksel?",
+        "answer": "Keterbacaan, crop, artefak kompresi, warna, transparansi jika diperlukan, dan keterbukaan file."
+      },
+      "videos": [
+        {
+          "id": "2WZAFwiiKwg",
+          "title": "Export and Share Artwork in Adobe Illustrator",
+          "channel": "Adobe Creative Cloud",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=2WZAFwiiKwg",
+          "focus": "Amati perbedaan file editable, output cetak, dan artboard digital."
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "title": "Evaluasi tengah & revisi",
+      "sections": [
+        {
+          "heading": "Feedback yang dapat dikerjakan",
+          "body": "Pisahkan masalah, dampak, dan tindakan. “Judul kurang terbaca saat dilihat kecil; naikkan kontras dan buat ruang kosong” lebih berguna daripada “kurang bagus”. Prioritaskan hambatan terhadap tujuan, kemudian detail estetika."
+        },
+        {
+          "heading": "Membuktikan perbaikan",
+          "body": "Gunakan rubrik yang sama untuk membandingkan versi; jangan mengubah skor tanpa evaluasi mentor. Simpan v01, v02, catatan perubahan, alasan dan uji ulang. Revisi adalah siklus pembelajaran bukan kegagalan."
+        }
+      ],
+      "example": "Latihan simulasi: v01 (judul terbaca kecil: tidak), v02 (ya). Bukti: screenshot ukuran yang sama dan catatan perubahan.",
+      "visual": {
+        "kind": "compare",
+        "title": "Before / after yang dapat diuji",
+        "items": [
+          {
+            "label": "V01 · masalah",
+            "detail": "Judul dan CTA berkompetisi"
+          },
+          {
+            "label": "Feedback",
+            "detail": "Judul utama perlu kontras"
+          },
+          {
+            "label": "V02 · hasil",
+            "detail": "Judul dominan, CTA terpisah"
+          }
+        ]
+      },
+      "steps": [
+        "Pilih dua tugas M03–M08 dan catat masalah spesifik.",
+        "Diskusikan prioritas dengan mentor dan buat versi baru.",
+        "Bandingkan ukuran tampilan, brief, dan feedback; tulis target lanjutan."
+      ],
+      "check": {
+        "question": "Kapan revisi dianggap selesai?",
+        "answer": "Ketika perbaikan diuji terhadap brief dan rubrik serta mentor memeriksa hasilnya."
+      },
+      "videos": [
+        {
+          "id": "R8vbQR9et_Y",
+          "title": "Responding to Criticism – Design From Scratch Ep. 2",
+          "channel": "The Futur",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=R8vbQR9et_Y",
+          "focus": "Catat cara membedakan kritik karya dari kritik pribadi."
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "title": "Visual retouch & compositing",
+      "sections": [
+        {
+          "heading": "Edit tanpa merusak sumber",
+          "body": "Simpan foto asli. Gunakan adjustment layer untuk mengubah terang atau warna; mask menentukan bagian yang terlihat (putih tampil, hitam tersembunyi, abu-abu sebagian). Jangan menghapus piksel sumber jika perubahan masih perlu direvisi."
+        },
+        {
+          "heading": "Membangun komposit masuk akal",
+          "body": "Periksa arah cahaya, temperatur warna, perspektif, tepi, skala, dan bayangan kontak. Manipulasi tidak boleh menyesatkan konteks; gunakan aset milik sendiri atau berizin dan dokumentasikan perubahan."
+        }
+      ],
+      "example": "Gabungkan foto botol latihan dengan bidang warna. Sesuaikan cahaya, buat bayangan kontak halus dan cek tepi pada pembesaran 100%.",
+      "visual": {
+        "kind": "layers",
+        "title": "Tumpukan layer (atas → bawah)",
+        "items": [
+          {
+            "label": "Adjustment",
+            "detail": "Warna / exposure",
+            "color": "#B94A17"
+          },
+          {
+            "label": "Produk + mask",
+            "detail": "Seleksi non-destruktif",
+            "color": "#D6E5E5"
+          },
+          {
+            "label": "Bayangan",
+            "detail": "Kontak + arah cahaya",
+            "color": "#849999"
+          },
+          {
+            "label": "Latar",
+            "detail": "Bidang / foto asli",
+            "color": "#172433"
+          }
+        ]
+      },
+      "steps": [
+        "Siapkan foto asli, duplikat kerja dan kredensial izin.",
+        "Buat mask, adjustment dan bayangan pada layer terpisah.",
+        "Simpan file berlayer serta before/after dan catatan manipulasi."
+      ],
+      "check": {
+        "question": "Apa keuntungan mask dibanding Eraser permanen?",
+        "answer": "Area tersembunyi dapat dikembalikan dan direvisi tanpa menghapus piksel sumber."
+      },
+      "videos": [
+        {
+          "id": "fE1_nHllIp8",
+          "title": "Adobe Photoshop: Layer Masks Explained in 7 Minutes with Jesús Ramirez",
+          "channel": "Adobe Live",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=fE1_nHllIp8",
+          "focus": "Amati hubungan mask dan area yang terlihat."
+        },
+        {
+          "id": "1DYVIaCp6FY",
+          "title": "Intro to Nondestructive Adjustment Layers",
+          "channel": "Adobe Photoshop",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=1DYVIaCp6FY",
+          "focus": "Amati cara adjustment layer mempertahankan file asli."
+        }
+      ]
+    },
+    {
+      "week": 11,
+      "title": "Kampanye & ATM",
+      "sections": [
+        {
+          "heading": "Sistem visual kampanye",
+          "body": "Tetapkan elemen tetap (palet, tipe, gaya gambar, aturan margin) dan elemen berubah (headline, foto, format). Dengan sistem ini, audiens mengenali seri meskipun informasi berbeda. Selalu sesuaikan dengan brief."
+        },
+        {
+          "heading": "ATM sebagai metode analisis",
+          "body": "Amati fungsi dan struktur; tiru hanya sebagai studi privat prinsip umum, bukan menyalin aset atau ekspresi khas; modifikasi melalui konsep dan eksekusi sendiri. Tidak ada persentase perubahan yang otomatis membuat penyalinan sah. Cek izin setiap aset."
+        }
+      ],
+      "example": "Seri pameran: konten A mengumumkan acara, konten B mengajak daftar. Sistem warna dan tipografi sama; ilustrasi, copy dan susunan dibuat sendiri.",
+      "visual": {
+        "kind": "matrix",
+        "title": "Elemen tetap vs berubah",
+        "items": [
+          {
+            "label": "Tetap",
+            "detail": "Palet dan tipe"
+          },
+          {
+            "label": "Tetap",
+            "detail": "Margin / gaya ilustrasi"
+          },
+          {
+            "label": "Berubah",
+            "detail": "Headline dan pesan"
+          },
+          {
+            "label": "Berubah",
+            "detail": "Komposisi / media"
+          }
+        ]
+      },
+      "steps": [
+        "Analisis satu referensi dan catat tujuan visualnya.",
+        "Rancang dua konten seri dengan konsep orisinal.",
+        "Lampirkan kredensial aset serta alasan perbedaan dari referensi."
+      ],
+      "check": {
+        "question": "Apa beda konsistensi kampanye dan duplikasi?",
+        "answer": "Konsistensi punya aturan yang berulang; duplikasi menyalin karya tanpa solusi baru atau izin."
+      },
+      "videos": [
+        {
+          "id": "TWvrXGgTg7o",
+          "title": "Optimizing brand presence: Keeping it consistent and memorable",
+          "channel": "Canva",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=TWvrXGgTg7o",
+          "focus": "Amati cara aturan merek diterapkan pada berbagai konten."
+        },
+        {
+          "id": "x4k6O0CwbEU",
+          "title": "Choosing the Right Creative Commons License for You",
+          "channel": "Iowa State University Library",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=x4k6O0CwbEU",
+          "focus": "Pahami jenis izin, atribusi, dan pembatasan; cek lisensi aset asli."
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "title": "Motion graphic dasar",
+      "sections": [
+        {
+          "heading": "Gerak yang memiliki fungsi",
+          "body": "Keyframe menyimpan nilai properti pada waktu tertentu. Antara dua titik, perangkat membuat interpolasi. Easing membuat perubahan lebih bertahap. Gunakan gerak untuk mengenalkan informasi, menekankan fokus, atau menutup dengan CTA, bukan sekadar dekorasi."
+        },
+        {
+          "heading": "Timing dan keterbacaan",
+          "body": "Pertahankan judul cukup lama untuk dibaca. Batasi perubahan simultan; hindari kilatan mengganggu. Untuk video vertikal, cek safe area, frame rate dan format berdasarkan brief. Gunakan aset legal atau tanpa audio."
+        }
+      ],
+      "example": "Contoh durasi 12 detik: judul masuk 0–2, pesan bertahan 2–8, CTA 8–12. Putar tanpa audio agar pesan tetap dimengerti.",
+      "visual": {
+        "kind": "timeline",
+        "title": "Storyboard waktu · contoh 12 detik",
+        "items": [
+          {
+            "label": "0–2 s",
+            "detail": "Judul masuk"
+          },
+          {
+            "label": "2–8 s",
+            "detail": "Pesan bertahan"
+          },
+          {
+            "label": "8–12 s",
+            "detail": "CTA + penutup"
+          }
+        ]
+      },
+      "steps": [
+        "Gambar storyboard tiga adegan.",
+        "Animasikan posisi/opacity menggunakan keyframe dan easing.",
+        "Ekspor 10–15 detik; uji keterbacaan, safe area dan frame."
+      ],
+      "check": {
+        "question": "Mengapa animasi cepat pada seluruh elemen tidak selalu baik?",
+        "answer": "Gerak berebut perhatian dan mengurangi waktu membaca pesan."
+      },
+      "videos": [
+        {
+          "id": "bo2oPqridvY",
+          "title": "Adobe After Effects Tutorial for Beginners | A Free 3 Hour Masterclass",
+          "channel": "Bring Your Own Laptop",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=bo2oPqridvY",
+          "focus": "Coba segmen 13:44–17:34 untuk keyframe dasar; lanjutkan 22:21 jika diperlukan."
+        }
+      ]
+    },
+    {
+      "week": 13,
+      "title": "Layanan & workflow studio",
+      "sections": [
+        {
+          "heading": "Komunikasi profesional",
+          "body": "Konfirmasi permintaan, ruang lingkup, deadline dan format. Jika kendala muncul, laporkan dampak dan opsi sebelum berjanji. Catat persetujuan dan revisi; keputusan ruang lingkup atau biaya dikembalikan kepada mentor."
+        },
+        {
+          "heading": "Quality control sebelum delivery",
+          "body": "Periksa konten, format, ejaan, izin, file yang terbuka, nama dan versi. Serahkan hanya file yang disetujui melalui kanal resmi; jangan mengirim sumber editable atau materi klien ke akun pribadi tanpa izin."
+        }
+      ],
+      "example": "Pesan draft: “Versi v02 telah direvisi pada hierarki CTA. Mohon tinjau sebelum Jumat. File ini masih draft, belum untuk publikasi.”",
+      "visual": {
+        "kind": "flow",
+        "title": "Alur layanan dari brief ke arsip",
+        "items": [
+          {
+            "label": "Brief",
+            "detail": "Konfirmasi"
+          },
+          {
+            "label": "Produksi",
+            "detail": "Update progres"
+          },
+          {
+            "label": "Review",
+            "detail": "QC + revisi"
+          },
+          {
+            "label": "Delivery",
+            "detail": "Persetujuan + arsip"
+          }
+        ]
+      },
+      "steps": [
+        "Roleplay penanggung jawab klien, kreator dan reviewer.",
+        "Buat checklist delivery dan pesan konfirmasi.",
+        "Simulasikan kendala jadwal dengan dua alternatif."
+      ],
+      "check": {
+        "question": "Apa yang dilakukan bila klien meminta perubahan di luar brief?",
+        "answer": "Catat permintaan, jelaskan dampaknya, dan minta mentor menyetujui ruang lingkup baru."
+      },
+      "videos": [
+        {
+          "id": "5P_L-7rnaFc",
+          "title": "Cara Merespon Client Yang Pesan Desain & Minta Revisi Terus",
+          "channel": "Rio Purba",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=5P_L-7rnaFc",
+          "focus": "Perhatikan cara menanyakan ulang kebutuhan dan mengelola revisi."
+        }
+      ]
+    },
+    {
+      "week": 14,
+      "title": "Produksi terbimbing",
+      "sections": [
+        {
+          "heading": "Pembagian peran dan handoff",
+          "body": "Sebelum kerja, tetapkan PIC, operator/desainer, reviewer, aset yang dibolehkan, dan target waktu. Rundown memberi urutan kerja; handoff mencantumkan folder, versi, status dan yang belum tuntas. Jangan mengambil peralatan atau akun klien tanpa supervisi."
+        },
+        {
+          "heading": "Bekerja dengan batas aman",
+          "body": "Tentukan titik pemeriksaan bersama mentor; jika aset belum tersedia, risiko meningkat atau timeline bergeser, hentikan bagian terdampak dan laporkan. Catat keputusan agar anggota berikutnya tidak memulai dari nol."
+        }
+      ],
+      "example": "Produksi mini: tiga peserta membuat aset visual, layout dan QC; mentor menyetujui brief serta final. Peran dapat berganti dalam sesi latihan.",
+      "visual": {
+        "kind": "matrix",
+        "title": "Matriks peran · simulasi",
+        "items": [
+          {
+            "label": "PIC / mentor",
+            "detail": "Setujui brief + final"
+          },
+          {
+            "label": "Desainer",
+            "detail": "Layout + file kerja"
+          },
+          {
+            "label": "Aset",
+            "detail": "Sumber + izin"
+          },
+          {
+            "label": "Reviewer",
+            "detail": "QC + catatan revisi"
+          }
+        ]
+      },
+      "steps": [
+        "Buat rundown, pembagian peran dan aturan akses.",
+        "Kerjakan bagian latihan di bawah supervisi.",
+        "Serahkan handoff dengan versi, folder dan daftar pekerjaan tersisa."
+      ],
+      "check": {
+        "question": "Kapan harus eskalasi kendala?",
+        "answer": "Segera saat keselamatan, izin, kualitas atau jadwal terancam; jangan menunggu deadline."
+      },
+      "videos": [
+        {
+          "id": "22ikEzNiNyE",
+          "title": "Define Your Creative Process (Ep. 1) | Foundations of Graphic Design",
+          "channel": "Adobe Creative Cloud",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=22ikEzNiNyE",
+          "focus": "Identifikasi titik review dan bagian alur kreatif yang perlu persetujuan."
+        }
+      ]
+    },
+    {
+      "week": 15,
+      "title": "Pra-produksi capstone",
+      "sections": [
+        {
+          "heading": "Proposal dan scope",
+          "body": "Capstone adalah proyek akhir yang menunjukkan kompetensi, bukan proyek terbesar. Tentukan pemilik masalah, audiens, hasil, format, batas waktu, aset yang sah, alat yang tersedia dan ukuran keberhasilan. Pangkas ruang lingkup jika tidak realistis."
+        },
+        {
+          "heading": "Rencana yang bisa dinilai",
+          "body": "Moodboard dan sketsa menunjukkan arah, timeline menunjukkan urutan, dan checklist izin mengurangi risiko. Siapkan waktu revisi. Rencanakan bukti proses serta output akhir; minta persetujuan mentor sebelum eksekusi."
+        }
+      ],
+      "example": "Proyek latihan: satu identitas mini dan tiga media promosi pameran. Batas: aset ciptaan sendiri, tanpa data klien; satu siklus review.",
+      "visual": {
+        "kind": "timeline",
+        "title": "Rencana capstone · empat tahap contoh",
+        "items": [
+          {
+            "label": "Tahap 1",
+            "detail": "Brief + izin"
+          },
+          {
+            "label": "Tahap 2",
+            "detail": "Konsep + sketsa"
+          },
+          {
+            "label": "Tahap 3",
+            "detail": "Produksi + review"
+          },
+          {
+            "label": "Tahap 4",
+            "detail": "Final + arsip"
+          }
+        ]
+      },
+      "steps": [
+        "Tulis proposal 1 halaman dengan deliverable dan batasnya.",
+        "Buat moodboard, sketsa serta timeline yang sudah memasukkan review.",
+        "Catat risiko, mitigasi, izin dan tanda persetujuan mentor."
+      ],
+      "check": {
+        "question": "Mengapa proposal harus disetujui sebelum membuat final?",
+        "answer": "Agar tujuan, scope, sumber daya, risiko, dan kriteria hasil disepakati sebelum waktu habis."
+      },
+      "videos": [
+        {
+          "id": "hEkupmw9BtU",
+          "title": "How To Design a Mood Board",
+          "channel": "Adobe Creative Cloud",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=hEkupmw9BtU",
+          "focus": "Fokus cara menata referensi untuk menjelaskan arah visual."
+        }
+      ]
+    },
+    {
+      "week": 16,
+      "title": "Eksekusi capstone & QC",
+      "sections": [
+        {
+          "heading": "Dari versi awal ke final",
+          "body": "Kerjakan tahap kecil sesuai proposal. Simpan versi stabil, lakukan review pada titik yang disepakati dan catat perubahan. Jika scope bergeser, minta persetujuan. Periksa desain pada media target, bukan hanya kanvas aplikasi."
+        },
+        {
+          "heading": "Gate kualitas",
+          "body": "Uji pesan, ejaan, ukuran/format, warna, izin dan akses file. Periksa semua keluaran, bukan hanya desain contoh terbaik. Simpan file kerja, final yang disetujui, log revisi dan backup yang dapat dibuka."
+        }
+      ],
+      "example": "V01 poster diuji di layar kecil; CTA tertutup. V02 memindahkan CTA, lalu tiga format diuji ulang. Final hanya setelah mentor menyetujui.",
+      "visual": {
+        "kind": "flow",
+        "title": "Gate QC sebelum final",
+        "items": [
+          {
+            "label": "Draft",
+            "detail": "Uji brief"
+          },
+          {
+            "label": "Review",
+            "detail": "Catat feedback"
+          },
+          {
+            "label": "Revisi",
+            "detail": "Bandingkan versi"
+          },
+          {
+            "label": "Final",
+            "detail": "QC + backup"
+          }
+        ]
+      },
+      "steps": [
+        "Kerjakan output yang disetujui dan simpan versi.",
+        "Lakukan setidaknya satu review dengan bukti before/after.",
+        "Uji file final, format dan izin, lalu backup dengan mentor."
+      ],
+      "check": {
+        "question": "Apakah file yang tampak bagus di aplikasi otomatis siap dikirim?",
+        "answer": "Tidak. File ekspor perlu dibuka dan diuji terhadap brief, format dan izin."
+      },
+      "videos": [
+        {
+          "id": "2WZAFwiiKwg",
+          "title": "Export and Share Artwork in Adobe Illustrator",
+          "channel": "Adobe Creative Cloud",
+          "language": "EN",
+          "url": "https://www.youtube.com/watch?v=2WZAFwiiKwg",
+          "focus": "Ulangi cek output dan format; cocokkan dengan deliverable capstone."
+        }
+      ]
+    },
+    {
+      "week": 17,
+      "title": "Portofolio & laporan PKL",
+      "sections": [
+        {
+          "heading": "Kurasi dengan alasan",
+          "body": "Pilih karya relevan yang memperlihatkan masalah, proses, hasil dan kontribusi pribadi. Karya tim harus menjelaskan peran sendiri; jangan mengaku kontribusi orang lain. Hilangkan data klien dan pilih materi publik atau berizin untuk portofolio."
+        },
+        {
+          "heading": "Laporan berbasis bukti",
+          "body": "Hubungkan logbook dengan modul, tanggal, keputusan, refleksi dan bukti. Tunjukkan tantangan, solusi dan perkembangan, bukan daftar aktivitas saja. Susun laporan sistematis: pendahuluan, tujuan, kegiatan/hasil, evaluasi, kesimpulan dan lampiran sesuai format sekolah."
+        }
+      ],
+      "example": "Studi kasus poster: masalah informasi tercecer → sketsa dan uji hierarki → revisi berdasarkan mentor → final dan refleksi keterbacaan.",
+      "visual": {
+        "kind": "flow",
+        "title": "Narasi satu studi kasus",
+        "items": [
+          {
+            "label": "Masalah",
+            "detail": "Brief + audiens"
+          },
+          {
+            "label": "Proses",
+            "detail": "Sketsa + keputusan"
+          },
+          {
+            "label": "Hasil",
+            "detail": "Final + bukti"
+          },
+          {
+            "label": "Refleksi",
+            "detail": "Pelajaran + peran"
+          }
+        ]
+      },
+      "steps": [
+        "Pilih karya terbaik yang diizinkan dan buat credit list.",
+        "Tulis narasi singkat tiap studi kasus dengan bukti revisi.",
+        "Susun logbook/laporan, cek izin dan siapkan PDF portofolio."
+      ],
+      "check": {
+        "question": "Bolehkah portofolio mengandung karya proyek tim tanpa menjelaskan kontribusi?",
+        "answer": "Tidak; tuliskan peran, kredit dan izin secara jelas."
+      },
+      "videos": [
+        {
+          "id": "ywTaQNZtKRE",
+          "title": "Cara Membangun Portfolio Freelance Desain Grafis yang Mendatangkan Client",
+          "channel": "Rio Purba",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=ywTaQNZtKRE",
+          "focus": "Catat cara memilih karya terbaik dan menyusun portofolio."
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "title": "Presentasi & evaluasi akhir",
+      "sections": [
+        {
+          "heading": "Presentasi dengan bukti",
+          "body": "Susun narasi singkat: tujuan, konsep, proses, hasil, pelajaran. Tampilkan perbandingan revisi dan kriteria brief. Jawab pertanyaan dengan bukti; jika belum tahu, akui dan jelaskan cara mengecek. Latih durasi 5–10 menit."
+        },
+        {
+          "heading": "Evaluasi dan serah terima",
+          "body": "Periksa status modul, arsip, izin dan bukti. Kembalikan alat dan akses sesuai SOP. Mentor menilai rubrik yang berlaku; peserta membuat refleksi konkret tentang kemampuan meningkat dan satu rencana belajar berikutnya."
+        }
+      ],
+      "example": "Contoh presentasi 8 menit: 1 menit masalah, 2 konsep, 3 proses/hasil, 2 refleksi. Waktu dapat disesuaikan dengan mentor.",
+      "visual": {
+        "kind": "timeline",
+        "title": "Alokasi presentasi contoh 8 menit",
+        "items": [
+          {
+            "label": "1 menit",
+            "detail": "Masalah + tujuan"
+          },
+          {
+            "label": "2 menit",
+            "detail": "Konsep"
+          },
+          {
+            "label": "3 menit",
+            "detail": "Proses dan hasil"
+          },
+          {
+            "label": "2 menit",
+            "detail": "Refleksi"
+          }
+        ]
+      },
+      "steps": [
+        "Siapkan presentasi dengan file yang sudah diuji.",
+        "Latihan tanya jawab dan buat refleksi 3 kompetensi + 1 target.",
+        "Lengkapi checklist arsip, alat, dan evaluasi bersama mentor."
+      ],
+      "check": {
+        "question": "Apa bukti terbaik bahwa kompetensi berkembang?",
+        "answer": "Karya dan proses yang memenuhi brief, revisi berdasarkan feedback, serta penilaian mentor."
+      },
+      "videos": [
+        {
+          "id": "D4DIBSnOAWQ",
+          "title": "Cara Presentasi Desain Logo ke Client supaya Diterima",
+          "channel": "Rio Purba",
+          "language": "ID",
+          "url": "https://www.youtube.com/watch?v=D4DIBSnOAWQ",
+          "focus": "Amati cara mempresentasikan alasan konsep dan aplikasi, bukan hanya gambar final."
+        }
+      ]
+    }
+  ]
+}
