@@ -1,6 +1,7 @@
 // Isolated test transport: PGlite executes the real SQL. Auth, Storage HTTP and
 // AI providers are test doubles. Never bind publicly or point this at production.
 import {createServer} from 'node:http';
+import {initialPrograms} from '../src/lib/academy-lms.ts';
 import {readFile} from 'node:fs/promises';
 import {evidenceRequests,supportedBytes,sha256} from '../supabase/functions/_shared/academy-validation.ts';
 const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
@@ -18,7 +19,7 @@ await db.exec(`create role anon; create role authenticated; create role service_
  insert into public.profiles values (${q(owner)},'Mentor Demo'),(${q(student)},'Siswa Demo');
  insert into public.teams(id,owner_id,name) values (${q(team)},${q(owner)},'Studio Test');
  insert into public.team_members values (${q(team)},${q(student)},'pkl');`);
-for(const path of ['021_academy_lms_staging.sql','022_academy_lms_live.sql','023_academy_lms_edition_2027.sql'])await db.exec(await readFile(new URL('../supabase/'+path,import.meta.url),'utf8'));
+for(const path of ['021_academy_lms_staging.sql','022_academy_lms_live.sql','023_academy_lms_edition_2027.sql','024_academy_app_contexts.sql','025_academy_canonical_evidence_paths.sql'])await db.exec(await readFile(new URL('../supabase/'+path,import.meta.url),'utf8'));
 const role=async (user,role='authenticated')=>db.exec(`reset role; set role ${role}; select set_config('request.jwt.claim.sub',${q(user||'')},false)`);
 const allowed=new Set(['snapshot','seed','seed_edition','create_program','save_module','enroll','activity_save','check_submission','review','tutor_context','commit_submission']);
 async function rpc(name,body){
@@ -26,6 +27,7 @@ async function rpc(name,body){
  const entries=Object.entries(body),params=entries.map(([,v])=>v!==null&&typeof v==='object'?JSON.stringify(v):v);
  return (await db.query('select public.academy_lms_'+name+'('+entries.map(([k],i)=>k+'=> $'+(i+1)).join(',')+') result',params)).rows[0].result;
 }
+if(process.env.ACADEMY_STANDALONE_QA==='1'){await role(owner);await rpc('seed',{p_team:team,p_catalog:initialPrograms()});await db.exec('reset role');}
 const files=new Map();
 const handle=async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS,HEAD');res.setHeader('Access-Control-Allow-Headers','authorization,apikey,content-type,x-client-info,x-upsert,x-client-platform,x-client-version,prefer,accept,range,content-profile,accept-profile');res.setHeader('Access-Control-Expose-Headers','content-range');res.setHeader('Content-Type','application/json');
@@ -42,6 +44,7 @@ const handle=async(req,res)=>{
   if(url.pathname==='/auth/v1/user')return json(200,{id:actor,email:actor===owner?'mentor@example.invalid':'student@example.invalid',aud:'authenticated',role:'authenticated',user_metadata:{full_name:actor===owner?'Mentor Demo':'Siswa Demo'},app_metadata:{provider:'google'},created_at:'2027-01-01T00:00:00Z'});
   if(url.pathname==='/rest/v1/teams')return json(200,[{id:team,owner_id:owner,name:'Studio Test',created_at:'2027-01-01T00:00:00Z'}]);
   if(url.pathname==='/rest/v1/team_members')return json(200,{role:'pkl',user_id:student,team_id:team});
+  if(url.pathname==='/rest/v1/rpc/academy_app_contexts')return json(200,(await db.query('select * from public.academy_app_contexts()')).rows);
   if(url.pathname.startsWith('/rest/v1/rpc/academy_lms_')){
    const name=url.pathname.split('academy_lms_')[1];if(name==='commit_submission')return json(403,{message:'service only',code:'42501'});
    return json(200,await rpc(name,body));

@@ -36,13 +36,13 @@ def page(browser,actor,width,height):
             r.fulfill(json={'courseWorkMaterial':[{'id':'demo-mat','title':'Materi Classroom Demo','state':'PUBLISHED','alternateLink':'https://classroom.google.com/c/course/m/material/details'}]})
         else:r.abort()
     p.route('**/*',route)
-    p.goto(BASE+'/academy-live',wait_until='domcontentloaded')
+    p.goto(BASE+'/academy-live'+('?team='+uid(1) if os.getenv('ACADEMY_STANDALONE_QA')=='1' else ''),wait_until='domcontentloaded')
     return context,p,errors
 def run():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
         ownerctx,mentor,me=page(browser,uid(2),1440,900)
-        click(mentor,'Siapkan kurikulum awal')
+        if os.getenv('ACADEMY_STANDALONE_QA')!='1':click(mentor,'Siapkan kurikulum awal')
         wait(mentor,'Mentor · pemilik tim')
         assert mentor.get_by_role('tab',name='Mode siswa').count()==0
         click(mentor,'Program');click(mentor,'Tambahkan PKL 2027');wait(mentor,'Kurikulum PKL 2027 tersedia.')
