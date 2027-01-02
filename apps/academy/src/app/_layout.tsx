@@ -13,4 +13,4 @@ function Routes(){
  if(loading||!fonts)return <View style={{flex:1,backgroundColor:c.bg,padding:24}}><SafeTop/><T>Memuat Academy…</T></View>;
  return <GestureHandlerRootView style={{flex:1,backgroundColor:c.bg}}><StatusBar style={dark?'light':'dark'}/><Stack key={session?.user.id??"anonymous"} screenOptions={{headerShown:false}}><Stack.Protected guard={!!session}><Stack.Screen name="index"/><Stack.Screen name="academy-live"/><Stack.Screen name="absensi-pkl"/></Stack.Protected><Stack.Protected guard={!session}><Stack.Screen name="login"/></Stack.Protected><Stack.Screen name="sandi"/></Stack><DialogHost/></GestureHandlerRootView>;
 }
-export default function Layout(){return <AppearanceProvider><AuthProvider><Routes/></AuthProvider></AppearanceProvider>;}
+export default function Layout(){return <AppearanceProvider product="academy"><AuthProvider><Routes/></AuthProvider></AppearanceProvider>;}

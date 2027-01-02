@@ -56,28 +56,43 @@ const dark: Colors = {
   tabInactive: '#B3BDB6',
 };
 
+// Academy has its own visual language; Studio's palette is unchanged.
+const academyLight: Colors = {
+  ...light, bg:'#F8F6F2', surface:'#FFFFFF', field:'#EEEBF3', text:'#211E2A', muted:'#645F70',
+  border:'#E3DFE9', primary:'#2B2536', onPrimary:'#FFFFFF', accent:'#6B4EB0', indigo:'#6752A8',
+  teal:'#216D71', plum:'#9D532E', pastelBlue:'#F2E8FF', pastelIndigo:'#E8E1FF',
+  pastelTeal:'#E1EFEB', pastelPlum:'#FFE6D0', tabBar:'#282632', tabInactive:'#D5CDE3',
+};
+const academyDark: Colors = {
+  ...dark, bg:'#191822', surface:'#252431', field:'#332F40', text:'#FFF9F7', muted:'#C5BDD1',
+  border:'#403A50', primary:'#C8BBFA', onPrimary:'#211E2A', accent:'#CCB9FF', indigo:'#C8BBFA',
+  teal:'#7ED5CE', plum:'#FFC28F', pastelBlue:'#42375E', pastelIndigo:'#36304B',
+  pastelTeal:'#294546', pastelPlum:'#4A352E', tabBar:'#282632', tabInactive:'#D5CDE3',
+};
 type ThemeMode = 'dark' | 'light' | 'system';
+type Product = 'studio' | 'academy';
 const themeKey = 'studio8:appearance';
-const AppearanceContext = createContext<{ mode: ThemeMode; setMode: (mode: ThemeMode) => void }>({ mode: 'dark', setMode: () => {} });
+const AppearanceContext = createContext<{ mode: ThemeMode; setMode: (mode: ThemeMode) => void; product: Product }>({ mode: 'dark', setMode: () => {}, product:'studio' });
 
 // UX Pilot establishes a dark-first visual identity; users can override it on this device.
-export function AppearanceProvider({ children }: { children: ReactNode }) {
+export function AppearanceProvider({ children, product='studio' }: { children: ReactNode; product?: Product }) {
+  const storageKey = product==='academy' ? 'studio8:academy:appearance' : themeKey;
   const [storedMode, update] = useState<ThemeMode | null>(null);
-  const mode = storedMode ?? 'dark';
+  const mode = storedMode ?? (product==='academy' ? 'light' : 'dark');
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(themeKey).then(value => {
+    AsyncStorage.getItem(storageKey).then(value => {
       if (active && (value === 'dark' || value === 'light' || value === 'system')) update(previous => previous ?? value);
     }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [storageKey]);
   const value = useMemo(() => ({
-    mode,
+    mode, product,
     setMode: (next: ThemeMode) => {
       update(next);
-      AsyncStorage.setItem(themeKey, next).catch(() => {});
+      AsyncStorage.setItem(storageKey, next).catch(() => {});
     },
-  }), [mode]);
+  }), [mode, product, storageKey]);
   return createElement(AppearanceContext.Provider, { value }, children);
 }
 
@@ -90,7 +105,9 @@ export function useIsDark() {
 }
 
 export function useColors(): Colors {
-  return useIsDark() ? dark : light;
+  const { product } = useAppearance();
+  const isDark = useIsDark();
+  return product==='academy' ? (isDark ? academyDark : academyLight) : (isDark ? dark : light);
 }
 
 type Named<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
