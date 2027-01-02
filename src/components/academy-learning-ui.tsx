@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { useAppearance, useColors, useIsDark } from '../lib/theme';
+import { layout, useAppearance, useColors, useIsDark } from '../lib/theme';
 import type { Learner, Module, Program } from '../lib/academy-lms';
 import { type LearningSummary, type ModuleStatus } from '../lib/academy-learning-summary';
 import { Logo } from './brand';
@@ -23,7 +23,7 @@ function Row({children, gap=10}:{children:ReactNode;gap?:number}) {
   return <View style={{flexDirection:'row',alignItems:'center',gap}}>{children}</View>;
 }
 function RoundAction({label,icon,onPress,background=night,color='#FFFFFF'}:{label:string;icon:IconName;onPress:()=>void;background?:string;color?:string}){
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center',backgroundColor:background}}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{width:layout.controlHeight,height:layout.controlHeight,borderRadius:24,alignItems:'center',justifyContent:'center',backgroundColor:background}}>
     <Ionicons name={icon} color={color} size={22}/>
   </Pressable>;
 }
@@ -49,8 +49,8 @@ export function StudyMotif({tone='violet'}:{tone?:'violet'|'peach'}){
 
 export function AcademyStudentHeader({learner, summary, onExit, onProgress}:{learner?:Learner;summary:LearningSummary;onExit:()=>void;onProgress:()=>void}){
   const c=useColors(), dark=useIsDark(), {setMode}=useAppearance(), {width}=useWindowDimensions();
-  const desktop=width>=1000;
-  const themeButton=<Pressable accessibilityRole="button" accessibilityLabel="Ganti tema" onPress={()=>setMode(dark?'light':'dark')} style={{padding:10,borderRadius:22,backgroundColor:c.surface,borderColor:c.border,borderWidth:1}}><Ionicons name={dark?'sunny-outline':'moon-outline'} color={c.text} size={21}/></Pressable>;
+  const desktop=width>=layout.desktopMinWidth;
+  const themeButton=<Pressable accessibilityRole="button" accessibilityLabel="Ganti tema" onPress={()=>setMode(dark?'light':'dark')} style={{minWidth:layout.touchTarget,minHeight:layout.touchTarget,alignItems:'center',justifyContent:'center',padding:10,borderRadius:22,backgroundColor:c.surface,borderColor:c.border,borderWidth:1}}><Ionicons name={dark?'sunny-outline':'moon-outline'} color={c.text} size={21}/></Pressable>;
   return <View style={{gap:12}}>
     {!desktop&&<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10}}>
       <Row gap={8}><Logo size={26}/><T color={c.text} style={{fontSize:12,fontWeight:'700'}}>STUDIO 8 ACADEMY</T></Row>
@@ -84,7 +84,7 @@ function Metric({label,value,icon,tone}:{label:string;value:number;icon:IconName
   </View>;
 }
 function CompletionChart({summary}:{summary:LearningSummary}){
-  const c=useColors(),{width}=useWindowDimensions(),barHeight=width>=1000?100:76;
+  const c=useColors(),{width}=useWindowDimensions(),barHeight=width>=layout.desktopMinWidth?100:76;
   return <Paper>
     <Row><View style={{flex:1}}><T variant="heading">Perjalanan kompetensi</T><T variant="small">Modul yang disetujui mentor</T></View><Ionicons name="bar-chart-outline" size={25} color={c.accent}/></Row>
     {summary.groups.length?<View style={{flexDirection:'row',alignItems:'flex-end',gap:12,justifyContent:'space-around'}}>
@@ -101,7 +101,7 @@ function CompletionChart({summary}:{summary:LearningSummary}){
 }
 type DashboardProps={program:Program;learner?:Learner;summary:LearningSummary;onOpen:(module:Module)=>void;onTab:(tab:LearnTab)=>void;onPkl:()=>void};
 export function AcademyStudentDashboard({program,learner,summary,onOpen,onTab,onPkl}:DashboardProps){
-  const c=useColors(),{width}=useWindowDimensions(),desktop=width>=1000, next=summary.next;
+  const c=useColors(),{width}=useWindowDimensions(),desktop=width>=layout.desktopMinWidth, next=summary.next;
   return <View style={{gap:16}}>
     <View style={{flexDirection:desktop?'row':'column',gap:16}}>
       <View style={{flex:desktop?1.3:undefined,gap:12}}>
@@ -130,10 +130,10 @@ export function AcademyStudentCourses({program,summary,onOpen}:{program:Program;
       <Row><View style={{flex:1,minWidth:0,gap:8}}><T color={ink} style={{fontSize:30,lineHeight:35,fontWeight:'800'}}>Kelas saya</T><T color={ink} style={{fontSize:14,lineHeight:20}}>{program.name}</T><T color={ink} style={{fontSize:13,fontWeight:'700'}}>{summary.stats.done} / {summary.stats.total} modul kompeten</T></View><StudyMotif tone="peach"/></Row>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:3}}>{filters.map(f=><Pressable key={f.value} accessibilityRole="button" accessibilityLabel={f.label} accessibilityState={{selected:filter===f.value}} onPress={()=>setFilter(f.value)} style={{borderRadius:24,paddingHorizontal:14,paddingVertical:11,backgroundColor:filter===f.value?night:c.surface,borderColor:c.border,borderWidth:1}}><T color={filter===f.value?'#FFFFFF':c.text} style={{fontSize:12,fontWeight:'700'}}>{f.label}</T></Pressable>)}</ScrollView>
-    <View style={{flexDirection:width>=1000?'row':'column',flexWrap:width>=1000?'wrap':'nowrap',gap:12}}>
+    <View style={{flexDirection:width>=layout.desktopMinWidth?'row':'column',flexWrap:width>=layout.desktopMinWidth?'wrap':'nowrap',gap:12}}>
       {rows.map((r,i)=>{
         const bg=r.status==='locked'?c.field:i%3===0?night:i%3===1?purple:orange, fg=r.status==='locked'?c.text:i%3===0?'#FFFFFF':ink;
-        return <Pressable key={r.module.id} accessibilityRole="button" accessibilityLabel={r.module.lesson.title+(r.accessible?'':' terkunci')} accessibilityState={{disabled:!r.accessible}} disabled={!r.accessible} onPress={()=>onOpen(r.module)} style={{width:width>=1000?'48.5%':'100%',minHeight:150,backgroundColor:bg,borderRadius:26,padding:17,gap:12}}>
+        return <Pressable key={r.module.id} accessibilityRole="button" accessibilityLabel={r.module.lesson.title+(r.accessible?'':' terkunci')} accessibilityState={{disabled:!r.accessible}} disabled={!r.accessible} onPress={()=>onOpen(r.module)} style={{width:width>=layout.desktopMinWidth?'48.5%':'100%',minHeight:150,backgroundColor:bg,borderRadius:26,padding:17,gap:12}}>
           <Row><View style={{width:42,height:42,borderRadius:15,backgroundColor:r.status==='locked'?c.surface:'#FFFFFF30',alignItems:'center',justifyContent:'center'}}><Ionicons name={statusIcons[r.status]} size={22} color={fg}/></View><View style={{flex:1}}/><Ionicons name={r.accessible?'arrow-up-outline':'lock-closed-outline'} size={23} color={fg}/></Row>
           <T color={fg} style={{fontSize:10,fontWeight:'700'}}>MODUL {r.module.lesson.week}{r.module.lesson.category?' · '+r.module.lesson.category:''}</T><T color={fg} style={{fontSize:19,fontWeight:'800'}}>{r.module.lesson.title}</T><T color={fg} style={{fontSize:12}}>{statusLabels[r.status]}</T>
         </Pressable>;

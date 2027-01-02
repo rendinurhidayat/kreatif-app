@@ -17,7 +17,7 @@ import { AuthProvider, useAuth } from '../lib/auth';
 import { DesktopSidebar } from '../components/desktop-sidebar';
 import { useRole } from '../lib/peran';
 import { DialogHost } from '../lib/dialog';
-import { AppearanceProvider, useColors, useIsDark } from '../lib/theme';
+import { AppearanceProvider, layout, useColors, useIsDark } from '../lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -32,7 +32,7 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const c = useColors();
   const publicPage = pathname === '/login' || pathname === '/sandi' || pathname.startsWith('/portal/') || pathname === '/booking' || pathname === '/academy-live' || pathname === '/academy-mentor';
-  const desktop = Platform.OS === 'web' && width >= 1000 && !!session && ready && !publicPage;
+  const desktop = Platform.OS === 'web' && width >= layout.desktopMinWidth && !!session && ready && !publicPage;
   return <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
     {desktop && <DesktopSidebar isPkl={isPkl} isOwner={isOwner} />}
     <View style={{ flex: 1, minWidth: 0 }}>{children}</View>

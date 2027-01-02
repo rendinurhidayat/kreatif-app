@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tap } from '../lib/haptic';
 import { formatDate, parseRupiah, rupiah, today } from '../lib/keuangan';
-import { fonts, makeStyles, radius, space, useColors, useIsDark } from '../lib/theme';
+import { fonts, foregroundOn, layout, makeStyles, radius, space, useColors, useIsDark } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -349,7 +349,7 @@ export function Button({
   const bg =
     variant === 'primary' || variant === 'accent' ? c.accent : variant === 'danger' ? c.expenseSoft : c.surface;
   const fg =
-    variant === 'primary' || variant === 'accent' ? (c.bg === '#0A0E0E' ? '#101614' : '#FFFFFF') : variant === 'danger' ? c.expense : c.text;
+    variant === 'primary' || variant === 'accent' ? foregroundOn(c.accent) : variant === 'danger' ? c.expense : c.text;
   return (
     <Pressable
       onPress={() => {
@@ -363,6 +363,7 @@ export function Button({
       style={({ pressed }) => [
         s.button,
         { backgroundColor: bg },
+        variant === 'secondary' && { borderWidth: 1, borderColor: c.border },
         (disabled || loading) && { opacity: 0.4 },
         pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
       ]}
@@ -370,7 +371,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Row style={{ justifyContent: 'center' }}>
+        <Row style={{ justifyContent: 'center', flexShrink: 1 }}>
           {icon && <Ionicons name={icon} size={18} color={fg} />}
           <Text style={[s.buttonText, { color: fg }]}>{title}</Text>
         </Row>
@@ -398,6 +399,8 @@ export function IconButton({
         tap();
         onPress();
       }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       hitSlop={8}
       style={({ pressed }) => [s.iconButton, outline && s.iconOutline, pressed && { opacity: 0.6 }]}
     >
@@ -442,7 +445,7 @@ export function Avatar({
         {uri ? (
           <Image source={{ uri }} style={{ width: size, height: size }} />
         ) : (
-          <Text style={{ color: '#FFFFFF', fontFamily: fonts.numBold, fontSize: size * 0.38 }}>{initials}</Text>
+          <Text style={{ color: foregroundOn(c.indigo), fontFamily: fonts.numBold, fontSize: size * 0.38 }}>{initials}</Text>
         )}
       </View>
     </Pressable>
@@ -451,6 +454,8 @@ export function Avatar({
 
 export function Fab({ onPress, icon = 'add', label }: { onPress: () => void; icon?: IconName; label?: string }) {
   const s = useStyles();
+  const c = useColors();
+  const fg = foregroundOn(c.accent);
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -464,10 +469,10 @@ export function Fab({ onPress, icon = 'add', label }: { onPress: () => void; ico
         onPressOut={() => scale.set(withSpring(1))}
         accessibilityRole="button"
         accessibilityLabel={label ?? 'Tambah'}
-        style={[s.fabInner, label ? { width: 'auto', height: 52, flexDirection: 'row', paddingHorizontal: 16, gap: 6 } : undefined, { backgroundColor: '#FF6A2C' }]}
+        style={[s.fabInner, label ? { width: 'auto', height: 52, flexDirection: 'row', paddingHorizontal: 16, gap: 6 } : undefined]}
       >
-        <Ionicons name={icon} size={25} color="#101614" />
-        {label && <T color="#101614" style={{ fontFamily: fonts.numBold, fontSize: 14 }}>{label}</T>}
+        <Ionicons name={icon} size={25} color={fg} />
+        {label && <T color={fg} style={{ fontFamily: fonts.numBold, fontSize: 14 }}>{label}</T>}
       </Pressable>
     </Animated.View>
   );
@@ -1012,8 +1017,8 @@ const useStyles = makeStyles((c) => ({
   },
   pageBody: { paddingHorizontal: space.lg, gap: space.md },
   card: { backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
-  button: { minHeight: 48, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600' },
+  button: { minHeight: layout.controlHeight, borderRadius: radius.md, paddingVertical: 13, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontFamily: fonts.text, fontSize: 16, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   iconButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1021,8 +1026,8 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surface,
     borderRadius: 12,
     paddingHorizontal: 11,
-    height: 44,
-    minWidth: 44,
+    height: layout.touchTarget,
+    minWidth: layout.touchTarget,
     justifyContent: 'center',
   },
   iconOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.border },
@@ -1048,7 +1053,7 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   input: {
-    minHeight: 48,
+    minHeight: layout.controlHeight,
     fontFamily: fonts.text,
     backgroundColor: c.field,
     borderRadius: radius.sm,
@@ -1060,7 +1065,7 @@ const useStyles = makeStyles((c) => ({
     color: c.text,
   },
   segmented: { flexDirection: 'row', backgroundColor: c.field, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 4 },
-  segment: { minHeight: 44, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segment: { minHeight: layout.touchTarget, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   segmentActive: {
     backgroundColor: c.bg,
     shadowColor: '#000',
@@ -1072,7 +1077,7 @@ const useStyles = makeStyles((c) => ({
   segmentText: { fontFamily: fonts.text, color: c.muted, fontWeight: '500', fontSize: 14 },
   segmentTextActive: { color: c.accent, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { minHeight: 44, justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  chip: { minHeight: layout.touchTarget, justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   chipActive: { backgroundColor: c.primary },
   chipText: { fontFamily: fonts.text, color: c.text, fontSize: 14 },
   chipTextActive: { color: c.onPrimary, fontWeight: '600' },
