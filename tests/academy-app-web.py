@@ -59,6 +59,13 @@ try:
    ctx=browser.new_context(viewport={'width':width,'height':844});ctx.route('**/*',lambda r:mock(r,'pkl-live'));ctx.add_init_script("localStorage.setItem('sb-127-auth-token',"+json.dumps(json.dumps(session))+");")
    page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(HOST+'/academy-live?team='+T);page.get_by_text('Halo, Peserta!',exact=True).wait_for(timeout=20000)
+   page.get_by_text('Perjalanan kompetensi',exact=True).wait_for()
+   expect(page.get_by_role('progressbar',name='Progres kompetensi',exact=True)).to_have_attribute('aria-valuenow','0')
+   page.get_by_text('Status kelas',exact=True).wait_for()
+   assert page.get_by_text('Siap dipelajari',exact=True).locator('..').inner_text().endswith('1')
+   assert page.get_by_text('Terkunci',exact=True).locator('..').inner_text().endswith('1')
+   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2')
+   if os.environ.get('DASH_SCREENSHOTS'):page.screenshot(path=f'/tmp/dash-academy-pkl-{width}.png')
    page.get_by_role('button',name='Lanjutkan belajar',exact=True).click()
    page.get_by_text('Belajar grid',exact=True).wait_for()
    if width>=1000:
@@ -71,7 +78,7 @@ try:
    assert page.get_by_role('button',name='Komposisi lanjut terkunci',exact=True).is_disabled()
    page.get_by_role('button',name='Progres',exact=True).click()
    page.get_by_text('Progres belajar',exact=True).wait_for()
-   assert page.get_by_role('progressbar').get_attribute('aria-valuenow')=='0'
+   assert page.get_by_role('progressbar',name='Progres 0 persen',exact=True).get_attribute('aria-valuenow')=='0'
    page.get_by_role('button',name='Ganti tema',exact=True).click()
    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2')
    page.get_by_role('button',name='Karya',exact=True).click()
@@ -85,6 +92,13 @@ try:
    ctx=browser.new_context(viewport={'width':width,'height':844});ctx.route('**/*',lambda r:mock(r,'owner-live'));ctx.add_init_script("localStorage.setItem('sb-127-auth-token',"+json.dumps(json.dumps(session))+");")
    page=ctx.new_page();page.goto(HOST+'/academy-live?team='+T)
    page.get_by_role('button',name='Ringkasan',exact=True).wait_for(timeout=20000)
+   page.get_by_text('Ringkasan program',exact=True).wait_for()
+   assert '2' in page.get_by_text('Modul terbit',exact=True).locator('..').inner_text().splitlines()
+   assert '0' in page.get_by_text('Menunggu review',exact=True).locator('..').inner_text().splitlines()
+   if os.environ.get('DASH_SCREENSHOTS'):page.screenshot(path=f'/tmp/dash-academy-mentor-{width}.png')
+   page.get_by_role('button',name='Buka penilaian',exact=True).click()
+   expect(page.get_by_role('button',name='Penilaian',exact=True)).to_have_attribute('aria-current','page')
+   page.get_by_role('button',name='Ringkasan',exact=True).click()
    if width>=1000:page.get_by_role('button',name='Ringkas sidebar',exact=True).click()
    for label in ['Program','Kurikulum','Peserta','Penilaian','AI Tutor','Ringkasan']:
     button=page.get_by_role('button',name=label,exact=True)

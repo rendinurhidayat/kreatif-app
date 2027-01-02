@@ -1,3 +1,4 @@
+import { DashboardHeading, DashboardMetric, DashboardPanel } from '../../components/dashboard-ui';
 import { NavBrand } from '../../components/navigation-ui';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -9,7 +10,6 @@ import { BarChart } from '../../components/charts';
 import { HeroCard } from '../../components/hero';
 import {
   Avatar,
-  Card,
   LoadingCards,
   Empty,
   ErrorText,
@@ -18,7 +18,6 @@ import {
   Pill,
   Row,
   SafeTop,
-  Section,
   T,
   useScrolled,
   type IconName,
@@ -29,7 +28,7 @@ import { tap } from '../../lib/haptic';
 import { formatDay, formatLongDate, monthShort, rupiah, today } from '../../lib/keuangan';
 import { totals } from '../../lib/invoice';
 import { formatTime, invoiceReminderText, openWhatsAppTo, shootReminderText } from '../../lib/kontak';
-import { fonts, layout, radius, space, useColors } from '../../lib/theme';
+import { fonts, foregroundOn, layout, radius, space, useColors } from '../../lib/theme';
 import { pendingBookings } from '../../lib/booking';
 import { useRole } from '../../lib/peran';
 
@@ -37,6 +36,7 @@ export default function Beranda() {
   const c = useColors();
   const { width } = useWindowDimensions();
   const wide = width >= 1200;
+  const lowerGrid = width >= 1360;
   const desktop = Platform.OS === 'web' && width >= layout.desktopMinWidth;
   const { scrolled, ...scrollProps } = useScrolled();
   const { session } = useAuth();
@@ -101,10 +101,10 @@ export default function Beranda() {
       <ScrollView
         style={{ flex: 1, backgroundColor: c.bg }}
         {...scrollProps}
-        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: wide ? 28 : space.lg, paddingBottom: 40, gap: space.md, maxWidth: 1440, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ paddingTop: space.md, paddingHorizontal: wide ? 28 : space.lg, paddingBottom: 40, gap: space.lg, maxWidth: 1440, width: '100%', alignSelf: 'center' }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
       >
-        <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+        <Row style={{ justifyContent: 'space-between', marginBottom: 0 }}>
           {desktop ? <View style={{ flex: 1, minWidth: 0, gap: 3 }}><T variant="small">Ruang kerja</T><T variant="heading" numberOfLines={1}>{team?.name ?? 'Studio'}</T></View> : <NavBrand/>}
           <Avatar name={name} uri={avatarOf(session?.user)} size={40} onPress={() => router.push('/akun')} />
         </Row>
@@ -113,23 +113,33 @@ export default function Beranda() {
             <T variant="small">{formatLongDate()}</T>
             <T variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Halo, {name.split(' ')[0]}</T>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => data?.team
+          <Pressable accessibilityRole="button" accessibilityLabel="Job baru" onPress={() => data?.team
             ? router.push({ pathname: '/proyek/form', params: { team: data.team.id } })
-            : router.push('/proyek')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'center', backgroundColor: '#FF5E23', borderRadius: 12, minHeight: 48, paddingHorizontal: 16, opacity: pressed ? 0.75 : 1 })}>
-            <Ionicons name="add" color="#101614" size={21} />
-            <T color="#101614" style={{ fontFamily: fonts.numBold, fontSize: 13 }}>Job baru</T>
+            : router.push('/proyek')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'center', backgroundColor: c.accent, borderRadius: 12, minHeight: 48, paddingHorizontal: 16, opacity: pressed ? 0.75 : 1 })}>
+            <Ionicons name="add" color={foregroundOn(c.accent)} size={21} />
+            <T color={foregroundOn(c.accent)} style={{ fontFamily: fonts.numBold, fontSize: 13 }}>Job baru</T>
           </Pressable>
         </View>
+        <Row style={{ gap: 8 }}>
+          <Quick icon="people-outline" label="Klien" onPress={() => router.push('/klien')} />
+          <Quick icon="swap-vertical" label="Transaksi" onPress={() => router.push('/transaksi/form')} />
+          <Quick icon="document-text-outline" label="Invoice" onPress={() => router.push('/invoice/form')} />
+          <Quick icon="sparkles-outline" label="Asisten" onPress={() => router.push('/asisten')} />
+        </Row>
         {isOwner && <Pressable accessibilityRole="button" accessibilityLabel="Booking klien" onPress={()=>router.push('/booking-admin')}>
-          <Card style={{padding:15,gap:5}}><Row><View style={{width:42,height:42,borderRadius:12,backgroundColor:c.pastelBlue,alignItems:'center',justifyContent:'center'}}><Ionicons name="calendar-clear-outline" size={22} color={c.accent}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Booking klien</T><T variant="small">{pending && pending.team===team?.id && pending.count>0 ? pending.count+' permintaan menunggu review' : 'Kelola permintaan dan tautan booking'}</T></View><Ionicons name="chevron-forward" color={c.muted} size={20}/></Row></Card>
+          <DashboardPanel style={{padding:13,gap:5}}><Row><View style={{width:42,height:42,borderRadius:12,backgroundColor:c.pastelBlue,alignItems:'center',justifyContent:'center'}}><Ionicons name="calendar-clear-outline" size={22} color={c.accent}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Booking klien</T><T variant="small">{pending && pending.team===team?.id && pending.count>0 ? pending.count+' permintaan menunggu review' : 'Kelola permintaan dan tautan booking'}</T></View><Ionicons name="chevron-forward" color={c.muted} size={20}/></Row></DashboardPanel>
         </Pressable>}
         <ErrorText>{error}</ErrorText>
         {!data && loading && <LoadingCards label="Memuat ringkasan studio…" />}
+        {data && <Row style={{gap:8,alignItems:'stretch'}}>
+          <DashboardMetric label="Agenda 7 hari" value={data.thisWeek} icon="calendar-outline" color={c.accent} tone={c.pastelBlue}/>
+          <DashboardMetric label="Job aktif" value={data.activeProjects} icon="briefcase-outline" color={c.indigo} tone={c.pastelIndigo}/>
+          <DashboardMetric label="Terlambat" value={data.overdue} icon="time-outline" color={data.overdue ? c.expense : c.muted} tone={data.overdue ? c.expenseSoft : c.field}/>
+        </Row>}
         {data && <View style={{ flexDirection: wide ? 'row' : 'column', gap: space.lg }}>
           <View style={{ flex: wide ? 1.15 : undefined, minWidth: 0, gap: space.md }}>
-            <Card style={{ padding: 15, gap: 12 }}>
-              <Row style={{ justifyContent: 'space-between' }}><T variant="heading">Agenda terdekat</T><Pressable accessibilityRole="button" onPress={() => router.push('/proyek')} style={{ minHeight: 44, justifyContent: 'center' }}><T variant="small" color={c.accent}>Lihat semua</T></Pressable></Row>
-              <T variant="small">{data.thisWeek} agenda dalam 7 hari ke depan</T>
+            <DashboardPanel style={{ flex: wide ? 1 : undefined }}>
+              <DashboardHeading title="Agenda terdekat" detail={data.thisWeek+" agenda dalam 7 hari ke depan"} action="Lihat semua" onPress={() => router.push('/proyek')}/>
               {data.agenda.length ? data.agenda.map((a, i) => (
                 <Pressable accessibilityRole="button" key={a.project.id+a.label} onPress={() => router.push(`/proyek/${a.project.id}`)}
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 11, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: c.border, opacity: pressed ? 0.7 : 1 })}>
@@ -152,29 +162,20 @@ export default function Beranda() {
                 <T variant="small">Belum ada agenda mendatang.</T>
                 <Pressable accessibilityRole="button" onPress={() => router.push('/proyek')} style={{ minHeight: 44, justifyContent: 'center' }}><T color={c.accent}>Buka produksi</T></Pressable>
               </View>}
-            </Card>
-            <Row style={{ gap: 10 }}>
-              <SummaryStat label="Job aktif" value={data.activeProjects} icon="briefcase-outline" color={c.indigo} tone={c.pastelIndigo} />
-              <SummaryStat label="Terlambat" value={data.overdue} icon="time-outline" color={data.overdue ? c.expense : c.muted} tone={data.overdue ? c.expenseSoft : c.surface} />
-            </Row>
+            </DashboardPanel>
           </View>
           <View style={{ flex: wide ? 1 : undefined, minWidth: 0, gap: space.sm }}>
-            <Section title="Keuangan" action={<Pressable accessibilityRole="button" onPress={() => router.push('/laporan')} style={{ minHeight: 40, justifyContent: 'center' }}><T variant="small" color={c.accent}>Laporan</T></Pressable>} />
+            <DashboardHeading title="Keuangan" action="Laporan" onPress={() => router.push('/laporan')}/>
             <HeroCard month={today().slice(0, 7)} profit={data.profit} lastProfit={data.lastProfit} income={data.income} expense={data.expense}
               unpaid={data.unpaid} trend={data.perMonth.map(m => m.masuk - m.keluar)} onPress={() => router.push('/laporan')} compact={!wide} />
           </View>
         </View>}
 
-        <Row style={{ gap: 8 }}>
-          <Quick icon="people-outline" label="Klien" onPress={() => router.push('/klien')} />
-          <Quick icon="swap-vertical" label="Transaksi" onPress={() => router.push('/transaksi/form')} />
-          <Quick icon="document-text-outline" label="Invoice" onPress={() => router.push('/invoice/form')} />
-          <Quick icon="sparkles-outline" label="Asisten" onPress={() => router.push('/asisten')} />
-        </Row>
+
 
         {data && data.followUps.length > 0 && (
           <Animated.View entering={block(2)} style={{ gap: space.sm }}>
-            <Section title="Perlu diingatkan" />
+            <DashboardPanel><DashboardHeading title="Perlu diingatkan" />
             {data.followUps.map((f) => {
               const inv = f.invoice;
               const title = inv ? `${inv.client} · ${inv.number}` : f.project!.title;
@@ -211,13 +212,14 @@ export default function Beranda() {
                     </T>
                   </View>
                   <Pressable
+                    accessibilityRole="button" accessibilityLabel={'Kirim pengingat untuk '+title}
                     onPress={() => openWhatsAppTo(f.phone, text)}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 4,
                       paddingHorizontal: 12,
-                      paddingVertical: 8,
+                      minHeight: 44,
                       borderRadius: radius.pill,
                       backgroundColor: c.incomeSoft,
                     }}
@@ -230,20 +232,14 @@ export default function Beranda() {
                 </Row>
               );
             })}
+            </DashboardPanel>
           </Animated.View>
         )}
 
-        <Animated.View entering={block(3)}>
-          <Section
-            title="Pendapatan 6 bulan"
-            action={
-              <Pressable onPress={() => router.push('/laporan')} hitSlop={8}>
-                <T variant="small" color={c.accent} style={{ fontWeight: '600' }}>
-                  Laporan
-                </T>
-              </Pressable>
-            }
-          />
+        {data && <View style={{flexDirection: lowerGrid ? 'row' : 'column',gap:space.lg,alignItems:'stretch'}}>
+        <Animated.View entering={block(3)} style={{flex:lowerGrid?1:undefined,minWidth:0}}>
+          <DashboardPanel style={{flex:1}}>
+          <DashboardHeading title="Pendapatan 6 bulan" action="Laporan" onPress={()=>router.push('/laporan')}/>
           <View style={{ marginTop: space.md }}>
             {data && (
               <BarChart
@@ -255,19 +251,12 @@ export default function Beranda() {
               />
             )}
           </View>
+          </DashboardPanel>
         </Animated.View>
 
-        <Animated.View entering={block(5)}>
-          <Section
-            title="Transaksi"
-            action={
-              <Pressable onPress={() => router.push('/keuangan')} hitSlop={8}>
-                <T variant="small" color={c.accent} style={{ fontWeight: '600' }}>
-                  Lihat semua
-                </T>
-              </Pressable>
-            }
-          />
+        <Animated.View entering={block(5)} style={{flex:lowerGrid?1:undefined,minWidth:0}}>
+          <DashboardPanel style={{flex:1}}>
+          <DashboardHeading title="Transaksi" action="Lihat semua" onPress={()=>router.push('/keuangan')}/>
           {data && data.recent.length === 0 && <Empty icon="receipt-outline" text="Belum ada transaksi." />}
           {data?.recent.slice(0, 4).map((t) => (
             <ListItem
@@ -285,7 +274,9 @@ export default function Beranda() {
               onPress={() => router.push({ pathname: '/transaksi/form', params: { id: t.id } })}
             />
           ))}
+          </DashboardPanel>
         </Animated.View>
+        </View>}
       </ScrollView>
     </View>
   );
@@ -300,17 +291,4 @@ function Quick({ icon, label, onPress }: { icon: IconName; label: string; onPres
       <T variant="small" color={c.text} style={{ fontSize: 11, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</T>
     </Pressable>
   );
-}
-
-function SummaryStat({ label, value, icon, color, tone }: { label: string; value: number; icon: IconName; color: string; tone: string }) {
-  const c = useColors();
-  return <Card flex style={{ padding: 13, gap: 9 }}>
-    <Row style={{ gap: 6, justifyContent: 'space-between' }}>
-      <T variant="small" color={c.text} numberOfLines={1} style={{ flex: 1, fontSize: 12 }}>{label}</T>
-      <View style={{ borderRadius: 10, backgroundColor: tone, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} color={color} size={18} />
-      </View>
-    </Row>
-    <Num size={30} color={color} weight="heavy">{value}</Num>
-  </Card>;
 }

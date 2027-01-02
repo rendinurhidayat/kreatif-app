@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { layout, useColors } from '../lib/theme';
 import type { Learner, Module, Program } from '../lib/academy-lms';
 import { type LearningSummary, type ModuleStatus } from '../lib/academy-learning-summary';
+import { DashboardHeading, DashboardPanel, DashboardProgress } from './dashboard-ui';
 import { NavBrand, NavItem, NavThemeToggle } from './navigation-ui';
 import { T, type IconName } from './ui';
 
@@ -28,8 +29,7 @@ function RoundAction({label,icon,onPress,background=night,color='#FFFFFF'}:{labe
   </Pressable>;
 }
 function Paper({children}:{children:ReactNode}){
-  const c=useColors();
-  return <View style={{backgroundColor:c.surface,borderRadius:26,borderWidth:1,borderColor:c.border,padding:18,gap:14}}>{children}</View>;
+  return <DashboardPanel style={{borderRadius:26,padding:18,gap:14}}>{children}</DashboardPanel>;
 }
 // Original Studio 8 geometric creative-study motif; no third-party media or copied artwork.
 export function StudyMotif({tone='violet'}:{tone?:'violet'|'peach'}){
@@ -82,41 +82,43 @@ function Metric({label,value,icon,tone}:{label:string;value:number;icon:IconName
   </View>;
 }
 function CompletionChart({summary}:{summary:LearningSummary}){
-  const c=useColors(),{width}=useWindowDimensions(),barHeight=width>=layout.desktopMinWidth?100:76;
+  const c=useColors();
   return <Paper>
-    <Row><View style={{flex:1}}><T variant="heading">Perjalanan kompetensi</T><T variant="small">Modul yang disetujui mentor</T></View><Ionicons name="bar-chart-outline" size={25} color={c.accent}/></Row>
-    {summary.groups.length?<View style={{flexDirection:'row',alignItems:'flex-end',gap:12,justifyContent:'space-around'}}>
-      {summary.groups.map((g,i)=><View key={g.label} style={{flex:1,minWidth:0,alignItems:'center',gap:7}}>
-        <T variant="small" color={c.text}>{g.done}/{g.total}</T>
-        <View style={{height:barHeight,width:'78%',maxWidth:58,borderRadius:20,backgroundColor:c.field,overflow:'hidden',justifyContent:'flex-end'}}>
-          <View style={{height:barHeight*g.done/g.total,width:'100%',backgroundColor:i%2===0?'#9584DF':'#F5A66B',borderRadius:18}}/>
-        </View>
-        <T variant="small" numberOfLines={1}>{g.label}</T>
-      </View>)}
+    <DashboardHeading title="Perjalanan kompetensi" detail="Modul yang disetujui mentor"/>
+    <Row><T color={c.accent} style={{fontSize:30,fontWeight:'800'}}>{summary.stats.percent}%</T><View style={{flex:1,minWidth:0}}><T variant="small">{summary.stats.done} dari {summary.stats.total} modul kompeten</T><DashboardProgress label="Progres kompetensi" value={summary.stats.percent}/></View></Row>
+    {summary.groups.length?<View style={{gap:10}}>
+      {summary.groups.map(g=><Row key={g.label} gap={10}>
+        <View style={{width:54}}><T variant="small">Modul {g.label}</T></View>
+        <View style={{flex:1,minWidth:0}}><DashboardProgress label={'Modul '+g.label} value={g.total?Math.round(g.done/g.total*100):0}/></View>
+        <View style={{width:38,alignItems:'flex-end'}}><T variant="small" color={c.text}>{g.done}/{g.total}</T></View>
+      </Row>)}
     </View>:<T variant="small">Belum ada modul terbit.</T>}
     <T variant="small">Kelompok nomor modul • bukan estimasi jam belajar</T>
   </Paper>;
 }
 type DashboardProps={program:Program;learner?:Learner;summary:LearningSummary;onOpen:(module:Module)=>void;onTab:(tab:LearnTab)=>void;onPkl:()=>void};
 export function AcademyStudentDashboard({program,learner,summary,onOpen,onTab,onPkl}:DashboardProps){
-  const c=useColors(),{width}=useWindowDimensions(),desktop=width>=layout.desktopMinWidth, next=summary.next;
+  const c=useColors(),{width}=useWindowDimensions(),desktop=width>=1200, next=summary.next;
+  const nextStatus=summary.rows.find(r=>r.module.id===next?.id)?.status;
   return <View style={{gap:16}}>
     <View style={{flexDirection:desktop?'row':'column',gap:16}}>
       <View style={{flex:desktop?1.3:undefined,gap:12}}>
-        <View style={{borderRadius:30,backgroundColor:"#6C60BA",padding:20,minHeight:desktop?230:208,overflow:'hidden',gap:12}}>
-          <Row gap={5}><Ionicons name="sparkles-outline" color="#FFFFFF" size={18}/><T color="#FFFFFF" style={{fontSize:12,fontWeight:'700'}}>LANJUTKAN BELAJAR</T></Row>
+        <View style={{borderRadius:30,backgroundColor:"#6C60BA",padding:20,minHeight:desktop?226:208,overflow:'hidden',gap:12}}>
+          <Row gap={5}><Ionicons name="sparkles-outline" color="#FFFFFF" size={18}/><T color="#FFFFFF" style={{fontSize:12,fontWeight:'700'}}>{nextStatus==='revision'?'PERLU REVISI':nextStatus==='review'?'MENUNGGU MENTOR':'LANJUTKAN BELAJAR'}</T></Row>
           <Row gap={6}><View style={{flex:1,minWidth:0,gap:8}}>
             <T color="#FFFFFF" style={{fontSize:27,lineHeight:33,fontWeight:'800'}}>{next?.lesson.title??(learner&&summary.stats.total>0&&summary.stats.done===summary.stats.total?'Program selesai!':'Ruang eksplorasi kamu')}</T>
             <T color="#FFFFFF" style={{fontSize:13,lineHeight:19}}>{next?'Modul '+next.lesson.week+' · '+(next.lesson.category||'Kelas aktif'):program.name}</T>
-            <Pressable accessibilityRole="button" accessibilityLabel={next?'Lanjutkan belajar':'Lihat kelas'} onPress={()=>next?onOpen(next):onTab('materi')} style={{alignSelf:'flex-start',backgroundColor:night,borderRadius:100,flexDirection:'row',alignItems:'center',paddingHorizontal:14,paddingVertical:12,gap:9}}><T color="#FFFFFF" style={{fontSize:13,fontWeight:'700'}}>{next?'Mulai belajar':'Lihat kelas'}</T><Ionicons name="arrow-forward" size={18} color="white"/></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={next?'Lanjutkan belajar':'Lihat kelas'} onPress={()=>next?onOpen(next):onTab('materi')} style={{alignSelf:'flex-start',backgroundColor:night,borderRadius:100,flexDirection:'row',alignItems:'center',paddingHorizontal:14,paddingVertical:12,gap:9}}><T color="#FFFFFF" style={{fontSize:13,fontWeight:'700'}}>{nextStatus==='revision'?'Buka revisi':nextStatus==='review'?'Lihat tugas':next?'Mulai belajar':'Lihat kelas'}</T><Ionicons name="arrow-forward" size={18} color="white"/></Pressable>
           </View><StudyMotif/></Row>
         </View>
         <Row><Metric label="Kompeten" value={summary.stats.done} icon="checkmark-circle-outline" tone="orange"/><Metric label="Modul terbit" value={summary.stats.total} icon="book-outline" tone="purple"/></Row>
+        <Row><Metric label="Menunggu" value={summary.pending} icon="time-outline" tone="neutral"/><Metric label="Revisi" value={summary.revision} icon="refresh-outline" tone="neutral"/></Row>
       </View>
-      <View style={{flex:desktop?1:undefined,gap:13}}><CompletionChart summary={summary}/><View style={{flexDirection:'row',gap:10}}><Metric label="Menunggu" value={summary.pending} icon="time-outline" tone="neutral"/><Metric label="Revisi" value={summary.revision} icon="refresh-outline" tone="neutral"/></View></View>
+      <View style={{flex:desktop?1:undefined,minWidth:0,gap:13}}><CompletionChart summary={summary}/>
+      <Paper><DashboardHeading title="Status kelas" detail="Modul yang dapat dikerjakan atau masih terkunci" action="Buka daftar kelas" onPress={()=>onTab('materi')}/><Row><View style={{flex:1,minWidth:0}}><T variant="small">Siap dipelajari</T><T variant="title" color={c.income}>{summary.ready}</T></View><View style={{flex:1,minWidth:0}}><T variant="small">Terkunci</T><T variant="title">{summary.locked}</T></View></Row></Paper></View>
     </View>
-    <Paper><Row><View style={{width:44,height:44,borderRadius:16,backgroundColor:orange,alignItems:'center',justifyContent:'center'}}><Ionicons name="briefcase-outline" color={ink} size={22}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Portal PKL</T><T variant="small">Absensi, tugas dan logbook</T></View><RoundAction label="Buka portal PKL" icon="arrow-forward" onPress={onPkl} background={c.field} color={c.text}/></Row></Paper>
-    <Paper><Row><View style={{width:44,height:44,borderRadius:16,backgroundColor:purple,alignItems:'center',justifyContent:'center'}}><Ionicons name="sparkles-outline" color={ink} size={23}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Kanae · AI Tutor</T><T variant="small">Cari referensi dan panduan latihan</T></View><RoundAction label="Buka AI Tutor" icon="arrow-forward" onPress={()=>onTab('tutor')} background={c.field} color={c.text}/></Row></Paper>
+    <View style={{flexDirection:desktop?'row':'column',gap:12}}><View style={{flex:desktop?1:undefined,minWidth:0}}><Paper><Row><View style={{width:44,height:44,borderRadius:16,backgroundColor:orange,alignItems:'center',justifyContent:'center'}}><Ionicons name="briefcase-outline" color={ink} size={22}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Portal PKL</T><T variant="small">Absensi, tugas dan logbook</T></View><RoundAction label="Buka portal PKL" icon="arrow-forward" onPress={onPkl} background={c.field} color={c.text}/></Row></Paper></View>
+    <View style={{flex:desktop?1:undefined,minWidth:0}}><Paper><Row><View style={{width:44,height:44,borderRadius:16,backgroundColor:purple,alignItems:'center',justifyContent:'center'}}><Ionicons name="sparkles-outline" color={ink} size={23}/></View><View style={{flex:1,minWidth:0}}><T variant="heading">Kanae · AI Tutor</T><T variant="small">Cari referensi dan panduan latihan</T></View><RoundAction label="Buka AI Tutor" icon="arrow-forward" onPress={()=>onTab('tutor')} background={c.field} color={c.text}/></Row></Paper></View></View>
   </View>;
 }
 export function AcademyStudentCourses({program,summary,onOpen}:{program:Program;summary:LearningSummary;onOpen:(m:Module)=>void}) {

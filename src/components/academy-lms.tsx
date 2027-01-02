@@ -3,6 +3,7 @@ import { Image, Linking, Platform, Pressable, ScrollView, View, useWindowDimensi
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { NavBrand, NavItem, NavThemeToggle, SidebarFrame } from './navigation-ui';
+import { DashboardHeading, DashboardMetric, DashboardPanel, DashboardProgress } from './dashboard-ui';
 import { ClassroomImport } from './classroom-import';
 import { AcademyTutor } from './academy-tutor';
 import { AcademyStudentDashboard, AcademyStudentHeader, AcademyStudentNav, AcademyStudentCourses, AcademyStudentProgress, type LearnTab } from './academy-learning-ui';
@@ -94,6 +95,9 @@ export function AcademyLmsPreview({live,standalone=false}:{live?:LiveBinding;sta
  useEffect(()=>{if(standalone)scrollRef.current?.scrollTo({y:0,animated:false});},[standalone,tab,moduleId,programId,learnerId]);
  const studentDesign=standalone&&!mentor;
  const summary=learningSummary(program,current,!!learner);
+ const programLearners=learners.filter(l=>l.programId===program.id);
+ const publishedCount=program.modules.filter(m=>m.published).length;
+ const pendingReviews=mentor?programLearners.reduce((n,l)=>n+program.modules.filter(m=>latest(work[l.id]?.[m.id])?.status==='menunggu').length,0):0;
  const openStudentModule=(m:Module)=>{if(!learner||!canAccess(program,m.id,current))return;setTab('materi');chooseModule(m.id);};
  const reset=()=>{setModuleId(null);setEdit(null);setProof([]);setNote('');setLevels(blankLevels);setSafety('unknown');setFeedback('');setError('');setNotice('');setLessonTab('baca');};
  const navigate=(t:Tab)=>{reset();setTab(t);};
@@ -140,7 +144,19 @@ export function AcademyLmsPreview({live,standalone=false}:{live?:LiveBinding;sta
     {studentDesign&&tab==='ringkasan'&&live&&<AcademyStudentDashboard program={program} learner={learner} summary={summary} onOpen={openStudentModule} onTab={navigate} onPkl={live.onPkl}/>}
     {studentDesign&&tab==='progres'&&<AcademyStudentProgress program={program} summary={summary} onTab={navigate}/>}
     {!studentDesign&&tab==='ringkasan'&&<>
-      <Card style={{gap:12,backgroundColor:c.pastelIndigo}}><T variant="label" color={c.indigo}>PROGRAM AKTIF</T><T variant="title">{program.name}</T><T>{program.description}</T><T variant="heading">{stats.done} dari {stats.total} modul kompeten</T><View style={{height:8,borderRadius:8,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:8,width:stats.total?((stats.done/stats.total)*100)+'%':'0%',backgroundColor:c.income}}/></View><T variant="small">Nilai akhir: {overallGrade(program,current)?.toFixed(1)??'Belum tersedia'}</T>{!mentor&&learner&&next?<Button title="Lanjutkan belajar" onPress={()=>{setTab('materi');chooseModule(next.id);}}/>:!mentor&&stats.total>0&&stats.done===stats.total?<Pill label="Program selesai" tone="good"/>:mentor?<Button title="Kelola kurikulum" onPress={()=>navigate('kurikulum')}/>:null}</Card>
+      {mentor&&<View style={{gap:10}}>
+        <DashboardHeading title="Ringkasan program" detail={program.name}/>
+        <View style={{flexDirection:'row',gap:8,alignItems:'stretch'}}>
+          <DashboardMetric label="Peserta" value={programLearners.length} icon="people-outline" tone={c.pastelIndigo} color={c.indigo}/>
+          <DashboardMetric label="Modul terbit" value={publishedCount} icon="book-outline" tone={c.pastelBlue} color={c.accent}/>
+          <DashboardMetric label="Menunggu review" value={pendingReviews} icon="time-outline" tone={c.pastelPlum} color={c.plum}/>
+        </View>
+        <View style={{flexDirection:width>=1200?'row':'column',gap:8}}>
+          <View style={{flex:width>=1200?1:undefined}}><Button title="Kelola peserta" icon="people-outline" variant="secondary" onPress={()=>navigate('peserta')}/></View>
+          <View style={{flex:width>=1200?1:undefined}}><Button title="Buka penilaian" icon="checkmark-done-outline" variant="secondary" onPress={()=>navigate('penilaian')}/></View>
+        </View>
+      </View>}
+      <DashboardPanel style={{gap:12,backgroundColor:c.pastelIndigo}}><T variant="label" color={c.indigo}>PROGRAM AKTIF</T><T variant="title">{program.name}</T><T>{program.description}</T><T variant="heading">{stats.done} dari {stats.total} modul kompeten</T>{mentor&&<T variant="small">{learner?'Progres peserta: '+learner.label:'Belum ada peserta terpilih'}</T>}<DashboardProgress value={stats.percent} label="Progres peserta" color={c.income}/><T variant="small">Nilai akhir: {overallGrade(program,current)?.toFixed(1)??'Belum tersedia'}</T>{!mentor&&learner&&next?<Button title="Lanjutkan belajar" onPress={()=>{setTab('materi');chooseModule(next.id);}}/>:!mentor&&stats.total>0&&stats.done===stats.total?<Pill label="Program selesai" tone="good"/>:mentor?<Button title="Kelola kurikulum" onPress={()=>navigate('kurikulum')}/>:null}</DashboardPanel>
       <Section title={mentor?'Kurikulum program':'Modul pembelajaran'}>{moduleList()}</Section>
       {live?<Section title="Portal PKL" detail="Absensi GPS, selfie, tugas operasional, logbook, dan riwayat hadir memakai portal yang sama."><Button title={mentor?"Pantau absensi & PKL":"Buka portal PKL"} variant="secondary" onPress={live.onPkl}/></Section>:<T variant="small">Absensi, jurnal PKL, dan tugas operasional tetap di portal STUDIO 8; tidak tersambung dalam preview ini.</T>}
     </>}

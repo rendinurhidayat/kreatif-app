@@ -29,3 +29,7 @@ Offline regression: build both exports against the loopback fixture, then run `C
 `src/components/navigation-ui.tsx` shares the responsive sidebar frame, branding, active indicators, icon actions and theme control. Work uses role-aware groups from `src/lib/work-navigation.ts`; Academy retains its learner and mentor navigation. Desktop sidebars collapse to an icon rail; smaller screens retain product-specific tab navigation. Existing route destinations, auth, role guards and data access are unchanged.
 
 Regression: `tests/work-navigation.test.mjs`, `tests/work-nav-web.py`, `tests/web-smoke.py` and `tests/academy-app-web.py` using loopback fixtures only.
+
+## Phase 4 — Dashboard
+
+Work and Academy share themed dashboard panels, metric cards, section headings and accessible progress bars in `src/components/dashboard-ui.tsx`. Work moves shortcuts and real operational counts above agenda/finance; wide layouts pair revenue and latest transactions. Academy learner overview shows approved-module progress, available/locked classes and current next-module status. Mentor overview adds counts for the selected program (participants, published modules, pending latest submissions), while retaining the selected learner's progress, full curriculum and existing portal. No API, permission, schema, or auth changes. Dashboard regression assertions extend the existing offline role/navigation tests.

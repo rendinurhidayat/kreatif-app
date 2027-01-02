@@ -46,6 +46,18 @@ try:
                 assert page.get_by_role("button",name="Booking",exact=True).count()==0
             else:
                 fixture["visible"](page,"Halo, Rendy")
+                page.get_by_text("Agenda 7 hari",exact=True).wait_for()
+                assert "2" in page.get_by_text("Agenda 7 hari",exact=True).locator("..").inner_text().splitlines()
+                assert "1" in page.get_by_text("Job aktif",exact=True).locator("..").inner_text().splitlines()
+                assert page.get_by_role("button",name="Booking klien",exact=True).count()==(1 if role=="owner" else 0)
+                fixture["visible"](page,"Pendapatan 6 bulan")
+                fixture["visible"](page,"Belum ada transaksi.")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+                if os.environ.get("DASH_SCREENSHOTS"):page.screenshot(path=f"/tmp/dash-work-{role}-{width}.png")
+                page.get_by_role("button",name="Job baru",exact=True).click()
+                expect(page).to_have_url(HOST+"/proyek/form?team="+fixture["TEAM"])
+                page.goto(HOST+"/")
+                fixture["visible"](page,"Halo, Rendy")
                 if width<1000:
                     for label,path in [("Produksi","/proyek"),("Keuangan","/keuangan"),("Tagihan","/invoice"),("Akun","/akun"),("Studio","/")]:
                         page.get_by_label("Navigasi "+label,exact=True).click()
