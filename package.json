@@ -58,7 +58,7 @@
       "css-select": "7.0.0"
     },
     "@expo/fingerprint": {
-      "minimatch": "11.0.22"
+      "minimatch": "11.0.33"
     }
   }
 }
