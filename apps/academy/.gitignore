@@ -1,0 +1,10 @@
+/src/lib/
+/src/components/
+/src/app/sandi.tsx
+/assets/
+/public/
+/dist/
+/.expo/
+/app.json
+/package.json
+/tsconfig.json

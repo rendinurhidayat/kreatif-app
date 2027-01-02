@@ -1,0 +1,6 @@
+{
+  "installCommand": "cd ../.. && npm ci",
+  "buildCommand": "cd ../.. && node scripts/build-academy.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [{"source":"/(.*)","destination":"/index.html"}]
+}
