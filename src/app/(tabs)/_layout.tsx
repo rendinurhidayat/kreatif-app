@@ -10,14 +10,14 @@ import { tabIcon as icon, tabListeners, useTabBarOptions } from '../../component
 import { useAuth } from '../../lib/auth';
 import { syncReminders } from '../../lib/pengingat';
 import { useRole } from '../../lib/peran';
-import { useColors, useIsDark } from '../../lib/theme';
+import { layout, useColors, useIsDark } from '../../lib/theme';
 
 export default function TabsLayout() {
   const { session, loading } = useAuth();
   const dark = useIsDark();
   const c = useColors();
   const { width } = useWindowDimensions();
-  const desktop = Platform.OS === 'web' && width >= 1000;
+  const desktop = Platform.OS === 'web' && width >= layout.desktopMinWidth;
   const tabOptions = useTabBarOptions();
   const userId = session?.user.id;
   // Anak PKL tidak melihat tab Keuangan dan Invoice
@@ -50,17 +50,17 @@ export default function TabsLayout() {
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
         <View style={{ flex: 1, minWidth: 0 }}>
       <Tabs screenListeners={tabListeners} screenOptions={{ ...tabOptions, ...(desktop && ready ? { tabBarStyle: { display: 'none' } } : {}) }}>
-        <Tabs.Screen name="index" options={{ title: 'Studio', tabBarIcon: icon('home-outline') }} />
-        <Tabs.Screen name="proyek" options={{ title: 'Produksi', tabBarIcon: icon('briefcase-outline') }} />
+        <Tabs.Screen name="index" options={{ title: 'Studio', tabBarAccessibilityLabel: 'Navigasi Studio', tabBarIcon: icon('home-outline') }} />
+        <Tabs.Screen name="proyek" options={{ title: 'Produksi', tabBarAccessibilityLabel: 'Navigasi Produksi', tabBarIcon: icon('briefcase-outline') }} />
         <Tabs.Screen
           name="keuangan"
-          options={{ title: 'Keuangan', tabBarIcon: icon('wallet-outline'), href: isPkl ? null : undefined }}
+          options={{ title: 'Keuangan', tabBarAccessibilityLabel: 'Navigasi Keuangan', tabBarIcon: icon('wallet-outline'), href: isPkl ? null : undefined }}
         />
         <Tabs.Screen
           name="invoice"
-          options={{ title: 'Tagihan', tabBarIcon: icon('document-text-outline'), href: isPkl ? null : undefined }}
+          options={{ title: 'Tagihan', tabBarAccessibilityLabel: 'Navigasi Tagihan', tabBarIcon: icon('document-text-outline'), href: isPkl ? null : undefined }}
         />
-        <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarIcon: icon('settings-outline') }} />
+        <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarAccessibilityLabel: 'Navigasi Akun', tabBarIcon: icon('settings-outline') }} />
       </Tabs>
         </View>
       </View>

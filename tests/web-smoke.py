@@ -7,7 +7,7 @@ import json
 import os
 import time
 from datetime import date, timedelta
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 HOST = "http://127.0.0.1:4173"
 API = "http://127.0.0.1:54321"
@@ -105,6 +105,9 @@ def run():
                 visible(page, label)
                 assert page.url.split("?")[0] == HOST + path.split("?")[0], (path, page.url)
                 assert len(errors) == start, errors[start:]
+                if width >= 1000 and path in ("/laporan", "/profil", "/invoice/form"):
+                    nav_label = {"/laporan": "Keuangan", "/profil": "Pengaturan", "/invoice/form": "Tagihan"}[path]
+                    expect(page.get_by_role("button", name=nav_label, exact=True)).to_have_attribute("aria-current", "page")
                 if path.startswith("/portal/"):
                     assert page.get_by_label("Aktifkan mode terang").count() == 0
                 if path == "/akun":
@@ -115,6 +118,21 @@ def run():
                     page.get_by_text("Gelap", exact=True).click()
                 if path == "/":
                     page.screenshot(path=f"/tmp/studio8-final-dashboard-{width}.png")
+                    if width >= 1000:
+                        collapse = page.get_by_role("button", name="Ringkas sidebar", exact=True)
+                        collapse.click()
+                        page.get_by_role("button", name="Perluas sidebar", exact=True).wait_for()
+                        page.get_by_role("button", name="Produksi", exact=True).click()
+                        visible(page, "QA Job Studio")
+                        expect(page).to_have_url(HOST + "/proyek")
+                        expect(page.get_by_role("button", name="Produksi", exact=True)).to_have_attribute("aria-current", "page")
+                        page.get_by_role("button", name="Studio", exact=True).click()
+                        visible(page, "Halo, Rendy")
+                        page.get_by_role("button", name="Perluas sidebar", exact=True).click()
+                        assert page.get_by_role("button", name="Booking", exact=True).count() == 1
+                        assert page.get_by_role("button", name="Academy", exact=True).count() == 1
+                        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+                        print("PASS Work desktop rail navigation and selected state", flush=True)
                 print("PASS", width, path, flush=True)
             # AI UI flow uses fixture only: a suggestion must not write to projects before Save.
             writes = []

@@ -1,8 +1,8 @@
-import { Logo } from '../../components/brand';
+import { NavBrand } from '../../components/navigation-ui';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useEffect } from 'react';
-import { Pressable, RefreshControl, ScrollView, View, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, View, ActivityIndicator, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { BarChart } from '../../components/charts';
@@ -29,7 +29,7 @@ import { tap } from '../../lib/haptic';
 import { formatDay, formatLongDate, monthShort, rupiah, today } from '../../lib/keuangan';
 import { totals } from '../../lib/invoice';
 import { formatTime, invoiceReminderText, openWhatsAppTo, shootReminderText } from '../../lib/kontak';
-import { fonts, radius, space, useColors } from '../../lib/theme';
+import { fonts, layout, radius, space, useColors } from '../../lib/theme';
 import { pendingBookings } from '../../lib/booking';
 import { useRole } from '../../lib/peran';
 
@@ -37,6 +37,7 @@ export default function Beranda() {
   const c = useColors();
   const { width } = useWindowDimensions();
   const wide = width >= 1200;
+  const desktop = Platform.OS === 'web' && width >= layout.desktopMinWidth;
   const { scrolled, ...scrollProps } = useScrolled();
   const { session } = useAuth();
   const name = displayName(session?.user);
@@ -104,10 +105,7 @@ export default function Beranda() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.muted} />}
       >
         <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
-          <Row style={{ gap: 8 }}>
-            <View style={{ borderRadius: 12, backgroundColor: '#101614', padding: 3 }}><Logo size={30} /></View>
-            <T style={{ fontFamily: fonts.numHeavy, fontSize: 19, letterSpacing: -0.7 }}>STUDIO 8</T>
-          </Row>
+          {desktop ? <View style={{ flex: 1, minWidth: 0, gap: 3 }}><T variant="small">Ruang kerja</T><T variant="heading" numberOfLines={1}>{team?.name ?? 'Studio'}</T></View> : <NavBrand/>}
           <Avatar name={name} uri={avatarOf(session?.user)} size={40} onPress={() => router.push('/akun')} />
         </Row>
         <View style={{ flexDirection: width >= 1000 ? 'row' : 'column', justifyContent: 'space-between', alignItems: width >= 1000 ? 'center' : 'stretch', gap: 12 }}>

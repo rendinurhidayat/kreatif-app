@@ -9,6 +9,7 @@ import type { IconName } from './ui';
 
 // Ikon tab: yang aktif berada di dalam kapsul berwarna lembut, seperti tombol di Beranda
 function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; color: ColorValue }) {
+  const c = useColors();
   const on = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
@@ -31,7 +32,7 @@ function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; c
   return (
     <Animated.View style={{ width: 48, height: 30, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
-        style={[{ position: 'absolute', width: 48, height: 30, borderRadius: 12, backgroundColor: '#FF5E2330' }, pill]}
+        style={[{ position: 'absolute', width: 48, height: 30, borderRadius: 12, backgroundColor: c.pastelBlue }, pill]}
       />
       <Animated.View style={iconStyle}>
         <Ionicons
@@ -55,14 +56,14 @@ export function useTabBarOptions() {
   const c = useColors();
   return {
     headerShown: false,
-    tabBarActiveTintColor: '#FF763D',
+    tabBarActiveTintColor: c.accent,
     tabBarInactiveTintColor: c.muted,
     tabBarStyle: {
-      backgroundColor: c.bg,
-      borderTopWidth: 0.5,
+      backgroundColor: c.surface,
+      borderTopWidth: 1,
       borderTopColor: c.border,
       paddingTop: 8,
-      ...(Platform.OS === 'web' ? { height: 72 } : {}),
+      ...(Platform.OS === 'web' ? { height: 76 } : {}),
     },
     tabBarItemStyle: { gap: 2 },
     tabBarLabelStyle: { fontSize: 10.5, fontWeight: '700' as const, fontFamily: fonts.text, marginTop: 2 },

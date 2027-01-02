@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { layout, useAppearance, useColors, useIsDark } from '../lib/theme';
+import { layout, useColors } from '../lib/theme';
 import type { Learner, Module, Program } from '../lib/academy-lms';
 import { type LearningSummary, type ModuleStatus } from '../lib/academy-learning-summary';
-import { Logo } from './brand';
+import { NavBrand, NavItem, NavThemeToggle } from './navigation-ui';
 import { T, type IconName } from './ui';
 
 export type LearnTab = 'ringkasan' | 'materi' | 'progres' | 'karya' | 'tutor';
@@ -48,12 +48,12 @@ export function StudyMotif({tone='violet'}:{tone?:'violet'|'peach'}){
 }
 
 export function AcademyStudentHeader({learner, summary, onExit, onProgress}:{learner?:Learner;summary:LearningSummary;onExit:()=>void;onProgress:()=>void}){
-  const c=useColors(), dark=useIsDark(), {setMode}=useAppearance(), {width}=useWindowDimensions();
+  const c=useColors(), {width}=useWindowDimensions();
   const desktop=width>=layout.desktopMinWidth;
-  const themeButton=<Pressable accessibilityRole="button" accessibilityLabel="Ganti tema" onPress={()=>setMode(dark?'light':'dark')} style={{minWidth:layout.touchTarget,minHeight:layout.touchTarget,alignItems:'center',justifyContent:'center',padding:10,borderRadius:22,backgroundColor:c.surface,borderColor:c.border,borderWidth:1}}><Ionicons name={dark?'sunny-outline':'moon-outline'} color={c.text} size={21}/></Pressable>;
+  const themeButton=<NavThemeToggle label="Ganti tema"/>;
   return <View style={{gap:12}}>
     {!desktop&&<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10}}>
-      <Row gap={8}><Logo size={26}/><T color={c.text} style={{fontSize:12,fontWeight:'700'}}>STUDIO 8 ACADEMY</T></Row>
+      <NavBrand academy/>
       {themeButton}
     </View>}
     <Row gap={11}>
@@ -67,12 +67,10 @@ export function AcademyStudentHeader({learner, summary, onExit, onProgress}:{lea
   </View>;
 }
 
-export function AcademyStudentNav({tab,onSelect,desktop}:{tab:LearnTab;onSelect:(tab:LearnTab)=>void;desktop:boolean}) {
-  const insets=useSafeAreaInsets();
-  return <View style={{flexDirection:desktop?'column':'row',gap:desktop?6:2,padding:desktop?10:6,marginBottom:desktop?0:Math.max(0,insets.bottom-12),borderRadius:desktop?25:34,backgroundColor:night,alignItems:'stretch'}}>
-    {learnTabs.map(t=><Pressable key={t.value} accessibilityRole="button" accessibilityLabel={t.label} accessibilityState={{selected:tab===t.value}} onPress={()=>onSelect(t.value)} style={{flex:desktop?undefined:1,minWidth:0,minHeight:54,paddingHorizontal:desktop?14:1,paddingVertical:desktop?12:7,borderRadius:desktop?17:26,flexDirection:desktop?'row':'column',gap:desktop?12:4,alignItems:'center',justifyContent:desktop?'flex-start':'center',backgroundColor:tab===t.value?purple:'transparent'}}>
-      <Ionicons name={t.icon} color={tab===t.value?ink:'#EEEAF4'} size={21}/><T color={tab===t.value?ink:'#EEEAF4'} style={{fontSize:desktop?13:10,fontWeight:tab===t.value?'800':'600'}} numberOfLines={1}>{t.label}</T>
-    </Pressable>)}
+export function AcademyStudentNav({tab,onSelect,desktop,compact=false}:{tab:LearnTab;onSelect:(tab:LearnTab)=>void;desktop:boolean;compact?:boolean}) {
+  const insets=useSafeAreaInsets(), c=useColors();
+  return <View style={{flexDirection:desktop?'column':'row',gap:desktop?5:2,padding:desktop?0:6,marginBottom:desktop?0:Math.max(0,insets.bottom-12),borderRadius:desktop?0:26,backgroundColor:desktop?'transparent':c.tabBar,alignItems:'stretch'}}>
+    {learnTabs.map(t=><NavItem key={t.value} academy label={t.label} icon={t.icon} active={tab===t.value} variant={desktop?(compact?'rail':'sidebar'):'bottom'} onPress={()=>onSelect(t.value)}/>)}
   </View>;
 }
 function Metric({label,value,icon,tone}:{label:string;value:number;icon:IconName;tone:'orange'|'purple'|'neutral'}){

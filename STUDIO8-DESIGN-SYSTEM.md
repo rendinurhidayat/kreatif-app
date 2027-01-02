@@ -23,3 +23,9 @@ Next phases: authentication layout, navigation, then dashboard and feature scree
 Both login routes and the shared password recovery route use `src/components/auth-ui.tsx`. The product theme, original desktop brand motifs, labeled inputs, Google control, password visibility/strength, notifications and responsive shell are shared; registration remains Work-only. Existing OAuth/email/reset callbacks and Academy access checks are unchanged. The shell reads and writes each product's existing independent appearance preference.
 
 Offline regression: build both exports against the loopback fixture, then run `CHROMIUM_PATH=/path/to/chromium python tests/auth-ui-web.py` (320, 390, 1000, 1440 px; theme, password, recovery request, responsive and disabled save without recovery session). Real Google and email delivery are not covered by the fixture.
+
+## Phase 3 — Navigation
+
+`src/components/navigation-ui.tsx` shares the responsive sidebar frame, branding, active indicators, icon actions and theme control. Work uses role-aware groups from `src/lib/work-navigation.ts`; Academy retains its learner and mentor navigation. Desktop sidebars collapse to an icon rail; smaller screens retain product-specific tab navigation. Existing route destinations, auth, role guards and data access are unchanged.
+
+Regression: `tests/work-navigation.test.mjs`, `tests/work-nav-web.py`, `tests/web-smoke.py` and `tests/academy-app-web.py` using loopback fixtures only.

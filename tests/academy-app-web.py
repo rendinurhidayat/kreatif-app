@@ -1,7 +1,7 @@
 """Offline-only test: local dummy backend and isolated browser sessions."""
 import json, time, os, threading, http.server
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 HOST='http://127.0.0.1:4199'; API='http://127.0.0.1:54321'
 ROOT=Path(__file__).resolve().parents[1]/'apps/academy/dist'
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -35,8 +35,8 @@ def mock(route,role):
  headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','content-type':'application/json'}
  if req.method=='OPTIONS':return route.fulfill(status=204,headers=headers)
  if '/auth/v1/user' in url:data=user
- elif 'academy_app_contexts' in url:data=[] if role=='none' else [{'team_id':T,'team_name':'Studio QA','role':'pkl' if role=='pkl-live' else role}]
- elif 'academy_lms_snapshot' in url:data=sample_snapshot() if role=='pkl-live' else {'mentor':role=='owner','programs':[],'modules':[],'enrollments':[],'attempts':[],'activities':[],'members':[]}
+ elif 'academy_app_contexts' in url:data=[] if role=='none' else [{'team_id':T,'team_name':'Studio QA','role':'pkl' if role=='pkl-live' else 'owner' if role=='owner-live' else role}]
+ elif 'academy_lms_snapshot' in url:data={**sample_snapshot(),'mentor':role=='owner-live'} if role in ('pkl-live','owner-live') else {'mentor':role=='owner','programs':[],'modules':[],'enrollments':[],'attempts':[],'activities':[],'members':[]}
  else:data=[]
  route.fulfill(status=200,headers=headers,body=json.dumps(data))
 try:
@@ -61,7 +61,12 @@ try:
    page.goto(HOST+'/academy-live?team='+T);page.get_by_text('Halo, Peserta!',exact=True).wait_for(timeout=20000)
    page.get_by_role('button',name='Lanjutkan belajar',exact=True).click()
    page.get_by_text('Belajar grid',exact=True).wait_for()
+   if width>=1000:
+    page.get_by_role('button',name='Ringkas sidebar',exact=True).click()
+    page.get_by_role('button',name='Perluas sidebar',exact=True).wait_for()
    page.get_by_role('button',name='Kelas',exact=True).click()
+   expect(page.get_by_role('button',name='Kelas',exact=True)).to_have_attribute('aria-current','page')
+   if width>=1000:page.get_by_role('button',name='Perluas sidebar',exact=True).click()
    page.get_by_role('button',name='Komposisi lanjut terkunci',exact=True).wait_for()
    assert page.get_by_role('button',name='Komposisi lanjut terkunci',exact=True).is_disabled()
    page.get_by_role('button',name='Progres',exact=True).click()
@@ -76,5 +81,18 @@ try:
    page.get_by_role('button',name='Buka portal PKL',exact=True).wait_for()
    assert not errors,errors
    print('PASS Academy pastel learner dashboard, module lock, progress, theme, role, navigation',width,flush=True);ctx.close()
+  for width in [320,1440]:
+   ctx=browser.new_context(viewport={'width':width,'height':844});ctx.route('**/*',lambda r:mock(r,'owner-live'));ctx.add_init_script("localStorage.setItem('sb-127-auth-token',"+json.dumps(json.dumps(session))+");")
+   page=ctx.new_page();page.goto(HOST+'/academy-live?team='+T)
+   page.get_by_role('button',name='Ringkasan',exact=True).wait_for(timeout=20000)
+   if width>=1000:page.get_by_role('button',name='Ringkas sidebar',exact=True).click()
+   for label in ['Program','Kurikulum','Peserta','Penilaian','AI Tutor','Ringkasan']:
+    button=page.get_by_role('button',name=label,exact=True)
+    button.click()
+    expect(button).to_have_attribute('aria-current','page')
+   if width>=1000:page.get_by_role('button',name='Perluas sidebar',exact=True).click()
+   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2')
+   assert page.get_by_role('button',name='Kelas',exact=True).count()==0
+   print('PASS Academy mentor navigation role and selected state',width,flush=True);ctx.close()
   browser.close()
 finally:server.shutdown()

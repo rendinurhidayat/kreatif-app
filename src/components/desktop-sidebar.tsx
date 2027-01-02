@@ -1,46 +1,24 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, usePathname, type Href } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
-import { Logo } from './brand';
+import { Pressable, View } from 'react-native';
 import { Avatar, Row, T, type IconName } from './ui';
+import { NavItem, NavThemeToggle, SidebarFrame } from './navigation-ui';
 import { useAuth, displayName, avatarOf } from '../lib/auth';
-import { space, radius, useColors, useAppearance, useIsDark } from '../lib/theme';
+import { fonts, radius, useColors } from '../lib/theme';
+import { isWorkDestinationActive, workNavGroups } from '../lib/work-navigation';
 
 export function DesktopSidebar({ isPkl, isOwner }: { isPkl: boolean; isOwner: boolean }) {
-  const c = useColors();
-  const pathname = usePathname();
-  const { setMode } = useAppearance();
-  const dark = useIsDark();
-  const { session } = useAuth();
+  const c = useColors(), pathname = usePathname(), { session } = useAuth();
   const name = displayName(session?.user);
-  const links: { title: string; path: Href; icon: IconName }[] = isPkl
-    ? [{ title: 'Academy', path: '/academy-live', icon: 'school-outline' }, { title: 'Absensi PKL', path: '/absensi-pkl', icon: 'id-card-outline' }, { title: 'Akun', path: '/akun', icon: 'settings-outline' }]
-    : [
-      { title: 'Studio', path: '/', icon: 'home-outline' },
-      { title: 'Produksi', path: '/proyek', icon: 'calendar-outline' },
-      { title: 'Klien', path: '/klien', icon: 'people-outline' },
-      ...(isOwner ? [{ title: 'Booking', path: '/booking-admin' as Href, icon: 'calendar-clear-outline' as IconName }] : []),
-      { title: 'Keuangan', path: '/keuangan', icon: 'wallet-outline' },
-      { title: 'Tagihan', path: '/invoice', icon: 'receipt-outline' },
-      { title: 'Tim & PKL', path: '/tim', icon: 'id-card-outline' },
-      ...(isOwner ? [{ title: 'Academy', path: '/academy-mentor' as Href, icon: 'school-outline' as IconName }] : []),
-      { title: 'Pengaturan', path: '/akun', icon: 'settings-outline' },
-    ];
-  return <View style={{ width: 224, backgroundColor: c.bg, padding: space.lg, borderRightWidth: 1, borderRightColor: c.border, gap: 24 }}>
-    <Row style={{ gap: 12 }}><Logo size={34} /><T variant="heading" color={c.text} style={{ letterSpacing: 1.6 }}>STUDIO 8</T></Row>
-    <ScrollView contentContainerStyle={{ gap: 6 }}>
-      {links.map(item => {
-        const path = String(item.path);
-        const active = pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
-        return <Pressable key={item.title} accessibilityRole="button" accessibilityState={{ selected: active }}
-          onPress={() => router.navigate(item.path)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: active || pressed ? c.surface : 'transparent', borderLeftWidth: 3, borderLeftColor: active ? c.accent : 'transparent' })}>
-          <Ionicons name={item.icon} color={active ? c.accent : c.muted} size={20}/>
-          <T color={active ? c.text : c.muted}>{item.title}</T>
-        </Pressable>;
-      })}
-    </ScrollView>
-    <Pressable accessibilityRole="button" accessibilityLabel={dark ? "Aktifkan mode terang" : "Aktifkan mode gelap"} onPress={() => setMode(dark ? "light" : "dark")} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.sm, backgroundColor: c.surface }}><Ionicons name={dark ? "sunny-outline" : "moon-outline"} color={c.muted} size={19}/><T variant="small">{dark ? "Mode terang" : "Mode gelap"}</T></Pressable>
-    <Row><Avatar name={name} uri={avatarOf(session?.user)} size={40}/><View style={{ flex: 1 }}><T color={c.text} numberOfLines={1}>{name}</T><T variant="small" color={c.muted}>{isPkl ? 'PKL' : 'Akun studio'}</T></View></Row>
-  </View>;
+  const groups = workNavGroups(isPkl, isOwner);
+  return <SidebarFrame footer={compact => <>
+    <NavThemeToggle compact={compact} showText/>
+    <Pressable accessibilityRole="button" accessibilityLabel="Buka akun" onPress={() => router.navigate('/akun')} style={({ pressed }) => ({ padding: compact ? 2 : 6, borderRadius: radius.md, backgroundColor: pressed ? c.field : 'transparent' })}>
+      <Row style={{ gap: 8 }}><Avatar name={name} uri={avatarOf(session?.user)} size={40}/>{!compact && <View style={{ flex: 1, minWidth: 0 }}><T numberOfLines={1}>{name}</T><T variant="small">{isPkl ? 'Peserta PKL' : isOwner ? 'Pemilik studio' : 'Anggota studio'}</T></View>}</Row>
+    </Pressable>
+  </>}>
+    {compact => groups.map(group => <View key={group.label} style={{ gap: 5 }}>
+      {!compact && <T variant="small" color={c.muted} style={{ fontFamily: fonts.numBold, fontSize: 11, marginLeft: 12, marginBottom: 2 }}>{group.label}</T>}
+      {group.items.map(item => <NavItem key={item.path} label={item.title} icon={item.icon as IconName} active={isWorkDestinationActive(pathname, item)} variant={compact ? 'rail' : 'sidebar'} onPress={() => router.navigate(item.path as Href)}/>)}
+    </View>)}
+  </SidebarFrame>;
 }
-
