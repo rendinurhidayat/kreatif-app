@@ -5,7 +5,7 @@ export type SourceKind='youtube'|'drive'|'classroom'|'reference';
 export type Source={id:string;kind:SourceKind;title:string;url:string;provider:string};
 export type Module={id:string;lesson:Lesson;material:Material;published:boolean;sources:Source[];revision?:number;available?:boolean};
 export type Program={id:string;name:string;description:string;sequential:boolean;modules:Module[];templateKey?:string};
-export type Learner={id:string;programId:string;label:string;cohort:string};
+export type Learner={id:string;programId:string;label:string;cohort:string;active?:boolean;userId?:string};
 export type Proof=Attachment & {category:number;mime:string;path?:string};
 export type Attempt={version:number;note:string;proof:Proof[];status:'menunggu'|'revisi'|'lulus';review?:{levels:Levels;safety:Safety;score:number;feedback:string};createdAt:string};
 export type ModuleWork={attempts:Attempt[];quiz?:number;watched:string[]};
@@ -117,3 +117,4 @@ export function assessWork(current:Record<string,ModuleWork>,moduleId:string,exp
  if(!work||!attempt||attempt.version!==expectedVersion||attempt.status!=='menunggu'||!result||!feedback.trim()||feedback.trim().length>1000||(decision==='lulus'&&!result.competent))return null;
  return {...current,[moduleId]:{...work,attempts:[...work.attempts.slice(0,-1),{...attempt,status:decision,review:{levels:{...levels},safety,score:result.score,feedback:feedback.trim()}}]}};
 }
+

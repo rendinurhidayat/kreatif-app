@@ -78,6 +78,7 @@ export function editionPrograms(): Program[] {
 export function editionLearners(): Learner[] {
   return editionPrograms().map(p => ({
     id: 'demo-' + p.id, programId: p.id, label: 'Peserta demo ' + p.name,
-    cohort: 'Angkatan demo ' + curriculum.edition,
+    cohort: curriculum.edition,
   }));
 }
+
